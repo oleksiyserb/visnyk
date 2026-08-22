@@ -1,0 +1,15 @@
+* text=auto eol=lf
+
+# Byte-sensitive: the CI check regenerates these and fails on any diff, so a CRLF
+# conversion on a Windows checkout would look like a protocol change.
+docs/conformance/**/*.json -text eol=lf
+
+*.woff2 binary
+*.woff binary
+*.ttf binary
+*.png binary
+*.jpg binary
+*.ico binary
+
+pnpm-lock.yaml linguist-generated=true -diff
+docs/conformance/vectors/*.json linguist-generated=true
