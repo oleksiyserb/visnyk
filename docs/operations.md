@@ -1,0 +1,114 @@
+# Running Visnyk
+
+## Backups
+
+Visnyk's state is in two places that must be restored together: artifact bytes on the
+filesystem and their metadata in Postgres. Neither is useful alone.
+
+### The order is not the obvious one
+
+Publishing writes the artifact file first and inserts its database row second — see
+`stageArtifacts` in [publish.service.ts](../apps/api/src/releases/publish.service.ts). A
+file therefore always exists before anything points at it.
+
+That single fact decides the backup order:
+
+| Order | A release published mid-backup leaves | Restore is |
+|---|---|---|
+| **Database, then files** | a file nothing references | fine — the orphan is untidy, not broken |
+| Files, then database | a row pointing at bytes never captured | **broken**, and it looks fine until somebody downloads |
+
+The instinct is to copy the big slow thing first. That is the wrong order, and it fails
+silently. [`deploy/backup.sh`](../deploy/backup.sh) does it correctly and says why in a
+comment, so nobody "optimises" it later.
+
+### Taking one
+
+```bash
+deploy/backup.sh /var/backups/visnyk
+```
+
+It writes three files: the database dump, the artifacts tarball, and a `manifest.txt`
+recording row counts and sizes. The manifest is what lets you check a restore worked
+instead of assuming it did.
+
+`incoming/` — half-finished chunked uploads — is deliberately excluded. Anything in it was
+being uploaded when the snapshot ran and will be re-uploaded by CI.
+
+### Restoring
+
+```bash
+deploy/restore.sh /var/backups/visnyk/visnyk-20260823T101500Z
+```
+
+It stops the API first, because a restore that races a live publish produces exactly the
+inconsistency the whole procedure exists to avoid. It ends by running the consistency
+check below, so the restore reports its own success rather than leaving you to find out
+later.
+
+## Checking the two halves agree
+
+```bash
+pnpm --filter @visnyk/api verify:storage
+pnpm --filter @visnyk/api verify:storage -- --deep
+```
+
+It walks the relationship in both directions:
+
+- **Rows the store cannot satisfy** — a missing file, or one whose length does not match.
+  Downloads of these fail. Exit code is non-zero, and the report names the product,
+  version and target so you know what to restore or yank.
+- **Files nothing references** — orphans. Expected after a publish that overlapped a
+  backup. Safe to delete once no restore is in flight.
+- **`--deep`** re-hashes every artifact against the SHA-256 in its signed descriptor. It
+  reads the whole store, so it is a scheduled job rather than a routine one — but it is the
+  only check that catches a file quietly corrupted in place, where the length still matches.
+
+Run it after every restore, and on a schedule if the store lives on anything you do not
+fully trust.
+
+## Rehearsing a restore
+
+An untested backup is not a backup. Rehearse on a throwaway stack, not production:
+
+```bash
+# 1. A second stack, isolated from the real one.
+COMPOSE="docker compose -p visnyk-rehearsal -f compose.dev.yml"
+
+# 2. Restore last night's snapshot into it.
+COMPOSE="$COMPOSE" deploy/restore.sh /var/backups/visnyk/visnyk-20260823T101500Z
+
+# 3. Compare against the manifest the snapshot recorded.
+$COMPOSE exec -T postgres psql -U visnyk -d visnyk -tAc 'select count(*) from artifacts'
+
+# 4. Prove a client can still be served, not just that rows exist.
+curl -H "Authorization: Bearer $INSTALLATION_TOKEN" \
+  "http://localhost:3000/d/$PRODUCT_SLUG/manifest.json?target=windows-x64&version=0.0.1"
+```
+
+Step 4 is the one people skip and the one that matters. Row counts prove the dump loaded;
+only fetching a manifest and downloading an artifact proves the instance actually works.
+
+Note what a restore does **not** bring back: sessions are in the database and survive, but
+`VISNYK_MANIFEST_KEY` is in `.env` and is not part of any snapshot. Restore onto an
+instance with a different manifest key and every client rejects the manifest, correctly,
+as signed by someone else. Back the key up separately and somewhere else.
+
+## What to schedule
+
+| Job | How often | Why |
+|---|---|---|
+| `deploy/backup.sh` | nightly | the whole point |
+| `verify:storage` | daily | catches drift the day it appears, not at restore time |
+| `verify:storage --deep` | weekly | silent corruption, where the length still matches |
+| A rehearsal | quarterly, and after any change to either half | an untested backup is a guess |
+
+## Pruning
+
+Nothing deletes artifacts automatically. Yanking a release stops it being served but keeps
+the bytes, deliberately: yanking is often reversed, and the bytes are the evidence when a
+release is being investigated.
+
+To reclaim space, use the orphan list from `verify:storage` — those files are referenced by
+nothing at all. Never delete by path guessed from a version number: a yanked release still
+has a row, and removing its file turns a reversible decision into a permanent one.
