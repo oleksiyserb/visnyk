@@ -1,0 +1,91 @@
+@import 'tailwindcss';
+@import './fonts.css';
+@import './tokens.css';
+
+@theme {
+  --font-sans: 'Ruberoid', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, monospace;
+
+  --color-bg: var(--vk-bg);
+  --color-surface: var(--vk-surface);
+  --color-sunken: var(--vk-surface-sunken);
+  --color-hover: var(--vk-surface-hover);
+  --color-line: var(--vk-border);
+  --color-line-strong: var(--vk-border-strong);
+
+  --color-ink: var(--vk-text);
+  --color-muted: var(--vk-text-muted);
+  --color-faint: var(--vk-text-faint);
+
+  --color-accent: var(--vk-accent);
+  --color-accent-hover: var(--vk-accent-hover);
+  --color-accent-fg: var(--vk-accent-fg);
+  --color-accent-soft: var(--vk-accent-soft);
+
+  --color-danger: var(--vk-danger);
+  --color-danger-soft: var(--vk-danger-soft);
+  --color-success: var(--vk-success);
+  --color-success-soft: var(--vk-success-soft);
+  --color-warning: var(--vk-warning);
+  --color-warning-soft: var(--vk-warning-soft);
+
+  /* Dense by intent: this is a console for scanning long lists, not a landing page. */
+  --text-xs: 0.6875rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 8px;
+}
+
+@layer base {
+  * {
+    border-color: var(--vk-border);
+  }
+
+  html {
+    font-feature-settings: 'cv05' 1;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--vk-bg);
+    color: var(--vk-text);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--vk-focus);
+    outline-offset: 1px;
+  }
+
+  ::selection {
+    background: var(--vk-accent-soft);
+  }
+
+  /* Tabular figures keep version columns aligned when scanning. */
+  table,
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .vk-card {
+    background: var(--vk-surface);
+    border: 1px solid var(--vk-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .vk-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--vk-border-strong) transparent;
+  }
+}

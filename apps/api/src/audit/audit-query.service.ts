@@ -1,0 +1,96 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { DATABASE, type Database } from '../db/client.js';
+import { auditLog, productAdmins, products } from '../db/schema/index.js';
+import type { UserPrincipal } from '../auth/principal.js';
+
+const PAGE_SIZE = 100;
+
+export interface AuditFilter {
+  productId?: string | undefined;
+  action?: string | undefined;
+  actorId?: string | undefined;
+  /** Keyset pagination: pass the `createdAt` of the last row you saw. */
+  before?: string | undefined;
+}
+
+@Injectable()
+export class AuditQueryService {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  /**
+   * A Server Admin sees everything. A Product Admin sees only their own Products, and
+   * never the entries that belong to no Product — those are server-wide events.
+   */
+  async list(principal: UserPrincipal, filter: AuditFilter) {
+    const scope = principal.isServerAdmin
+      ? undefined
+      : or(
+          inArray(
+            auditLog.productId,
+            this.db
+              .select({ id: productAdmins.productId })
+              .from(productAdmins)
+              .where(eq(productAdmins.userId, principal.userId)),
+          ),
+          // Their own server-wide actions, such as elevating. Deliberately not "any entry
+          // they authored": that would leak Products they do not administer.
+          and(isNull(auditLog.productId), eq(auditLog.actorId, principal.userId)),
+        );
+
+    const conditions = [
+      scope,
+      filter.productId ? eq(auditLog.productId, filter.productId) : undefined,
+      filter.action ? eq(auditLog.action, filter.action) : undefined,
+      filter.actorId ? eq(auditLog.actorId, filter.actorId) : undefined,
+      filter.before ? lt(auditLog.createdAt, new Date(filter.before)) : undefined,
+    ].filter((c) => c !== undefined);
+
+    const rows = await this.db
+      .select({
+        id: auditLog.id,
+        actorType: auditLog.actorType,
+        actorLabel: auditLog.actorLabel,
+        action: auditLog.action,
+        targetType: auditLog.targetType,
+        targetId: auditLog.targetId,
+        metadata: auditLog.metadata,
+        ip: auditLog.ip,
+        createdAt: auditLog.createdAt,
+        productSlug: products.slug,
+        productName: products.name,
+      })
+      .from(auditLog)
+      .leftJoin(products, eq(products.id, auditLog.productId))
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(desc(auditLog.createdAt))
+      .limit(PAGE_SIZE + 1);
+
+    const hasMore = rows.length > PAGE_SIZE;
+    const page = hasMore ? rows.slice(0, PAGE_SIZE) : rows;
+    return {
+      entries: page,
+      nextBefore: hasMore ? page[page.length - 1]?.createdAt.toISOString() : null,
+    };
+  }
+
+  /** The distinct actions actually present, so the filter offers real choices only. */
+  async actions(principal: UserPrincipal): Promise<string[]> {
+    const rows = await this.db
+      .selectDistinct({ action: auditLog.action })
+      .from(auditLog)
+      .where(
+        principal.isServerAdmin
+          ? undefined
+          : inArray(
+              auditLog.productId,
+              this.db
+                .select({ id: productAdmins.productId })
+                .from(productAdmins)
+                .where(eq(productAdmins.userId, principal.userId)),
+            ),
+      )
+      .orderBy(sql`1`);
+    return rows.map((row) => row.action);
+  }
+}

@@ -1,0 +1,108 @@
+import { relations, sql } from 'drizzle-orm';
+import {
+  bigint,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import type { ReleaseDescriptor } from '@visnyk/schemas';
+import { channelEnum, releaseStatusEnum, uploadStatusEnum } from './enums.js';
+import { users } from './identity.js';
+import { products, publishers } from './products.js';
+
+const now = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+
+export const releases = pgTable(
+  'releases',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    productId: uuid()
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    version: text().notNull(),
+    channel: channelEnum().notNull(),
+    status: releaseStatusEnum().notNull().default('draft'),
+    /** Stored verbatim: the bytes the signature covers must survive a round trip. */
+    descriptor: jsonb().$type<ReleaseDescriptor>().notNull(),
+    signature: text().notNull(),
+    keyId: text().notNull(),
+    /** Denormalised from the descriptor so ordering happens in SQL, not in Node. */
+    sortMajor: integer().notNull(),
+    sortMinor: integer().notNull(),
+    sortPatch: integer().notNull(),
+    /** Empty string sorts after any prerelease tag, matching semver precedence. */
+    sortPrerelease: text().notNull().default(''),
+    publishedAt: timestamp({ withTimezone: true }),
+    publishedByUser: uuid().references(() => users.id, { onDelete: 'set null' }),
+    publishedByPublisher: uuid().references(() => publishers.id, { onDelete: 'set null' }),
+    yankedAt: timestamp({ withTimezone: true }),
+    yankReason: text(),
+    createdAt: now(),
+  },
+  (t) => [
+    uniqueIndex('releases_product_version_key').on(t.productId, t.version),
+    index('releases_published_idx')
+      .on(t.productId, t.channel, t.sortMajor, t.sortMinor, t.sortPatch)
+      .where(sql`${t.status} = 'published'`),
+  ],
+);
+
+export const artifacts = pgTable(
+  'artifacts',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    releaseId: uuid()
+      .notNull()
+      .references(() => releases.id, { onDelete: 'cascade' }),
+    target: text().notNull(),
+    filename: text().notNull(),
+    sizeBytes: bigint({ mode: 'number' }).notNull(),
+    sha256: text().notNull(),
+    /** Path inside the StorageDriver, never exposed to clients. See ADR-0003. */
+    storageKey: text().notNull(),
+    contentType: text().notNull().default('application/octet-stream'),
+    downloadCount: bigint({ mode: 'number' }).notNull().default(0),
+    createdAt: now(),
+  },
+  (t) => [
+    uniqueIndex('artifacts_release_target_key').on(t.releaseId, t.target),
+    index('artifacts_sha256_idx').on(t.sha256),
+  ],
+);
+
+/** Resumable uploads: a 2 GB installer must survive a dropped connection. */
+export const uploadSessions = pgTable(
+  'upload_sessions',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    productId: uuid()
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    target: text().notNull(),
+    filename: text().notNull(),
+    declaredSize: bigint({ mode: 'number' }).notNull(),
+    declaredSha256: text().notNull(),
+    receivedBytes: bigint({ mode: 'number' }).notNull().default(0),
+    storageKey: text().notNull(),
+    status: uploadStatusEnum().notNull().default('open'),
+    createdByUser: uuid().references(() => users.id, { onDelete: 'set null' }),
+    createdByPublisher: uuid().references(() => publishers.id, { onDelete: 'set null' }),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt: now(),
+  },
+  (t) => [index('upload_sessions_product_idx').on(t.productId, t.status)],
+);
+
+export const releasesRelations = relations(releases, ({ one, many }) => ({
+  product: one(products, { fields: [releases.productId], references: [products.id] }),
+  artifacts: many(artifacts),
+}));
+
+export const artifactsRelations = relations(artifacts, ({ one }) => ({
+  release: one(releases, { fields: [artifacts.releaseId], references: [releases.id] }),
+}));

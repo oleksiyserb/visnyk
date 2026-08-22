@@ -1,0 +1,73 @@
+import { z } from 'zod';
+import { Channel } from './channel.js';
+
+/** The catalogue is fixed by design — see ADR-0005. */
+export const ENROLLMENT_FIELDS = ['email', 'fullName', 'company', 'phone'] as const;
+export const EnrollmentField = z.enum(ENROLLMENT_FIELDS);
+export type EnrollmentField = z.infer<typeof EnrollmentField>;
+
+export const ENROLLMENT_STATUSES = ['pending', 'approved', 'suspended', 'revoked'] as const;
+export const EnrollmentStatus = z.enum(ENROLLMENT_STATUSES);
+export type EnrollmentStatus = z.infer<typeof EnrollmentStatus>;
+
+export const AUDIENCES = ['internal', 'external'] as const;
+export const Audience = z.enum(AUDIENCES);
+export type Audience = z.infer<typeof Audience>;
+
+const EmailDomain = z
+  .string()
+  .min(3)
+  .max(253)
+  .toLowerCase()
+  .regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/, 'must be a domain');
+
+export const EnrollmentPolicy = z
+  .object({
+    allowSelfEnrollment: z.boolean().default(true),
+    collectFields: z.array(EnrollmentField).default([]),
+    requiredFields: z.array(EnrollmentField).default([]),
+    requiresPassword: z.boolean().default(false),
+    requiresApproval: z.boolean().default(true),
+    autoApproveEmailDomains: z.array(EmailDomain).max(32).default([]),
+    defaultChannel: Channel.default('stable'),
+    offlineGraceDays: z.int().min(1).max(365).default(14),
+    manifestTtlMinutes: z.int().min(5).max(10_080).default(720),
+  })
+  .refine((p) => p.requiredFields.every((f) => p.collectFields.includes(f)), {
+    message: 'a required field must also be collected',
+    path: ['requiredFields'],
+  })
+  .refine(
+    (p) => p.autoApproveEmailDomains.length === 0 || p.collectFields.includes('email'),
+    { message: 'domain auto-approval needs email to be collected', path: ['autoApproveEmailDomains'] },
+  )
+  .refine((p) => !p.requiresPassword || p.collectFields.includes('email'), {
+    message: 'password login needs email to be collected, so accounts can be recovered',
+    path: ['requiresPassword'],
+  });
+
+export type EnrollmentPolicy = z.infer<typeof EnrollmentPolicy>;
+
+export const DEFAULT_ENROLLMENT_POLICY: EnrollmentPolicy = EnrollmentPolicy.parse({});
+
+export const CollectedFields = z.object({
+  email: z.email().max(254).optional(),
+  fullName: z.string().min(1).max(120).optional(),
+  company: z.string().min(1).max(120).optional(),
+  phone: z.string().min(3).max(32).regex(/^[+0-9 ()-]+$/).optional(),
+});
+export type CollectedFields = z.infer<typeof CollectedFields>;
+
+/** Validates a submission against one Product's policy rather than a fixed shape. */
+export function validateAgainstPolicy(
+  policy: EnrollmentPolicy,
+  submitted: CollectedFields,
+): { ok: true; value: CollectedFields } | { ok: false; missing: EnrollmentField[] } {
+  const kept: CollectedFields = {};
+  for (const field of policy.collectFields) {
+    const value = submitted[field];
+    if (value !== undefined) kept[field] = value;
+  }
+  const missing = policy.requiredFields.filter((f) => kept[f] === undefined);
+  return missing.length > 0 ? { ok: false, missing } : { ok: true, value: kept };
+}

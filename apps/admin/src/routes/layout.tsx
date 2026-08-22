@@ -1,0 +1,97 @@
+import { Link, Outlet, useNavigate } from '@tanstack/react-router';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { ApiError, endpoints, type Me } from '../lib/api.js';
+import { Button, Spinner } from '../components/ui.jsx';
+import { ThemeToggle } from '../components/ThemeToggle.jsx';
+
+export function useMe() {
+  return useQuery<Me, ApiError>({
+    queryKey: ['me'],
+    queryFn: endpoints.me,
+    retry: (count, error) => !error.isUnauthenticated && count < 2,
+    staleTime: 30_000,
+  });
+}
+
+export function AppLayout() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const me = useMe();
+
+  const signOut = useMutation({
+    mutationFn: endpoints.logout,
+    onSettled: async () => {
+      queryClient.clear();
+      await navigate({ to: '/login' });
+    },
+  });
+
+  if (me.isPending) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center gap-2 text-sm text-faint">
+        <Spinner />
+        {t('common.loading')}
+      </div>
+    );
+  }
+
+  if (me.isError) {
+    if (me.error.isUnauthenticated) {
+      void navigate({ to: '/login' });
+      return null;
+    }
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 text-sm">
+        <p className="text-muted">{t('error.network.unreachable')}</p>
+        <Button onClick={() => void me.refetch()}>{t('common.retry')}</Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-10 border-b border-line bg-surface/95 backdrop-blur">
+        <div className="mx-auto flex h-11 max-w-6xl items-center gap-4 px-4">
+          <Link to="/products" className="text-sm font-semibold tracking-tight">
+            {t('app.name')}
+          </Link>
+          <nav className="flex flex-1 gap-1">
+            <Link
+              to="/products"
+              className="rounded-[--radius-sm] px-2 py-1 text-sm text-muted hover:text-ink"
+              activeProps={{ className: 'text-ink' }}
+            >
+              {t('nav.products')}
+            </Link>
+            {me.data.isServerAdmin ? (
+              <Link
+                to="/users"
+                className="rounded-[--radius-sm] px-2 py-1 text-sm text-muted hover:text-ink"
+                activeProps={{ className: 'text-ink' }}
+              >
+                {t('nav.users')}
+              </Link>
+            ) : null}
+            <Link
+              to="/audit"
+              className="rounded-[--radius-sm] px-2 py-1 text-sm text-muted hover:text-ink"
+              activeProps={{ className: 'text-ink' }}
+            >
+              {t('nav.audit')}
+            </Link>
+          </nav>
+          <span className="text-xs text-faint">{me.data.identifier}</span>
+          <ThemeToggle />
+          <Button size="sm" variant="ghost" onClick={() => signOut.mutate()}>
+            {t('nav.signOut')}
+          </Button>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-5">
+        <Outlet />
+      </main>
+    </div>
+  );
+}

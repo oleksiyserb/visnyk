@@ -1,0 +1,82 @@
+import { createHash, sign as nodeSign, verify as nodeVerify } from 'node:crypto';
+import {
+  Manifest,
+  ReleaseDescriptor,
+  SignedManifest,
+  SignedReleaseDescriptor,
+  type ErrorCode,
+} from '@visnyk/schemas';
+import { canonicalBytes } from './canonical.js';
+import { keyIdOf, privateKeyFrom, publicKeyFrom, publicKeyOf } from './keys.js';
+
+export type VerifyResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; code: ErrorCode; details?: Record<string, unknown> };
+
+const failure = (code: ErrorCode, details?: Record<string, unknown>): VerifyResult<never> =>
+  details ? { ok: false, code, details } : { ok: false, code };
+
+function signCanonical(value: unknown, seed: string): string {
+  return nodeSign(null, canonicalBytes(value), privateKeyFrom(seed)).toString('base64url');
+}
+
+function verifyCanonical(value: unknown, signature: string, publicKey: string): boolean {
+  try {
+    return nodeVerify(
+      null,
+      canonicalBytes(value),
+      publicKeyFrom(publicKey),
+      Buffer.from(signature, 'base64url'),
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function signDescriptor(descriptor: ReleaseDescriptor, seed: string): SignedReleaseDescriptor {
+  const parsed = ReleaseDescriptor.parse(descriptor);
+  const publicKey = publicKeyOf(seed);
+  return { descriptor: parsed, signature: signCanonical(parsed, seed), keyId: keyIdOf(publicKey) };
+}
+
+export function verifyDescriptor(
+  signed: SignedReleaseDescriptor,
+  publicKey: string,
+): VerifyResult<ReleaseDescriptor> {
+  const parsed = SignedReleaseDescriptor.safeParse(signed);
+  if (!parsed.success) return failure('validation.failed', { issues: parsed.error.issues });
+  if (keyIdOf(publicKey) !== parsed.data.keyId) {
+    return failure('release.unknown_signing_key', { keyId: parsed.data.keyId });
+  }
+  if (!verifyCanonical(parsed.data.descriptor, parsed.data.signature, publicKey)) {
+    return failure('release.signature_invalid', { keyId: parsed.data.keyId });
+  }
+  return { ok: true, value: parsed.data.descriptor };
+}
+
+export function signManifest(manifest: Manifest, seed: string): SignedManifest {
+  const parsed = Manifest.parse(manifest);
+  return {
+    manifest: parsed,
+    signature: signCanonical(parsed, seed),
+    keyId: keyIdOf(publicKeyOf(seed)),
+  };
+}
+
+export function verifyManifestSignature(
+  signed: SignedManifest,
+  publicKey: string,
+): VerifyResult<Manifest> {
+  const parsed = SignedManifest.safeParse(signed);
+  if (!parsed.success) return failure('validation.failed', { issues: parsed.error.issues });
+  if (keyIdOf(publicKey) !== parsed.data.keyId) {
+    return failure('release.unknown_signing_key', { keyId: parsed.data.keyId });
+  }
+  if (!verifyCanonical(parsed.data.manifest, parsed.data.signature, publicKey)) {
+    return failure('release.signature_invalid', { keyId: parsed.data.keyId });
+  }
+  return { ok: true, value: parsed.data.manifest };
+}
+
+export const sha256 = (data: Buffer | string): string =>
+  createHash('sha256').update(data).digest('hex');

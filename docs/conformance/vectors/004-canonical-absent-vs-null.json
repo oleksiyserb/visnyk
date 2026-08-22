@@ -1,0 +1,11 @@
+{
+  "name": "canonical-absent-vs-null",
+  "kind": "canonical",
+  "why": "An absent field contributes nothing at all — this is what an omitted optional looks like on the wire.",
+  "input": {
+    "version": "1.0.0"
+  },
+  "expect": {
+    "bytes": "{\"version\":\"1.0.0\"}"
+  }
+}

@@ -1,0 +1,39 @@
+import 'reflect-metadata';
+import cookie from '@fastify/cookie';
+import helmet from '@fastify/helmet';
+import { Logger } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
+import { AppModule } from './app.module.js';
+import { ApiExceptionFilter } from './common/api-exception.js';
+import { loadConfig } from './config.js';
+
+async function bootstrap(): Promise<void> {
+  const config = loadConfig();
+
+  const app = await NestFactory.create<NestFastifyApplication>(
+    AppModule,
+    new FastifyAdapter({
+      // Set by nginx; the audit log and rate limiter both need the real client address.
+      trustProxy: true,
+      bodyLimit: 1024 * 1024,
+      genReqId: () => crypto.randomUUID(),
+    }),
+    { logger: config.isProduction ? ['log', 'warn', 'error'] : ['debug', 'log', 'warn', 'error'] },
+  );
+
+  app.getHttpAdapter().getInstance().addContentTypeParser(
+    'application/octet-stream',
+    (_request, payload, done) => done(null, payload),
+  );
+
+  await app.register(cookie);
+  await app.register(helmet, { contentSecurityPolicy: false });
+  app.useGlobalFilters(new ApiExceptionFilter());
+  app.enableShutdownHooks();
+
+  await app.listen({ port: config.PORT, host: '0.0.0.0' });
+  new Logger('Visnyk').log(`listening on :${config.PORT} (${config.NODE_ENV})`);
+}
+
+await bootstrap();

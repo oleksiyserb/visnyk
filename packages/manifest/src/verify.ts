@@ -1,0 +1,102 @@
+import {
+  compareVersions,
+  entitledChannels,
+  type Channel,
+  type Manifest,
+  type ManifestRelease,
+  type SignedManifest,
+} from '@visnyk/schemas';
+import { verifyDescriptor, verifyManifestSignature, type VerifyResult } from './sign.js';
+
+export interface TrustAnchors {
+  /** Release signing keys pinned in the application binary, by key id. */
+  releaseKeys: Readonly<Record<string, string>>;
+  /** The server's manifest key. Omit only when the transport is already authenticated. */
+  serverPublicKey?: string;
+  /** Highest serial this client has ever accepted, persisted locally. */
+  lastAcceptedSerial?: number;
+  clockSkewSeconds?: number;
+  now?: Date;
+}
+
+export interface VerifiedManifest {
+  manifest: Manifest;
+  /** Releases whose signing key is unknown to this client — normal during key rotation. */
+  skipped: { version: string; keyId: string }[];
+}
+
+/**
+ * An unknown key id is tolerated and reported, because a rotated key reaches clients
+ * later than it reaches the server. A *known* key with a bad signature is tampering,
+ * and rejects the whole document rather than one entry.
+ */
+export function verifySignedManifest(
+  signed: SignedManifest,
+  anchors: TrustAnchors,
+): VerifyResult<VerifiedManifest> {
+  const outer = anchors.serverPublicKey
+    ? verifyManifestSignature(signed, anchors.serverPublicKey)
+    : ({ ok: true, value: signed.manifest } as VerifyResult<Manifest>);
+  if (!outer.ok) return outer;
+
+  const manifest = outer.value;
+  const now = (anchors.now ?? new Date()).getTime();
+  const skewMs = (anchors.clockSkewSeconds ?? 300) * 1000;
+
+  if (Date.parse(manifest.expiresAt) + skewMs < now) {
+    return { ok: false, code: 'auth.token_expired', details: { expiresAt: manifest.expiresAt } };
+  }
+  if (Date.parse(manifest.issuedAt) - skewMs > now) {
+    return { ok: false, code: 'validation.failed', details: { issuedAt: manifest.issuedAt } };
+  }
+  if (anchors.lastAcceptedSerial !== undefined && manifest.serial < anchors.lastAcceptedSerial) {
+    return {
+      ok: false,
+      code: 'release.descriptor_mismatch',
+      details: { serial: manifest.serial, lastAccepted: anchors.lastAcceptedSerial },
+    };
+  }
+
+  const kept: ManifestRelease[] = [];
+  const skipped: VerifiedManifest['skipped'] = [];
+
+  for (const entry of manifest.releases) {
+    const publicKey = anchors.releaseKeys[entry.keyId];
+    if (publicKey === undefined) {
+      skipped.push({ version: entry.descriptor.version, keyId: entry.keyId });
+      continue;
+    }
+    const result = verifyDescriptor(entry, publicKey);
+    if (!result.ok) return result;
+    if (result.value.productSlug !== manifest.productSlug) {
+      return {
+        ok: false,
+        code: 'release.descriptor_mismatch',
+        details: { version: entry.descriptor.version },
+      };
+    }
+    kept.push(entry);
+  }
+
+  return { ok: true, value: { manifest: { ...manifest, releases: kept }, skipped } };
+}
+
+export interface UpdateQuery {
+  currentVersion: string;
+  target: string;
+  subscribedChannel: Channel;
+}
+
+/** The newest entitled Release that is strictly newer than what is installed. */
+export function pickUpdate(manifest: Manifest, query: UpdateQuery): ManifestRelease | null {
+  const allowed = new Set(entitledChannels(query.subscribedChannel));
+
+  return manifest.releases
+    .filter(
+      (r) =>
+        allowed.has(r.descriptor.channel) &&
+        r.downloads[query.target] !== undefined &&
+        compareVersions(r.descriptor.version, query.currentVersion) > 0,
+    )
+    .sort((a, b) => compareVersions(b.descriptor.version, a.descriptor.version))[0] ?? null;
+}

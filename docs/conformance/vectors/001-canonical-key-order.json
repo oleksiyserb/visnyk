@@ -1,0 +1,13 @@
+{
+  "name": "canonical-key-order",
+  "kind": "canonical",
+  "why": "Keys are sorted, not left in insertion order.",
+  "input": {
+    "version": "1.0.0",
+    "channel": "stable",
+    "artifacts": []
+  },
+  "expect": {
+    "bytes": "{\"artifacts\":[],\"channel\":\"stable\",\"version\":\"1.0.0\"}"
+  }
+}

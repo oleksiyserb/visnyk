@@ -1,0 +1,15 @@
+# Just the database. The API and admin UI run on the host with `pnpm dev`.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: visnyk
+      POSTGRES_PASSWORD: visnyk
+      POSTGRES_DB: visnyk
+    ports:
+      - '5432:5432'
+    volumes:
+      - visnyk-dev-data:/var/lib/postgresql/data
+
+volumes:
+  visnyk-dev-data:

@@ -1,0 +1,124 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { and, count, desc, eq, ilike, isNull, ne, or, sql } from 'drizzle-orm';
+import { ApiException } from '../common/api-exception.js';
+import { DATABASE, type Database } from '../db/client.js';
+import { enrollments, productAdmins, sessions, users } from '../db/schema/index.js';
+
+export interface UserFilter {
+  q?: string | undefined;
+  status?: 'active' | 'suspended' | undefined;
+}
+
+@Injectable()
+export class UsersService {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  list(filter: UserFilter) {
+    const search = filter.q?.trim();
+    const conditions = [
+      filter.status ? eq(users.status, filter.status) : undefined,
+      search
+        ? or(
+            ilike(users.identifier, `%${search}%`),
+            ilike(users.email, `%${search}%`),
+            ilike(users.fullName, `%${search}%`),
+          )
+        : undefined,
+    ].filter((c) => c !== undefined);
+
+    return this.db
+      .select({
+        id: users.id,
+        identifier: users.identifier,
+        email: users.email,
+        fullName: users.fullName,
+        company: users.company,
+        isServerAdmin: users.isServerAdmin,
+        status: users.status,
+        totpEnrolled: sql<boolean>`${users.totpConfirmedAt} is not null`,
+        lastLoginAt: users.lastLoginAt,
+        createdAt: users.createdAt,
+        // Column names are written out: Drizzle renders an embedded column unqualified,
+        // and inside a correlated subquery "id" then binds to the inner table, not users.
+        productCount: sql<number>`(
+          select count(*)::int from "enrollments" where "enrollments"."user_id" = "users"."id"
+        )`,
+        adminOfCount: sql<number>`(
+          select count(*)::int from "product_admins" where "product_admins"."user_id" = "users"."id"
+        )`,
+      })
+      .from(users)
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(desc(users.createdAt))
+      .limit(200);
+  }
+
+  /**
+   * Suspending stops every credential the person holds at once — sessions, installations
+   * and enrolments all check it. Their access grants stay in place for when they return.
+   */
+  async setStatus(
+    actorId: string,
+    userId: string,
+    status: 'active' | 'suspended',
+  ): Promise<void> {
+    if (actorId === userId && status === 'suspended') {
+      throw ApiException.badRequest('access.forbidden', { reason: 'cannot suspend yourself' });
+    }
+
+    const [row] = await this.db
+      .update(users)
+      .set({ status, updatedAt: sql`now()` })
+      .where(eq(users.id, userId))
+      .returning({ id: users.id });
+    if (!row) throw ApiException.notFound('product.not_found');
+
+    if (status === 'suspended') await this.revokeSessions(userId);
+  }
+
+  async setServerAdmin(actorId: string, userId: string, isServerAdmin: boolean): Promise<void> {
+    if (actorId === userId && !isServerAdmin) {
+      throw ApiException.badRequest('access.forbidden', {
+        reason: 'cannot remove your own server admin rights',
+      });
+    }
+
+    if (!isServerAdmin) {
+      // Refusing to remove the last one is what stops an instance being locked out.
+      const [remaining] = await this.db
+        .select({ total: count() })
+        .from(users)
+        .where(and(eq(users.isServerAdmin, true), ne(users.id, userId)));
+      if ((remaining?.total ?? 0) === 0) {
+        throw ApiException.badRequest('access.forbidden', {
+          reason: 'the last server admin cannot be removed',
+        });
+      }
+    }
+
+    const [row] = await this.db
+      .update(users)
+      .set({ isServerAdmin, updatedAt: sql`now()` })
+      .where(eq(users.id, userId))
+      .returning({ id: users.id });
+    if (!row) throw ApiException.notFound('product.not_found');
+  }
+
+  async revokeSessions(userId: string): Promise<void> {
+    await this.db
+      .update(sessions)
+      .set({ revokedAt: sql`now()` })
+      .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
+  }
+
+  /** Reset a lost second factor. The person enrols again at their next sign-in. */
+  async resetTotp(userId: string): Promise<void> {
+    const [row] = await this.db
+      .update(users)
+      .set({ totpSecret: null, totpConfirmedAt: null, updatedAt: sql`now()` })
+      .where(eq(users.id, userId))
+      .returning({ id: users.id });
+    if (!row) throw ApiException.notFound('product.not_found');
+    await this.revokeSessions(userId);
+  }
+}

@@ -1,0 +1,92 @@
+/*
+ * Two independent axes: `data-palette` on <html> selects the hue family, `data-mode`
+ * selects light or dark. Components read only the semantic names below, never a raw
+ * colour, so adding the pink palette later is one block in this file.
+ */
+
+:root,
+[data-palette='neutral'] {
+  --vk-bg: #f7f7f8;
+  --vk-surface: #ffffff;
+  --vk-surface-sunken: #f0f0f2;
+  --vk-surface-hover: #f4f4f6;
+  --vk-border: #dfdfe3;
+  --vk-border-strong: #c4c4cb;
+
+  --vk-text: #17171a;
+  --vk-text-muted: #6b6b75;
+  --vk-text-faint: #9a9aa4;
+
+  --vk-accent: #3d5afe;
+  --vk-accent-hover: #3350e8;
+  --vk-accent-fg: #ffffff;
+  --vk-accent-soft: #e8ecff;
+
+  --vk-danger: #c62828;
+  --vk-danger-soft: #fdeaea;
+  --vk-success: #2e7d32;
+  --vk-success-soft: #e8f5e9;
+  --vk-warning: #b26a00;
+  --vk-warning-soft: #fff4e0;
+
+  --vk-focus: #3d5afe;
+  --vk-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 1px 1px rgb(0 0 0 / 0.04);
+}
+
+[data-mode='dark'] {
+  --vk-bg: #0d0d10;
+  --vk-surface: #16161b;
+  --vk-surface-sunken: #101014;
+  --vk-surface-hover: #1e1e25;
+  --vk-border: #2a2a33;
+  --vk-border-strong: #3d3d48;
+
+  --vk-text: #ececf0;
+  --vk-text-muted: #9b9baa;
+  --vk-text-faint: #6c6c7c;
+
+  --vk-accent: #7b8cff;
+  --vk-accent-hover: #91a0ff;
+  --vk-accent-fg: #0d0d10;
+  --vk-accent-soft: #1c2040;
+
+  --vk-danger: #ff6b6b;
+  --vk-danger-soft: #2e1618;
+  --vk-success: #6ede8a;
+  --vk-success-soft: #16261a;
+  --vk-warning: #ffb454;
+  --vk-warning-soft: #2b1f0e;
+
+  --vk-focus: #7b8cff;
+  --vk-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode='light']) {
+    --vk-bg: #0d0d10;
+    --vk-surface: #16161b;
+    --vk-surface-sunken: #101014;
+    --vk-surface-hover: #1e1e25;
+    --vk-border: #2a2a33;
+    --vk-border-strong: #3d3d48;
+
+    --vk-text: #ececf0;
+    --vk-text-muted: #9b9baa;
+    --vk-text-faint: #6c6c7c;
+
+    --vk-accent: #7b8cff;
+    --vk-accent-hover: #91a0ff;
+    --vk-accent-fg: #0d0d10;
+    --vk-accent-soft: #1c2040;
+
+    --vk-danger: #ff6b6b;
+    --vk-danger-soft: #2e1618;
+    --vk-success: #6ede8a;
+    --vk-success-soft: #16261a;
+    --vk-warning: #ffb454;
+    --vk-warning-soft: #2b1f0e;
+
+    --vk-focus: #7b8cff;
+    --vk-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+  }
+}

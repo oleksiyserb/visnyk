@@ -1,0 +1,134 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { UserPrincipal } from '../auth/principal.js';
+import { closeTestDb, resetTestDb, testDb, type TestDatabase } from '../test/db.js';
+import { grantProductAdmin, makeProduct, makeUser } from '../test/factories.js';
+import { AuditQueryService } from './audit-query.service.js';
+import { AuditService } from './audit.service.js';
+
+let db: TestDatabase;
+let query: AuditQueryService;
+let writer: AuditService;
+
+beforeAll(async () => {
+  db = await testDb();
+  query = new AuditQueryService(db);
+  writer = new AuditService(db);
+});
+afterAll(closeTestDb);
+beforeEach(resetTestDb);
+
+const asUser = (userId: string, isServerAdmin = false): UserPrincipal => ({
+  kind: 'user',
+  userId,
+  identifier: 'someone',
+  isServerAdmin,
+  sessionId: 'session',
+  elevatedUntil: null,
+});
+
+describe('scope', () => {
+  it('shows a Server Admin everything, including server-wide entries', async () => {
+    const admin = await makeUser(db, { isServerAdmin: true });
+    const a = await makeProduct(db);
+    const b = await makeProduct(db);
+
+    await writer.record(asUser(admin.id, true), { action: 'product.created', productId: a.id });
+    await writer.record(asUser(admin.id, true), { action: 'product.created', productId: b.id });
+    await writer.recordAnonymous({ action: 'auth.login_failed', actorLabel: 'mallory' });
+
+    const { entries } = await query.list(asUser(admin.id, true), {});
+    expect(entries.map((e) => e.action).sort()).toEqual([
+      'auth.login_failed',
+      'product.created',
+      'product.created',
+    ]);
+  });
+
+  it('confines a Product Admin to their own Products', async () => {
+    const admin = await makeUser(db);
+    const mine = await makeProduct(db);
+    const theirs = await makeProduct(db);
+    await grantProductAdmin(db, mine.id, admin.id);
+
+    await writer.record(asUser(admin.id), { action: 'release.published', productId: mine.id });
+    await writer.record(asUser(admin.id), { action: 'release.yanked', productId: theirs.id });
+
+    const { entries } = await query.list(asUser(admin.id), {});
+    expect(entries.map((e) => e.productSlug)).toEqual([mine.slug]);
+  });
+
+  it('hides server-wide entries from a Product Admin', async () => {
+    const admin = await makeUser(db);
+    const product = await makeProduct(db);
+    await grantProductAdmin(db, product.id, admin.id);
+    await writer.recordAnonymous({ action: 'auth.login_failed', actorLabel: 'mallory' });
+
+    const { entries } = await query.list(asUser(admin.id), {});
+    expect(entries).toHaveLength(0);
+  });
+
+  it('still shows a Product Admin their own actions', async () => {
+    const admin = await makeUser(db);
+    await writer.record(asUser(admin.id), { action: 'auth.elevated' });
+
+    const { entries } = await query.list(asUser(admin.id), {});
+    expect(entries.map((e) => e.action)).toEqual(['auth.elevated']);
+  });
+});
+
+describe('filters and paging', () => {
+  it('filters by action and by product', async () => {
+    const admin = await makeUser(db, { isServerAdmin: true });
+    const product = await makeProduct(db);
+    await writer.record(asUser(admin.id, true), { action: 'release.published', productId: product.id });
+    await writer.record(asUser(admin.id, true), { action: 'release.yanked', productId: product.id });
+
+    expect((await query.list(asUser(admin.id, true), { action: 'release.yanked' })).entries).toHaveLength(1);
+    expect((await query.list(asUser(admin.id, true), { productId: product.id })).entries).toHaveLength(2);
+  });
+
+  it('returns newest first', async () => {
+    const admin = await makeUser(db, { isServerAdmin: true });
+    for (const action of ['first', 'second', 'third']) {
+      await writer.record(asUser(admin.id, true), { action });
+    }
+    const { entries } = await query.list(asUser(admin.id, true), {});
+    expect(entries[0]?.action).toBe('third');
+  });
+
+  it('pages with a cursor rather than an offset', async () => {
+    const admin = await makeUser(db, { isServerAdmin: true });
+    for (let i = 0; i < 105; i += 1) {
+      await writer.record(asUser(admin.id, true), { action: `event-${i}` });
+    }
+
+    const first = await query.list(asUser(admin.id, true), {});
+    expect(first.entries).toHaveLength(100);
+    expect(first.nextBefore).not.toBeNull();
+
+    const second = await query.list(asUser(admin.id, true), { before: first.nextBefore! });
+    expect(second.entries.length).toBeGreaterThan(0);
+    expect(second.nextBefore).toBeNull();
+
+    const seen = new Set([...first.entries, ...second.entries].map((e) => e.id));
+    expect(seen.size).toBe(105);
+  });
+
+  it('lists only actions that actually occurred', async () => {
+    const admin = await makeUser(db, { isServerAdmin: true });
+    await writer.record(asUser(admin.id, true), { action: 'product.created' });
+    await writer.record(asUser(admin.id, true), { action: 'product.created' });
+    expect(await query.actions(asUser(admin.id, true))).toEqual(['product.created']);
+  });
+});
+
+describe('durability', () => {
+  it('records who the actor was even after their account is gone', async () => {
+    const admin = await makeUser(db, { isServerAdmin: true, identifier: 'departing-admin' });
+    await writer.record(asUser(admin.id, true), { action: 'product.created' });
+
+    const { entries } = await query.list(asUser(admin.id, true), {});
+    expect(entries[0]?.actorLabel).toBe('someone');
+    expect(entries[0]?.actorType).toBe('user');
+  });
+});

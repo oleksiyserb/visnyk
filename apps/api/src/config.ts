@@ -1,0 +1,33 @@
+import { z } from 'zod';
+
+const Env = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  VISNYK_PUBLIC_URL: z.url(),
+  DATABASE_URL: z.string().min(1),
+
+  /** Ed25519 seed for signing served Manifests. Not a release key — see ADR-0002. */
+  VISNYK_MANIFEST_KEY: z.string().length(43),
+
+  VISNYK_STORAGE_DIR: z.string().min(1),
+  VISNYK_XACCEL_PREFIX: z.string().startsWith('/').default('/_artifacts/'),
+  VISNYK_DOWNLOAD_TTL_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
+
+  VISNYK_BOOTSTRAP_ADMIN_IDENTIFIER: z.string().min(1).optional(),
+  VISNYK_BOOTSTRAP_ADMIN_PASSWORD: z.string().min(12).optional(),
+});
+
+export type Config = z.infer<typeof Env> & { isProduction: boolean };
+
+export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
+  const parsed = Env.safeParse(source);
+  if (!parsed.success) {
+    const problems = parsed.error.issues
+      .map((i) => `  ${i.path.join('.')}: ${i.message}`)
+      .join('\n');
+    throw new Error(`Invalid configuration:\n${problems}\n\nSee .env.example.`);
+  }
+  return { ...parsed.data, isProduction: parsed.data.NODE_ENV === 'production' };
+}
+
+export const CONFIG = Symbol('visnyk.config');

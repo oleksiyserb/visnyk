@@ -1,0 +1,12 @@
+{
+  "name": "canonical-explicit-null",
+  "kind": "canonical",
+  "why": "An explicit null is serialised as null, never dropped. Implementations that strip nulls diverge from the signer.",
+  "input": {
+    "notes": null,
+    "version": "1.0.0"
+  },
+  "expect": {
+    "bytes": "{\"notes\":null,\"version\":\"1.0.0\"}"
+  }
+}

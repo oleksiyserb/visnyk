@@ -1,0 +1,57 @@
+{
+  "name": "manifest-foreign-product",
+  "kind": "manifest",
+  "why": "A release from another product spliced in, correctly signed by the same key.",
+  "now": "2026-08-22T12:00:00.000Z",
+  "releaseKeys": {
+    "ELpoLIrRNROXHotW": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc"
+  },
+  "serverPublicKey": "oJql9HpnWYAv-VX43C0qFKXJnSO-l_hkEn_5ODRVpPA",
+  "lastAcceptedSerial": null,
+  "input": {
+    "manifest": {
+      "schema": "visnyk.manifest/1",
+      "productSlug": "demo-product-000001",
+      "productName": "Demo Product",
+      "serial": 42,
+      "issuedAt": "2026-08-22T11:55:00.000Z",
+      "expiresAt": "2026-08-22T23:55:00.000Z",
+      "entitledChannels": [
+        "stable"
+      ],
+      "releases": [
+        {
+          "descriptor": {
+            "schema": "visnyk.release/1",
+            "productSlug": "other-product-000002",
+            "channel": "stable",
+            "version": "1.4.2",
+            "releasedAt": "2026-08-01T00:00:00.000Z",
+            "artifacts": [
+              {
+                "target": "windows-x64",
+                "filename": "Setup.exe",
+                "sizeBytes": 1024,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          },
+          "signature": "d7IyD_ClnsGVQ9Qogh76Xxk_tctEuF4rhjXLI-uAb1HXJlSJsRzypJwUBVDfTWJcst-NIAELGLZ-QUL8i7WwDw",
+          "keyId": "ELpoLIrRNROXHotW",
+          "downloads": {
+            "windows-x64": {
+              "url": "https://updates.example.com/d/demo-product-000001/artifact/windows-x64",
+              "expiresAt": "2026-08-22T12:00:00.000Z"
+            }
+          }
+        }
+      ]
+    },
+    "signature": "0lV7JWooVBh8WmOraruenNzIwhQ9Ljffhar5PqqomEvJzI8jLU1Q259c-KQdRwpAx-C--iYbQEQgjlhd6-UJCA",
+    "keyId": "EyW4UMKHGRbq4gPw"
+  },
+  "expect": {
+    "result": "reject",
+    "code": "release.descriptor_mismatch"
+  }
+}

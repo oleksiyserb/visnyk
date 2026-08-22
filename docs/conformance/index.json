@@ -1,0 +1,134 @@
+{
+  "schema": "visnyk.conformance/1",
+  "keys": {
+    "release": {
+      "keyId": "ELpoLIrRNROXHotW",
+      "publicKey": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc"
+    },
+    "server": {
+      "keyId": "EyW4UMKHGRbq4gPw",
+      "publicKey": "oJql9HpnWYAv-VX43C0qFKXJnSO-l_hkEn_5ODRVpPA"
+    },
+    "rogue": {
+      "keyId": "bI-GB9vocHemKimQ",
+      "publicKey": "F8t5-ytBIPKx7GXkGY1uCLKOgT_rAeSkAIObheGAgM4"
+    }
+  },
+  "vectors": [
+    {
+      "file": "001-canonical-key-order.json",
+      "name": "canonical-key-order",
+      "kind": "canonical"
+    },
+    {
+      "file": "002-canonical-cyrillic.json",
+      "name": "canonical-cyrillic",
+      "kind": "canonical"
+    },
+    {
+      "file": "003-canonical-explicit-null.json",
+      "name": "canonical-explicit-null",
+      "kind": "canonical"
+    },
+    {
+      "file": "004-canonical-absent-vs-null.json",
+      "name": "canonical-absent-vs-null",
+      "kind": "canonical"
+    },
+    {
+      "file": "005-canonical-escapes.json",
+      "name": "canonical-escapes",
+      "kind": "canonical"
+    },
+    {
+      "file": "006-canonical-nested.json",
+      "name": "canonical-nested",
+      "kind": "canonical"
+    },
+    {
+      "file": "007-canonical-numbers.json",
+      "name": "canonical-numbers",
+      "kind": "canonical"
+    },
+    {
+      "file": "008-descriptor-valid.json",
+      "name": "descriptor-valid",
+      "kind": "descriptor"
+    },
+    {
+      "file": "009-descriptor-valid-cyrillic-notes.json",
+      "name": "descriptor-valid-cyrillic-notes",
+      "kind": "descriptor"
+    },
+    {
+      "file": "010-descriptor-valid-no-notes.json",
+      "name": "descriptor-valid-no-notes",
+      "kind": "descriptor"
+    },
+    {
+      "file": "011-descriptor-tampered-version.json",
+      "name": "descriptor-tampered-version",
+      "kind": "descriptor"
+    },
+    {
+      "file": "012-descriptor-tampered-hash.json",
+      "name": "descriptor-tampered-hash",
+      "kind": "descriptor"
+    },
+    {
+      "file": "013-descriptor-wrong-key.json",
+      "name": "descriptor-wrong-key",
+      "kind": "descriptor"
+    },
+    {
+      "file": "014-descriptor-forged-key-id.json",
+      "name": "descriptor-forged-key-id",
+      "kind": "descriptor"
+    },
+    {
+      "file": "015-manifest-valid.json",
+      "name": "manifest-valid",
+      "kind": "manifest"
+    },
+    {
+      "file": "016-manifest-unknown-key-id.json",
+      "name": "manifest-unknown-key-id",
+      "kind": "manifest"
+    },
+    {
+      "file": "017-manifest-tampered-release.json",
+      "name": "manifest-tampered-release",
+      "kind": "manifest"
+    },
+    {
+      "file": "018-manifest-foreign-product.json",
+      "name": "manifest-foreign-product",
+      "kind": "manifest"
+    },
+    {
+      "file": "019-manifest-rollback-serial.json",
+      "name": "manifest-rollback-serial",
+      "kind": "manifest"
+    },
+    {
+      "file": "020-manifest-equal-serial.json",
+      "name": "manifest-equal-serial",
+      "kind": "manifest"
+    },
+    {
+      "file": "021-manifest-expired.json",
+      "name": "manifest-expired",
+      "kind": "manifest"
+    },
+    {
+      "file": "022-manifest-wrong-server-key.json",
+      "name": "manifest-wrong-server-key",
+      "kind": "manifest"
+    },
+    {
+      "file": "023-semver-ordering.json",
+      "name": "semver-ordering",
+      "kind": "semver"
+    }
+  ]
+}

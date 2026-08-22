@@ -1,0 +1,109 @@
+# Visnyk
+
+A self-hosted distribution server for one company's software and firmware — desktop
+installers, OTA packages and raw MCU binaries — serving each requester a signed manifest
+of only what they are allowed to install.
+
+- [CONTEXT.md](./CONTEXT.md) — the domain vocabulary. Read this first.
+- [docs/scope-v1.md](./docs/scope-v1.md) — stack, network topology, v1 scope.
+- [docs/adr/](./docs/adr/) — decisions that are expensive to reverse, and why.
+- [docs/integration.md](./docs/integration.md) — step by step for the developer wiring an
+  application, and for the admin setting a Product up. Each Product also has its own
+  filled-in version in the admin UI under **Product → Integration**.
+- [docs/protocol.md](./docs/protocol.md) — the wire protocol, for clients written in
+  C++/Qt, Python or anything else the TypeScript SDK does not reach. A working Python
+  reference client sits in [docs/examples/](./docs/examples/visnyk_client.py).
+- [docs/conformance/](./docs/conformance/) — 23 signed test vectors any implementation can
+  run to prove it got the protocol right. Run them before trusting a new port.
+
+## Layout
+
+```
+apps/api           NestJS API and admin backend
+apps/admin         React admin UI
+packages/schemas   Zod schemas shared by server, UI, CI action and client SDK
+packages/manifest  Ed25519 signing, canonical JSON, client verification chain
+packages/client-sdk  Update client for applications
+deploy/nginx       Reverse proxy: TLS, rate limits, X-Accel-Redirect
+```
+
+## Development
+
+```bash
+pnpm install
+```
+
+Start the database:
+
+```bash
+docker compose -f compose.dev.yml up -d
+```
+
+Copy `.env.example` to `.env`, then generate the server's manifest signing key and paste
+it into `VISNYK_MANIFEST_KEY`:
+
+```bash
+pnpm --filter @visnyk/manifest build && node packages/manifest/dist/cli.js keygen
+```
+
+Apply migrations and run:
+
+```bash
+pnpm db:migrate && pnpm dev
+```
+
+To fabricate a Product with a signed Release and an Installation credential:
+
+```bash
+pnpm db:seed
+```
+
+It prints a product slug, an installation token and the release public key. Fetch a
+manifest with them:
+
+```bash
+curl -H "Authorization: Bearer $INSTALLATION_TOKEN" "http://localhost:3000/d/$PRODUCT_SLUG/manifest.json?target=windows-x64&version=1.4.0"
+```
+
+## Signing a release from CI
+
+The release signing key never reaches the server. Generate one, keep the private half in
+your CI secret store, and register the public half on the Product:
+
+```bash
+node packages/manifest/dist/cli.js keygen
+```
+
+Then in the pipeline:
+
+```bash
+node packages/manifest/dist/cli.js sign --product my-product-slug --version 1.4.2 --channel stable --artifact windows-x64=dist/Setup.exe --artifact esp32=build/firmware.bin --out release.json
+```
+
+`release.json` carries the descriptor and its detached signature. Uploading it to Visnyk
+publishes the Release; Visnyk stores the signature but cannot produce one.
+
+## API surface
+
+Routes are split by prefix so the admin surface can be taken private with one nginx rule
+(see [ADR-0006](./docs/adr/0006-public-admin-surface.md)).
+
+| Prefix | Caller | Notes |
+|---|---|---|
+| `/admin/auth/*` | staff | password, then mandatory TOTP; `elevate` opens the re-auth window |
+| `/admin/products/*` | Server Admin, Product Admin | products, admins, signing keys, publishers |
+| `/admin/products/:slug/releases/*` | Product Admin | list, inspect, yank, unyank |
+| `/admin/products/:slug/enrollments/*` | Product Admin | approve, suspend, revoke, set channel |
+| `/admin/products/:slug/installations` | Product Admin | reported versions, revoke a machine |
+| `/d/:slug/manifest.json` | Installation, Member | signed manifest |
+| `/d/:slug/artifact/:id` | signed URL only | no bearer token; the URL is the credential |
+
+Destructive routes — retiring a key, revoking a publisher or an enrollment, yanking a
+release, archiving a product — additionally require an elevated session and answer
+`auth.reauth_required` without one.
+
+## Tests
+
+```bash
+pnpm test
+```

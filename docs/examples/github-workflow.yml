@@ -1,0 +1,54 @@
+# Copy into your product repository as .github/workflows/release.yml
+#
+# Two secrets are needed:
+#   VISNYK_SIGNING_KEY  the private half of a release key. Generated with
+#                       `visnyk-sign keygen`; its public half is registered on the
+#                       Product in Visnyk. It must never appear anywhere else.
+#   VISNYK_CI_TOKEN     the Publisher credential, created in the admin UI. It can
+#                       publish to exactly one Product and do nothing else.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Sign the release
+        env:
+          VISNYK_SIGNING_KEY: ${{ secrets.VISNYK_SIGNING_KEY }}
+        run: |
+          npx --yes @visnyk/manifest sign \
+            --product "${{ vars.VISNYK_PRODUCT_SLUG }}" \
+            --version "${GITHUB_REF_NAME#v}" \
+            --channel stable \
+            --notes-file CHANGELOG.md \
+            --artifact windows-x64=dist/Setup.exe \
+            --artifact linux-x64=dist/app.AppImage \
+            --out release.json
+
+      - name: Publish to Visnyk
+        env:
+          VISNYK_CI_TOKEN: ${{ secrets.VISNYK_CI_TOKEN }}
+        run: |
+          npx --yes @visnyk/manifest publish \
+            --server "${{ vars.VISNYK_SERVER }}" \
+            --product "${{ vars.VISNYK_PRODUCT_SLUG }}" \
+            --release release.json \
+            --artifact windows-x64=dist/Setup.exe \
+            --artifact linux-x64=dist/app.AppImage

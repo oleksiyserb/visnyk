@@ -1,0 +1,11 @@
+{
+  "name": "canonical-escapes",
+  "kind": "canonical",
+  "why": "Quotes, backslashes and control characters escape as JSON requires.",
+  "input": {
+    "s": "a\"b\\c\td"
+  },
+  "expect": {
+    "bytes": "{\"s\":\"a\\\"b\\\\c\\td\"}"
+  }
+}

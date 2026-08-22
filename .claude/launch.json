@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "visnyk-admin",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@visnyk/admin", "dev"],
+      "port": 5173
+    }
+  ]
+}

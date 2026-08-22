@@ -1,0 +1,29 @@
+{
+  "name": "descriptor-valid-cyrillic-notes",
+  "kind": "descriptor",
+  "why": "Same, with non-ASCII inside the signed payload.",
+  "publicKey": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc",
+  "input": {
+    "descriptor": {
+      "schema": "visnyk.release/1",
+      "productSlug": "demo-product-000001",
+      "channel": "stable",
+      "version": "1.4.2",
+      "releasedAt": "2026-08-01T00:00:00.000Z",
+      "notes": "Виправлено помилку синхронізації",
+      "artifacts": [
+        {
+          "target": "windows-x64",
+          "filename": "Setup.exe",
+          "sizeBytes": 1024,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    "signature": "RhGlmWyf94jrDSzd27-0_1HgmZe_5x11uVDPEuuWWRA9uJk9YKiViNAQ_9SiL_hoHkYp_kvSgl7QNMRsm9lxCQ",
+    "keyId": "ELpoLIrRNROXHotW"
+  },
+  "expect": {
+    "result": "accept"
+  }
+}

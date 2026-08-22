@@ -1,0 +1,29 @@
+{
+  "name": "descriptor-forged-key-id",
+  "kind": "descriptor",
+  "why": "An attacker labels their signature with a trusted key id. Checking the id alone is not enough.",
+  "publicKey": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc",
+  "input": {
+    "descriptor": {
+      "schema": "visnyk.release/1",
+      "productSlug": "demo-product-000001",
+      "channel": "stable",
+      "version": "1.4.2",
+      "releasedAt": "2026-08-01T00:00:00.000Z",
+      "artifacts": [
+        {
+          "target": "windows-x64",
+          "filename": "Setup.exe",
+          "sizeBytes": 1024,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    "signature": "KRgU3KqO6GbA4I2Wa4hS8FUTdBmQVLohK39QZlZtWoQUXWtrUrmtq41lL_jCh0V0KoC3Uvl7YKmdqoFLDe06DA",
+    "keyId": "ELpoLIrRNROXHotW"
+  },
+  "expect": {
+    "result": "reject",
+    "code": "release.signature_invalid"
+  }
+}

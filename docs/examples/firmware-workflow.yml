@@ -1,0 +1,37 @@
+# Firmware variant: the same two steps, with MCU targets instead of desktop ones.
+# Targets are free-form strings, so use whatever your flashing tool asks for.
+name: Firmware
+
+on:
+  push:
+    tags: ['fw-v*']
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build firmware
+        run: |
+          pio run -e esp32dev
+          pio run -e stm32f411
+
+      - name: Sign and publish
+        env:
+          VISNYK_SIGNING_KEY: ${{ secrets.VISNYK_SIGNING_KEY }}
+          VISNYK_CI_TOKEN: ${{ secrets.VISNYK_CI_TOKEN }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#fw-v}"
+          npx --yes @visnyk/manifest sign \
+            --product "${{ vars.VISNYK_PRODUCT_SLUG }}" \
+            --version "$VERSION" --channel beta \
+            --artifact esp32=.pio/build/esp32dev/firmware.bin \
+            --artifact stm32f411=.pio/build/stm32f411/firmware.bin \
+            --out release.json
+          npx --yes @visnyk/manifest publish \
+            --server "${{ vars.VISNYK_SERVER }}" \
+            --product "${{ vars.VISNYK_PRODUCT_SLUG }}" \
+            --release release.json \
+            --artifact esp32=.pio/build/esp32dev/firmware.bin \
+            --artifact stm32f411=.pio/build/stm32f411/firmware.bin

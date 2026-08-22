@@ -1,0 +1,57 @@
+{
+  "name": "manifest-rollback-serial",
+  "kind": "manifest",
+  "why": "A replayed older manifest. Without a persisted serial this check silently does nothing.",
+  "now": "2026-08-22T12:00:00.000Z",
+  "releaseKeys": {
+    "ELpoLIrRNROXHotW": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc"
+  },
+  "serverPublicKey": "oJql9HpnWYAv-VX43C0qFKXJnSO-l_hkEn_5ODRVpPA",
+  "lastAcceptedSerial": 42,
+  "input": {
+    "manifest": {
+      "schema": "visnyk.manifest/1",
+      "productSlug": "demo-product-000001",
+      "productName": "Demo Product",
+      "serial": 41,
+      "issuedAt": "2026-08-22T11:55:00.000Z",
+      "expiresAt": "2026-08-22T23:55:00.000Z",
+      "entitledChannels": [
+        "stable"
+      ],
+      "releases": [
+        {
+          "descriptor": {
+            "schema": "visnyk.release/1",
+            "productSlug": "demo-product-000001",
+            "channel": "stable",
+            "version": "1.4.2",
+            "releasedAt": "2026-08-01T00:00:00.000Z",
+            "artifacts": [
+              {
+                "target": "windows-x64",
+                "filename": "Setup.exe",
+                "sizeBytes": 1024,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          },
+          "signature": "XZE6-bYh0AfNrpBMgWIz0hzNNDVUqOq1atYHNsnOdKqC3iubOM2gqe3mBN2JoPu9CQ_7jRpJNc1nUL1oGMe_Aw",
+          "keyId": "ELpoLIrRNROXHotW",
+          "downloads": {
+            "windows-x64": {
+              "url": "https://updates.example.com/d/demo-product-000001/artifact/windows-x64",
+              "expiresAt": "2026-08-22T12:00:00.000Z"
+            }
+          }
+        }
+      ]
+    },
+    "signature": "LhiTN3-YYG53tkOMNQ6PssUMcdbWqlHCYLPxJX0JfweyK3U3yB65hz_HmCLnBp7-WwpopVHu9fJPn0QbhG8wCw",
+    "keyId": "EyW4UMKHGRbq4gPw"
+  },
+  "expect": {
+    "result": "reject",
+    "code": "release.descriptor_mismatch"
+  }
+}

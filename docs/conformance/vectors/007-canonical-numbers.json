@@ -1,0 +1,12 @@
+{
+  "name": "canonical-numbers",
+  "kind": "canonical",
+  "why": "Integers are written plainly; the protocol never signs floats.",
+  "input": {
+    "sizeBytes": 31457280,
+    "zero": 0
+  },
+  "expect": {
+    "bytes": "{\"sizeBytes\":31457280,\"zero\":0}"
+  }
+}

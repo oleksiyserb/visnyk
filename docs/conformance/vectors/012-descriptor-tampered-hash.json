@@ -1,0 +1,29 @@
+{
+  "name": "descriptor-tampered-hash",
+  "kind": "descriptor",
+  "why": "Swapping the artifact hash so a different binary would pass the download check.",
+  "publicKey": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc",
+  "input": {
+    "descriptor": {
+      "schema": "visnyk.release/1",
+      "productSlug": "demo-product-000001",
+      "channel": "stable",
+      "version": "1.4.2",
+      "releasedAt": "2026-08-01T00:00:00.000Z",
+      "artifacts": [
+        {
+          "target": "windows-x64",
+          "filename": "Setup.exe",
+          "sizeBytes": 1024,
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ]
+    },
+    "signature": "XZE6-bYh0AfNrpBMgWIz0hzNNDVUqOq1atYHNsnOdKqC3iubOM2gqe3mBN2JoPu9CQ_7jRpJNc1nUL1oGMe_Aw",
+    "keyId": "ELpoLIrRNROXHotW"
+  },
+  "expect": {
+    "result": "reject",
+    "code": "release.signature_invalid"
+  }
+}

@@ -1,0 +1,285 @@
+# The Visnyk client protocol
+
+Everything a client needs, independent of language. Written for people implementing this
+in C++/Qt, Python, C# or anything else where the TypeScript SDK is no use.
+
+Two implementations exist to read alongside it:
+
+- [docs/examples/visnyk_client.py](./examples/visnyk_client.py) — ~230 lines, stdlib plus
+  `cryptography`. The clearest thing to port from.
+- [packages/client-sdk](../packages/client-sdk) — the TypeScript version, for Electron.
+
+Both were run against a live server and reject the same forgeries. If your implementation
+does not, it has a hole.
+
+**Before you trust your port, run the [conformance vectors](./conformance/).** They are 23
+prepared cases with known-correct answers, covering exactly the places where ports go
+wrong. They are cheaper than reading this document carefully, and stricter.
+
+---
+
+## 1. What the client is defending against
+
+A client trusts **the release signing key compiled into its own binary**, and nothing
+else. In particular it does not trust the server it is talking to.
+
+That gives three guarantees, and each costs one specific check:
+
+| Threat | Check |
+|---|---|
+| Server serves a build nobody signed | Verify the release signature against the pinned key |
+| Server replays an old, vulnerable build it once signed | Reject a manifest serial below one already accepted |
+| Bytes altered in transit or at rest | Compare SHA-256 against the hash *inside* the signature |
+
+Skip any of them and the corresponding guarantee is gone. They are not optional layers.
+
+---
+
+## 2. Conventions
+
+**base64url, unpadded.** Every key, signature and secret. Decoders that demand padding
+must add `=` up to a multiple of four.
+
+**Ed25519.** Public keys are 32 bytes (43 characters), signatures 64 bytes (86
+characters).
+
+**Key id.** `base64url(sha256(raw_public_key))[:16]` — 16 characters, used to pick the
+right key without trying each one.
+
+**Canonical JSON.** Signatures cover a canonical serialisation, not the bytes on the wire.
+Both sides must derive identical bytes or every signature fails:
+
+- object keys sorted by code point, ascending;
+- no whitespace anywhere;
+- an **absent** field contributes nothing; an **explicit `null`** is serialised as `null`.
+  These are different, and conflating them breaks signatures. Do not "helpfully" strip
+  nulls before hashing — vector `canonical-explicit-null` exists because one of the two
+  reference implementations used to do exactly that;
+- strings escaped as JSON requires, with non-ASCII left as literal UTF-8 — do **not**
+  escape Cyrillic to `\uXXXX`;
+- integers written plainly; the protocol never signs floats.
+
+In Python this is exactly:
+
+```python
+json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+```
+
+In C++ with nlohmann/json, `json::dump()` on an `ordered_json` built with sorted keys and
+no indent gives the same bytes; verify against a known-good vector before trusting it.
+
+**Errors.** Every failure is `{"code": "...", "details": {...}, "requestId": "..."}` with
+an HTTP status. Codes are stable identifiers; never parse the prose, there isn't any.
+Show your own wording in your own language.
+
+---
+
+## 3. Enrolment
+
+### 3.1 `GET /enroll/{slug}/policy`
+
+Unauthenticated. Tells the client what to put on its sign-up form.
+
+```json
+{
+  "productName": "Atlas Desktop",
+  "collectFields": ["email"],
+  "requiredFields": ["email"],
+  "requiresPassword": false,
+  "requiresApproval": true,
+  "allowSelfEnrollment": true
+}
+```
+
+Render exactly `collectFields`; mark `requiredFields`; show a password box only when
+`requiresPassword`. Do not hard-code fields — an admin can change this without you
+shipping a new build.
+
+### 3.2 `POST /enroll/{slug}/register`
+
+```json
+{
+  "identifier": "ada",
+  "claimSecret": "<43 chars of base64url from a CSPRNG>",
+  "fields": { "email": "ada@company.com" },
+  "password": "optional"
+}
+```
+
+→ `202 {"status": "pending" | "approved"}`
+
+**Generate `claimSecret` on the machine, from a cryptographically secure RNG, and store
+it.** The server keeps only its hash. It is what proves later that this machine — not
+merely somebody who knows the login — is entitled to the credential. Losing it means
+registering again.
+
+### 3.3 `POST /enroll/{slug}/activate`
+
+```json
+{
+  "identifier": "ada",
+  "claimSecret": "<the same secret>",
+  "password": "only when requiresPassword",
+  "label": "ada-laptop",
+  "target": "windows-x64"
+}
+```
+
+→ `200 {"token": "vsnk_i_…", "channel": "stable", "offlineGraceDays": 14}`
+
+Call this on **every start** until it succeeds. It is cheap and idempotent, and it flips
+from `403 enrollment.pending_approval` to `200` on its own once an admin decides — the
+user re-types nothing.
+
+Store `token` as securely as your platform allows; it is this machine's credential. Each
+call issues a *new* Installation, so call it once per machine, not once per launch after
+you already hold a token.
+
+Failure codes worth branching on: `enrollment.pending_approval` (wait),
+`enrollment.suspended` / `enrollment.revoked` (tell the user), `enrollment.claim_invalid`
+(this machine is not the one that registered).
+
+---
+
+## 4. Fetching and verifying the manifest
+
+### `GET /d/{slug}/manifest.json?target=…&version=…`
+
+Header: `Authorization: Bearer <installation token>`.
+
+The query parameters are how an admin sees which version each machine runs — send them.
+
+```json
+{
+  "manifest": {
+    "schema": "visnyk.manifest/1",
+    "productSlug": "atlas-desktop-01c2e3e3f5",
+    "productName": "Atlas Desktop",
+    "serial": 42,
+    "issuedAt": "2026-08-22T11:55:00.000Z",
+    "expiresAt": "2026-08-22T23:55:00.000Z",
+    "entitledChannels": ["stable"],
+    "releases": [
+      {
+        "descriptor": {
+          "schema": "visnyk.release/1",
+          "productSlug": "atlas-desktop-01c2e3e3f5",
+          "channel": "stable",
+          "version": "1.4.2",
+          "releasedAt": "2026-08-01T00:00:00.000Z",
+          "artifacts": [
+            { "target": "windows-x64", "filename": "Setup.exe",
+              "sizeBytes": 31457280, "sha256": "c706…" }
+          ]
+        },
+        "signature": "…86 chars…",
+        "keyId": "JzZlra4fh2d9Z4Rq",
+        "downloads": {
+          "windows-x64": { "url": "https://…", "expiresAt": "…" }
+        }
+      }
+    ]
+  },
+  "signature": "…86 chars…",
+  "keyId": "ad6PqB9l6chHDPwq"
+}
+```
+
+`descriptor` is carried **verbatim** so you can re-derive the exact bytes that were
+signed. `downloads` sits beside it because URLs are per-request and cannot be signed.
+
+### The verification algorithm
+
+Run these in order. Any failure means: do not install anything from this response.
+
+1. **Server signature.** If `keyId` ≠ key id of your configured server key → reject
+   (`release.unknown_signing_key`). Otherwise verify `signature` over
+   `canonical(manifest)` → on failure reject (`release.signature_invalid`).
+2. **Expiry.** If `expiresAt` + clock skew < now → reject (`auth.token_expired`). Allow
+   about 300 s of skew.
+3. **Rollback.** If `serial` < the highest serial you have ever accepted → reject. Persist
+   that number across restarts, or this check does nothing. An equal serial is fine: a
+   manifest is reissued on every request.
+4. **Each release.**
+   - `keyId` not among your pinned keys → **skip this entry and continue**. This is a key
+     rotation your build has not seen; it must not be fatal.
+   - `keyId` known but signature over `canonical(descriptor)` fails → **reject the whole
+     manifest**. That is tampering, not rotation.
+   - `descriptor.productSlug` ≠ `manifest.productSlug` → reject. Someone spliced in a
+     release from another product.
+5. **Persist** the accepted serial.
+
+### Choosing an update
+
+From the surviving releases, take the one that is:
+
+- in a channel you are entitled to — `stable` subscribers get `stable` only; `beta`
+  subscribers get **both**, whichever is newer;
+- has an artifact for your `target`;
+- strictly newer than `currentVersion` by semver precedence — including that `1.0.0`
+  outranks `1.0.0-rc.1`, and that numeric prerelease parts compare numerically
+  (`rc.10` > `rc.9`), never as strings.
+
+If several qualify, take the highest.
+
+### Offline
+
+Cache the last manifest that verified. When the server is unreachable, re-verify the
+cached copy and use it while it is still inside `expiresAt`. Fail soft, not shut. The
+Product's `offlineGraceDays` bounds how far this can go.
+
+---
+
+## 5. Downloading
+
+`GET` the `downloads[target].url` as-is. The URL is already signed, bound to your
+Installation and short-lived; add no headers.
+
+Then, before doing anything with the bytes:
+
+1. length equals `sizeBytes` from the descriptor, else `artifact.size_mismatch`;
+2. SHA-256 equals `sha256` from the descriptor, else `artifact.hash_mismatch`.
+
+Compare against the descriptor — the thing inside the signature — never against anything
+the server told you separately.
+
+---
+
+## 6. Publishing (CI side)
+
+Only needed if you are not using `@visnyk/manifest`. Credential:
+`Authorization: Bearer vsnk_ci_…`.
+
+1. `POST /ci/{slug}/uploads` with `{target, filename, sizeBytes, sha256}` → `{uploadId}`.
+2. `PUT /ci/{slug}/uploads/{uploadId}?offset=N` with `Content-Type:
+   application/octet-stream` and the raw chunk. `offset` must equal the bytes already
+   stored; the response returns `receivedBytes`, which is where the next chunk goes. A
+   dropped connection is resumed by re-sending from `receivedBytes`.
+3. `POST /ci/{slug}/releases` with `{release: <signed descriptor>, uploads: {target:
+   uploadId}}`.
+
+The server refuses the publish unless the signature is by a key registered on that
+Product, the signature verifies, every uploaded artifact hashes to exactly what the
+descriptor claims, and the version does not already exist. A valid signature over
+different bytes is not enough.
+
+---
+
+## 7. Implementation checklist
+
+Port these and you are done. Miss one and you have a hole:
+
+- [ ] base64url without padding, both directions
+- [ ] canonical JSON — sorted keys, no whitespace, omitted nulls, non-ASCII unescaped
+- [ ] Ed25519 verification
+- [ ] release key(s) **compiled in**, never fetched
+- [ ] server signature checked before anything else is believed
+- [ ] `expiresAt` honoured with a bounded clock skew
+- [ ] highest accepted `serial` persisted and enforced
+- [ ] unknown key id → skip; known key with bad signature → reject everything
+- [ ] `productSlug` inside the descriptor matches the manifest
+- [ ] semver comparison including prerelease precedence
+- [ ] size and SHA-256 checked against the descriptor before install
+- [ ] `claimSecret` from a CSPRNG, stored, never sent in the clear beyond registration
+- [ ] `activate` retried on each start while pending
+- [ ] last good manifest cached for offline use, and re-verified when used

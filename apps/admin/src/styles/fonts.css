@@ -1,0 +1,39 @@
+/*
+ * Self-hosted Ruberoid, woff2 only — every browser since 2020 supports it, and the
+ * .eot/.ttf/.woff copies in the original kit would have cost 7.8 MB for nothing.
+ *
+ * One family with four real weights, not the kit's one-family-per-weight layout: that
+ * layout makes `font-weight: 500` silently do nothing.
+ */
+
+@font-face {
+  font-family: 'Ruberoid';
+  src: url('/fonts/Ruberoid-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Ruberoid';
+  src: url('/fonts/Ruberoid-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Ruberoid';
+  src: url('/fonts/Ruberoid-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Ruberoid';
+  src: url('/fonts/Ruberoid-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}

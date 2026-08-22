@@ -1,0 +1,12 @@
+{
+  "name": "canonical-cyrillic",
+  "kind": "canonical",
+  "why": "Non-ASCII stays literal UTF-8. Libraries that escape to \\uXXXX by default break every signature over Ukrainian release notes.",
+  "input": {
+    "notes": "Виправлено помилку синхронізації",
+    "title": "Вісник"
+  },
+  "expect": {
+    "bytes": "{\"notes\":\"Виправлено помилку синхронізації\",\"title\":\"Вісник\"}"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "@visnyk/manifest",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": { "visnyk-sign": "./dist/cli.js" },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "keygen": "node dist/cli.js keygen"
+  },
+  "dependencies": { "@visnyk/schemas": "workspace:*", "zod": "^4.1.12" },
+  "devDependencies": { "@types/node": "^24.9.1", "typescript": "^5.9.3", "vitest": "^3.2.4" }
+}

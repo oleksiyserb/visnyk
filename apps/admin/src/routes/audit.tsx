@@ -1,0 +1,142 @@
+import { useState } from 'react';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { endpoints, type AuditEntry, type AuditPage } from '../lib/api.js';
+import { formatDate } from '../lib/format.js';
+import {
+  Badge,
+  Button,
+  Card,
+  Cell,
+  EmptyState,
+  Row,
+  Select,
+  Spinner,
+  Table,
+} from '../components/ui.jsx';
+
+const ACTOR_TONES = {
+  user: 'accent',
+  publisher: 'warning',
+  installation: 'neutral',
+  system: 'neutral',
+} as const;
+
+/** Anything that withdraws access or ships code deserves to stand out when scanning. */
+const NOTABLE = /revoked|suspended|yanked|failed|deleted|retired/;
+
+export function AuditPage() {
+  const { t } = useTranslation();
+  const [action, setAction] = useState('');
+
+  const actions = useQuery<string[]>({
+    queryKey: ['audit-actions'],
+    queryFn: endpoints.auditActions,
+  });
+
+  const log = useInfiniteQuery<AuditPage>({
+    queryKey: ['audit', action],
+    queryFn: ({ pageParam }) =>
+      endpoints.audit({
+        ...(action ? { action } : {}),
+        ...(pageParam ? { before: pageParam as string } : {}),
+      }),
+    initialPageParam: undefined,
+    getNextPageParam: (last) => last.nextBefore ?? undefined,
+  });
+
+  const entries = log.data?.pages.flatMap((page) => page.entries) ?? [];
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Card
+        title={t('audit.title')}
+        actions={
+          <div className="w-56">
+            <Select value={action} onChange={(e) => setAction(e.target.value)}>
+              <option value="">{t('audit.allActions')}</option>
+              {(actions.data ?? []).map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+          </div>
+        }
+      >
+        {log.isPending ? (
+          <EmptyState>
+            <Spinner />
+          </EmptyState>
+        ) : entries.length === 0 ? (
+          <EmptyState>{t('audit.empty')}</EmptyState>
+        ) : (
+          <Table
+            head={[
+              t('audit.when'),
+              t('audit.actor'),
+              t('audit.action'),
+              t('audit.product'),
+              t('audit.target'),
+              t('audit.details'),
+            ]}
+          >
+            {entries.map((entry) => (
+              <AuditRow key={entry.id} entry={entry} />
+            ))}
+          </Table>
+        )}
+      </Card>
+
+      {log.hasNextPage ? (
+        <div className="flex justify-center">
+          <Button onClick={() => void log.fetchNextPage()} disabled={log.isFetchingNextPage}>
+            {log.isFetchingNextPage ? <Spinner /> : null}
+            {t('audit.loadMore')}
+          </Button>
+        </div>
+      ) : null}
+
+      <p className="text-xs text-faint">{t('audit.scopeNote')}</p>
+    </div>
+  );
+}
+
+function AuditRow({ entry }: { entry: AuditEntry }) {
+  const notable = NOTABLE.test(entry.action);
+
+  return (
+    <Row>
+      <Cell className="whitespace-nowrap text-muted">{formatDate(entry.createdAt)}</Cell>
+      <Cell>
+        <Badge tone={ACTOR_TONES[entry.actorType]}>{entry.actorType}</Badge>
+        <span className="ml-2">{entry.actorLabel ?? '—'}</span>
+      </Cell>
+      <Cell>
+        <code className={notable ? 'font-mono text-xs text-danger' : 'font-mono text-xs'}>
+          {entry.action}
+        </code>
+      </Cell>
+      <Cell className="text-muted">{entry.productName ?? '—'}</Cell>
+      <Cell>
+        {entry.targetId ? (
+          <code className="font-mono text-xs text-faint" title={entry.targetId}>
+            {entry.targetType}:{entry.targetId.slice(0, 12)}
+          </code>
+        ) : (
+          '—'
+        )}
+      </Cell>
+      <Cell>
+        {entry.metadata ? (
+          <code className="font-mono text-xs text-faint">
+            {Object.entries(entry.metadata)
+              .map(([k, v]) => `${k}=${String(v)}`)
+              .join(' ')}
+          </code>
+        ) : null}
+        {entry.ip ? <span className="ml-2 text-xs text-faint">{entry.ip}</span> : null}
+      </Cell>
+    </Row>
+  );
+}
