@@ -71,6 +71,11 @@ export const installations = pgTable(
     currentVersion: text(),
     /** Highest manifest serial this Installation has acknowledged. */
     lastSerial: bigint({ mode: 'number' }),
+    /**
+     * Server manifest key ids this build accepts. Null means a client too old to say,
+     * which is why it cannot be assumed safe during a rotation — see ADR-0009.
+     */
+    trustedServerKeys: text().array(),
     status: installationStatusEnum().notNull().default('active'),
     lastSeenAt: timestamp({ withTimezone: true }),
     lastIp: inet(),

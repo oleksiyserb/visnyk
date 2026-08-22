@@ -6,7 +6,9 @@
   "releaseKeys": {
     "ELpoLIrRNROXHotW": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc"
   },
-  "serverPublicKey": "oJql9HpnWYAv-VX43C0qFKXJnSO-l_hkEn_5ODRVpPA",
+  "serverKeys": {
+    "EyW4UMKHGRbq4gPw": "oJql9HpnWYAv-VX43C0qFKXJnSO-l_hkEn_5ODRVpPA"
+  },
   "lastAcceptedSerial": null,
   "input": {
     "manifest": {

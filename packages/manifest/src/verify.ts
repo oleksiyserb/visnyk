@@ -11,8 +11,11 @@ import { verifyDescriptor, verifyManifestSignature, type VerifyResult } from './
 export interface TrustAnchors {
   /** Release signing keys pinned in the application binary, by key id. */
   releaseKeys: Readonly<Record<string, string>>;
-  /** The server's manifest key. Omit only when the transport is already authenticated. */
-  serverPublicKey?: string;
+  /**
+   * Server manifest keys this build accepts, by key id. A set rather than one key so the
+   * server's key can be rotated through an overlap — see ADR-0009.
+   */
+  serverKeys?: Readonly<Record<string, string>>;
   /** Highest serial this client has ever accepted, persisted locally. */
   lastAcceptedSerial?: number;
   clockSkewSeconds?: number;
@@ -34,8 +37,8 @@ export function verifySignedManifest(
   signed: SignedManifest,
   anchors: TrustAnchors,
 ): VerifyResult<VerifiedManifest> {
-  const outer = anchors.serverPublicKey
-    ? verifyManifestSignature(signed, anchors.serverPublicKey)
+  const outer = anchors.serverKeys
+    ? verifyManifestSignature(signed, anchors.serverKeys)
     : ({ ok: true, value: signed.manifest } as VerifyResult<Manifest>);
   if (!outer.ok) return outer;
 

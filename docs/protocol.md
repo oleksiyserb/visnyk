@@ -12,7 +12,7 @@ Two implementations exist to read alongside it:
 Both were run against a live server and reject the same forgeries. If your implementation
 does not, it has a hole.
 
-**Before you trust your port, run the [conformance vectors](./conformance/).** They are 23
+**Before you trust your port, run the [conformance vectors](./conformance/).** They are 24
 prepared cases with known-correct answers, covering exactly the places where ports go
 wrong. They are cheaper than reading this document carefully, and stricter.
 
@@ -147,7 +147,18 @@ Failure codes worth branching on: `enrollment.pending_approval` (wait),
 
 Header: `Authorization: Bearer <installation token>`.
 
-The query parameters are how an admin sees which version each machine runs — send them.
+Query parameters:
+
+| Parameter | Purpose |
+|---|---|
+| `target` | which build variant this copy is |
+| `version` | what is installed now |
+| `serverKeys` | comma-separated key ids this build accepts |
+
+All three are how an admin sees the state of the fleet. `serverKeys` in particular is what
+makes a key rotation a decision rather than a gamble: the console can show exactly which
+installations would stop accepting manifests. A client that does not send it is counted as
+unknown, never as ready.
 
 ```json
 {
@@ -192,9 +203,13 @@ signed. `downloads` sits beside it because URLs are per-request and cannot be si
 
 Run these in order. Any failure means: do not install anything from this response.
 
-1. **Server signature.** If `keyId` ≠ key id of your configured server key → reject
-   (`release.unknown_signing_key`). Otherwise verify `signature` over
+1. **Server signature.** Look `keyId` up in your pinned **set** of server keys. Not
+   present → reject (`release.unknown_signing_key`). Otherwise verify `signature` over
    `canonical(manifest)` → on failure reject (`release.signature_invalid`).
+
+   Pin a set, not one key. It costs nothing while there is one entry, and it is the only
+   thing that lets the server's key ever be replaced — see
+   [ADR-0009](./adr/0009-server-key-rotation-by-client-key-set.md).
 2. **Expiry.** If `expiresAt` + clock skew < now → reject (`auth.token_expired`). Allow
    about 300 s of skew.
 3. **Rollback.** If `serial` < the highest serial you have ever accepted → reject. Persist
@@ -273,6 +288,8 @@ Port these and you are done. Miss one and you have a hole:
 - [ ] canonical JSON — sorted keys, no whitespace, omitted nulls, non-ASCII unescaped
 - [ ] Ed25519 verification
 - [ ] release key(s) **compiled in**, never fetched
+- [ ] server key(s) pinned as a **set**, looked up by the envelope's key id
+- [ ] `serverKeys` reported on every manifest request
 - [ ] server signature checked before anything else is believed
 - [ ] `expiresAt` honoured with a bounded clock skew
 - [ ] highest accepted `serial` persisted and enforced

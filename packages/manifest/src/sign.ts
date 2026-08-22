@@ -63,13 +63,17 @@ export function signManifest(manifest: Manifest, seed: string): SignedManifest {
   };
 }
 
+/** `keys` maps key id to public key, so a rotation can overlap. See ADR-0009. */
 export function verifyManifestSignature(
   signed: SignedManifest,
-  publicKey: string,
+  keys: Readonly<Record<string, string>> | string,
 ): VerifyResult<Manifest> {
   const parsed = SignedManifest.safeParse(signed);
   if (!parsed.success) return failure('validation.failed', { issues: parsed.error.issues });
-  if (keyIdOf(publicKey) !== parsed.data.keyId) {
+
+  const set = typeof keys === 'string' ? { [keyIdOf(keys)]: keys } : keys;
+  const publicKey = set[parsed.data.keyId];
+  if (publicKey === undefined) {
     return failure('release.unknown_signing_key', { keyId: parsed.data.keyId });
   }
   if (!verifyCanonical(parsed.data.manifest, parsed.data.signature, publicKey)) {

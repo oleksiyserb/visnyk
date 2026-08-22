@@ -9,6 +9,7 @@ import { AppLayout } from './routes/layout.jsx';
 import { LoginPage } from './routes/login.jsx';
 import { AuditPage } from './routes/audit.jsx';
 import { ProductsPage } from './routes/products.jsx';
+import { RotationPage } from './routes/rotation.jsx';
 import { UsersPage } from './routes/users.jsx';
 import { PRODUCT_TABS, ProductPage, type ProductTab } from './routes/product.jsx';
 
@@ -52,6 +53,12 @@ const auditRoute = createRoute({
   component: AuditPage,
 });
 
+const rotationRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/rotation',
+  component: RotationPage,
+});
+
 const productRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/products/$slug',
@@ -66,7 +73,14 @@ const productRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([indexRoute, productsRoute, productRoute, usersRoute, auditRoute]),
+  appRoute.addChildren([
+    indexRoute,
+    productsRoute,
+    productRoute,
+    usersRoute,
+    auditRoute,
+    rotationRoute,
+  ]),
 ]);
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent' });

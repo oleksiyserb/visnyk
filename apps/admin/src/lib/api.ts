@@ -163,7 +163,7 @@ export interface Installation {
 export interface Integration {
   productSlug: string;
   serverUrl: string;
-  manifestPublicKey: string;
+  serverKeys: Record<string, string>;
   releaseKeys: Record<string, string>;
   endpoints: Record<string, string>;
   policy: Product['enrollmentPolicy'] | null;
@@ -219,6 +219,27 @@ export interface AuditEntry {
 export interface AuditPage {
   entries: AuditEntry[];
   nextBefore: string | null;
+}
+
+export interface RotationBlocker {
+  installationId: string;
+  label: string | null;
+  product: string;
+  member: string;
+  currentVersion: string | null;
+  trustedServerKeys: string[] | null;
+  lastSeenAt: string | null;
+}
+
+export interface RotationReadiness {
+  activeKeyId: string;
+  activePublicKey: string;
+  total: number;
+  ready: number;
+  stale: number;
+  unknown: number;
+  safeToRotate: boolean;
+  blockers: RotationBlocker[];
 }
 
 export interface ProductAdmin {
@@ -305,6 +326,8 @@ export const endpoints = {
   revokeUserSessions: (userId: string) =>
     api.post<void>(`/admin/users/${userId}/revoke-sessions`),
   resetUserTotp: (userId: string) => api.post<void>(`/admin/users/${userId}/reset-totp`),
+
+  rotation: () => api.get<RotationReadiness>('/admin/rotation'),
 
   audit: (params: { action?: string; productId?: string; before?: string } = {}) =>
     api.get<AuditPage>(`/admin/audit${query(params)}`),
