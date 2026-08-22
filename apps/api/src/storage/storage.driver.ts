@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
-import { createReadStream, createWriteStream } from 'node:fs';
-import { mkdir, rename, rm, stat } from 'node:fs/promises';
-import { dirname, join, normalize, sep } from 'node:path';
+import { createReadStream, createWriteStream, type Dirent } from 'node:fs';
+import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
+import { dirname, join, normalize, relative, sep } from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { Inject, Injectable } from '@nestjs/common';
@@ -16,6 +16,8 @@ export interface StorageDriver {
   digest(key: string): Promise<string>;
   move(from: string, to: string): Promise<void>;
   remove(key: string): Promise<void>;
+  /** Every key under a prefix. Used to find files no database row points at. */
+  list(prefix?: string): AsyncIterable<string>;
 }
 
 @Injectable()
@@ -60,6 +62,23 @@ export class FilesystemStorage implements StorageDriver {
 
   async remove(key: string): Promise<void> {
     await rm(this.pathFor(key), { force: true });
+  }
+
+  async *list(prefix = ''): AsyncIterable<string> {
+    const root = this.pathFor(prefix);
+    let entries: Dirent[];
+    try {
+      entries = await readdir(root, { withFileTypes: true, recursive: true });
+    } catch {
+      return;
+    }
+
+    for (const entry of entries) {
+      if (!entry.isFile()) continue;
+      // parentPath is absolute; keys are always relative to the storage root.
+      const absolute = join(entry.parentPath, entry.name);
+      yield relative(this.config.VISNYK_STORAGE_DIR, absolute).split(sep).join('/');
+    }
   }
 
   /** Keys come from request data, so escaping the storage root must be impossible. */
