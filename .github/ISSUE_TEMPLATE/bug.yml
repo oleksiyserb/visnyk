@@ -1,0 +1,35 @@
+name: Bug
+description: Something behaves differently from what it promises
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Include the error code and requestId if the API returned one.
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce
+      placeholder: |
+        1. …
+        2. …
+    validations: { required: true }
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [api, admin ui, manifest/signing, client sdk, protocol/conformance, deployment, docs]
+    validations: { required: true }
+  - type: checkboxes
+    id: security
+    attributes:
+      label: Security
+      options:
+        - label: This lets someone reach data or actions they should not. Do not discuss it in a public issue.

@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master, develop]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: visnyk
+          POSTGRES_PASSWORD: visnyk
+          POSTGRES_DB: visnyk_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U visnyk"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+
+    env:
+      TEST_DATABASE_URL: postgres://visnyk:visnyk@localhost:5432/visnyk_test
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r build
+      - run: pnpm -r typecheck
+      - run: pnpm -r test
+
+      # The protocol must behave identically outside TypeScript, or the published
+      # spec is a promise nothing keeps.
+      - run: pip install cryptography
+      - run: python docs/conformance/run.py
+
+      - name: Conformance vectors are up to date
+        run: |
+          node docs/conformance/generate.mjs
+          git diff --exit-code docs/conformance/ || {
+            echo "::error::Signed shapes changed. Commit the regenerated vectors and tell client implementers."
+            exit 1
+          }

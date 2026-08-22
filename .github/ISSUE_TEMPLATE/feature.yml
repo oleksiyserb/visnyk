@@ -1,0 +1,28 @@
+name: Feature
+description: Something Visnyk should be able to do
+labels: [feature]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What is hard or impossible today. Describe the situation, not the solution.
+    validations: { required: true }
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed shape
+    validations: { required: true }
+  - type: textarea
+    id: consequences
+    attributes:
+      label: What it costs
+      description: New surface to defend, new state to migrate, new promise to clients. Say so here.
+  - type: checkboxes
+    id: impact
+    attributes:
+      label: Reach
+      options:
+        - label: Changes what gets signed, so every client implementation is affected
+        - label: Needs a database migration
+        - label: Needs an ADR
