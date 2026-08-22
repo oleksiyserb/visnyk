@@ -26,7 +26,8 @@ apps/api           NestJS API and admin backend
 apps/admin         React admin UI
 packages/schemas   Zod schemas shared by server, UI, CI action and client SDK
 packages/manifest  Ed25519 signing, canonical JSON, client verification chain
-packages/client-sdk  Update client for applications
+packages/client-sdk  Update client for Node and Electron applications
+clients/cpp        Verification core for C++/Qt applications
 deploy/nginx       Reverse proxy: TLS, rate limits, X-Accel-Redirect
 ```
 

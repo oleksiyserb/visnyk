@@ -3,14 +3,16 @@
 Everything a client needs, independent of language. Written for people implementing this
 in C++/Qt, Python, C# or anything else where the TypeScript SDK is no use.
 
-Two implementations exist to read alongside it:
+Three implementations exist to read alongside it:
 
+- [clients/cpp](../clients/cpp) — the verification core in C++, no dependencies, crypto
+  behind a two-method interface. Written for Qt applications.
 - [docs/examples/visnyk_client.py](./examples/visnyk_client.py) — ~230 lines, stdlib plus
   `cryptography`. The clearest thing to port from.
 - [packages/client-sdk](../packages/client-sdk) — the TypeScript version, for Electron.
 
-Both were run against a live server and reject the same forgeries. If your implementation
-does not, it has a hole.
+All three reject the same forgeries, and the C++ one does so with a different Ed25519
+implementation again. If yours does not, it has a hole.
 
 **Before you trust your port, run the [conformance vectors](./conformance/).** They are 24
 prepared cases with known-correct answers, covering exactly the places where ports go
