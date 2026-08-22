@@ -1,16 +1,32 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { DATABASE, type Database } from '../db/client.js';
 import { auditLog, productAdmins, products } from '../db/schema/index.js';
 import type { UserPrincipal } from '../auth/principal.js';
 
 const PAGE_SIZE = 100;
 
+interface Cursor {
+  createdAt: Date;
+  id: string;
+}
+
+const encodeCursor = (createdAt: Date, id: string): string =>
+  Buffer.from(`${createdAt.toISOString()}|${id}`, 'utf8').toString('base64url');
+
+function decodeCursor(value: string | undefined): Cursor | null {
+  if (!value) return null;
+  const [createdAt, id] = Buffer.from(value, 'base64url').toString('utf8').split('|');
+  if (!createdAt || !id) return null;
+  const parsed = new Date(createdAt);
+  return Number.isNaN(parsed.getTime()) ? null : { createdAt: parsed, id };
+}
+
 export interface AuditFilter {
   productId?: string | undefined;
   action?: string | undefined;
   actorId?: string | undefined;
-  /** Keyset pagination: pass the `createdAt` of the last row you saw. */
+  /** Opaque cursor from a previous page's `nextBefore`. */
   before?: string | undefined;
 }
 
@@ -38,12 +54,15 @@ export class AuditQueryService {
           and(isNull(auditLog.productId), eq(auditLog.actorId, principal.userId)),
         );
 
+    const cursor = decodeCursor(filter.before);
     const conditions = [
       scope,
       filter.productId ? eq(auditLog.productId, filter.productId) : undefined,
       filter.action ? eq(auditLog.action, filter.action) : undefined,
       filter.actorId ? eq(auditLog.actorId, filter.actorId) : undefined,
-      filter.before ? lt(auditLog.createdAt, new Date(filter.before)) : undefined,
+      cursor
+        ? sql`(${auditLog.createdAt}, ${auditLog.id}) < (${cursor.createdAt}, ${cursor.id})`
+        : undefined,
     ].filter((c) => c !== undefined);
 
     const rows = await this.db
@@ -63,14 +82,17 @@ export class AuditQueryService {
       .from(auditLog)
       .leftJoin(products, eq(products.id, auditLog.productId))
       .where(conditions.length > 0 ? and(...conditions) : undefined)
-      .orderBy(desc(auditLog.createdAt))
+      // id breaks the tie: several entries routinely share a timestamp, and ordering
+      // by time alone silently drops all but one of them at a page boundary.
+      .orderBy(desc(auditLog.createdAt), desc(auditLog.id))
       .limit(PAGE_SIZE + 1);
 
     const hasMore = rows.length > PAGE_SIZE;
     const page = hasMore ? rows.slice(0, PAGE_SIZE) : rows;
+    const last = page[page.length - 1];
     return {
       entries: page,
-      nextBefore: hasMore ? page[page.length - 1]?.createdAt.toISOString() : null,
+      nextBefore: hasMore && last ? encodeCursor(last.createdAt, last.id) : null,
     };
   }
 

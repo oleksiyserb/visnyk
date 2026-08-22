@@ -10,7 +10,7 @@ const ListQuery = z.object({
   productId: z.uuid().optional(),
   action: z.string().max(120).optional(),
   actorId: z.uuid().optional(),
-  before: z.iso.datetime({ offset: true }).optional(),
+  before: z.string().max(200).optional(),
 });
 
 @Controller('admin/audit')
