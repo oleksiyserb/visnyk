@@ -7,19 +7,27 @@ import type { UserPrincipal } from '../auth/principal.js';
 const PAGE_SIZE = 100;
 
 interface Cursor {
-  createdAt: Date;
+  /** Postgres' own text, never a JS Date — see encodeCursor. */
+  createdAt: string;
   id: string;
 }
 
-const encodeCursor = (createdAt: Date, id: string): string =>
-  Buffer.from(`${createdAt.toISOString()}|${id}`, 'utf8').toString('base64url');
+/**
+ * `createdAt` must be what Postgres printed. timestamptz holds microseconds and
+ * Date.toISOString truncates to milliseconds, which silently drops every row inside the
+ * truncated microsecond at each page boundary.
+ */
+const encodeCursor = (createdAt: string, id: string): string =>
+  Buffer.from(`${createdAt}|${id}`, 'utf8').toString('base64url');
 
 function decodeCursor(value: string | undefined): Cursor | null {
   if (!value) return null;
-  const [createdAt, id] = Buffer.from(value, 'base64url').toString('utf8').split('|');
-  if (!createdAt || !id) return null;
-  const parsed = new Date(createdAt);
-  return Number.isNaN(parsed.getTime()) ? null : { createdAt: parsed, id };
+  const decoded = Buffer.from(value, 'base64url').toString('utf8');
+  const at = decoded.lastIndexOf('|');
+  if (at <= 0) return null;
+  const createdAt = decoded.slice(0, at);
+  const id = decoded.slice(at + 1);
+  return createdAt && id ? { createdAt, id } : null;
 }
 
 export interface AuditFilter {
@@ -61,7 +69,7 @@ export class AuditQueryService {
       filter.action ? eq(auditLog.action, filter.action) : undefined,
       filter.actorId ? eq(auditLog.actorId, filter.actorId) : undefined,
       cursor
-        ? sql`(${auditLog.createdAt}, ${auditLog.id}) < (${cursor.createdAt}, ${cursor.id})`
+        ? sql`(${auditLog.createdAt}, ${auditLog.id}) < (${cursor.createdAt}::timestamptz, ${cursor.id}::uuid)`
         : undefined,
     ].filter((c) => c !== undefined);
 
@@ -76,6 +84,8 @@ export class AuditQueryService {
         metadata: auditLog.metadata,
         ip: auditLog.ip,
         createdAt: auditLog.createdAt,
+        // The exact text Postgres holds, for a cursor that loses no precision.
+        cursorAt: sql<string>`${auditLog.createdAt}::text`,
         productSlug: products.slug,
         productName: products.name,
       })
@@ -91,8 +101,11 @@ export class AuditQueryService {
     const page = hasMore ? rows.slice(0, PAGE_SIZE) : rows;
     const last = page[page.length - 1];
     return {
-      entries: page,
-      nextBefore: hasMore && last ? encodeCursor(last.createdAt, last.id) : null,
+      entries: page.map(({ cursorAt, ...entry }) => {
+        void cursorAt;
+        return entry;
+      }),
+      nextBefore: hasMore && last ? encodeCursor(last.cursorAt, last.id) : null,
     };
   }
 

@@ -45,6 +45,14 @@ jobs:
       - run: pip install cryptography
       - run: python docs/conformance/run.py
 
+      # A third implementation of the same protocol. If it drifts, the published spec is
+      # no longer something a C++ shop can rely on.
+      - name: Build the C++ client
+        run: cmake -S clients/cpp -B clients/cpp/build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build clients/cpp/build
+      - name: C++ conformance
+        run: ./clients/cpp/build/visnyk-conformance docs/conformance
+
       - name: Conformance vectors are up to date
         run: |
           node docs/conformance/generate.mjs
