@@ -1,6 +1,7 @@
 node_modules/
 dist/
 build/
+/clients/cpp/build/
 coverage/
 *.tsbuildinfo
 .env

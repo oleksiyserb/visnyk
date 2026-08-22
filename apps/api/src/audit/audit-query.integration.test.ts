@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { UserPrincipal } from '../auth/principal.js';
+import { sql } from 'drizzle-orm';
 import { auditLog } from '../db/schema/index.js';
 import { closeTestDb, resetTestDb, testDb, type TestDatabase } from '../test/db.js';
 import { grantProductAdmin, makeProduct, makeUser } from '../test/factories.js';
@@ -129,6 +130,31 @@ describe('filters and paging', () => {
         createdAt: at,
       })),
     );
+
+    const seen = new Set<string>();
+    let cursor: string | null | undefined;
+    do {
+      const page = await query.list(asUser(admin.id, true), {
+        ...(cursor ? { before: cursor } : {}),
+      });
+      for (const entry of page.entries) seen.add(entry.id);
+      cursor = page.nextBefore;
+    } while (cursor);
+
+    expect(seen.size).toBe(250);
+  });
+
+  it('does not lose rows whose timestamps differ only by microseconds', async () => {
+    // Postgres timestamptz keeps microseconds; a cursor built from a JS Date keeps
+    // milliseconds. Every row inside the truncated microsecond vanished at the boundary,
+    // and only on a machine fast enough to write several rows within one millisecond.
+    const admin = await makeUser(db, { isServerAdmin: true });
+    await db.execute(sql`
+      insert into audit_log (actor_type, actor_id, actor_label, action, created_at)
+      select 'user', ${admin.id}::uuid, 'someone', 'micro-' || i,
+             timestamptz '2026-08-22T12:00:00Z' + (i || ' microseconds')::interval
+      from generate_series(1, 250) as i
+    `);
 
     const seen = new Set<string>();
     let cursor: string | null | undefined;

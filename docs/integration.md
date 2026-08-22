@@ -121,11 +121,14 @@ signed is rejected.
 Use [@visnyk/client-sdk](../packages/client-sdk). It handles the credential dance, the
 signature chain and the rollback checks.
 
-**Not on Node?** The SDK is TypeScript, so it reaches Electron and little else. For a
-Qt/C++ or Qt/Python application, implement [the protocol](./protocol.md) directly — it is
-plain HTTP plus Ed25519. A complete Python client is in
-[docs/examples/visnyk_client.py](./examples/visnyk_client.py), around 230 lines, and is
-the clearest thing to port from.
+**Not on Node?** The SDK is TypeScript, so it reaches Electron and little else.
+
+- **C++/Qt** — use [clients/cpp](../clients/cpp). It does the verification chain and leaves
+  HTTP and the choice of crypto library to you, which is what a Qt application wants.
+- **Python/Qt** — [docs/examples/visnyk_client.py](./examples/visnyk_client.py) is a
+  complete client in about 230 lines.
+- **Anything else** — [the protocol](./protocol.md), then run the
+  [conformance vectors](./conformance/) before you trust the port.
 
 ### 3.1 Create the client
 
