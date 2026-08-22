@@ -6,7 +6,9 @@ coverage/
 .env
 .env.*
 !.env.example
-storage/
+# Artifact bytes, not source. Anchored: a bare "storage/" would also swallow
+# apps/api/src/storage/, which is application code.
+/apps/api/storage/
 .DS_Store
 playwright-report/
 test-results/
