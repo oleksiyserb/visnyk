@@ -104,7 +104,7 @@ def is_newer(candidate: str, current: str) -> bool:
 def verify_manifest(
     signed: dict[str, Any],
     release_keys: dict[str, str],
-    server_public_key: str | None = None,
+    server_keys: dict[str, str] | None = None,
     last_serial: int = -1,
     now: float | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
@@ -114,11 +114,13 @@ def verify_manifest(
     """
     manifest = signed["manifest"]
 
-    # 1. the server's own signature over the envelope
-    if server_public_key:
-        if key_id_of(server_public_key) != signed["keyId"]:
+    # 1. the server's own signature over the envelope. A set, not one key, so the
+    #    server's key can rotate through an overlap — see ADR-0009.
+    if server_keys:
+        public_key = server_keys.get(signed["keyId"])
+        if public_key is None:
             raise VisnykError("release.unknown_signing_key")
-        if not verify_signature(manifest, signed["signature"], server_public_key):
+        if not verify_signature(manifest, signed["signature"], public_key):
             raise VisnykError("release.signature_invalid")
 
     # 2. freshness
@@ -193,12 +195,12 @@ class VisnykClient:
         target: str,
         current_version: str,
         state_path: Path,
-        server_public_key: str | None = None,
+        server_keys: dict[str, str] | None = None,
     ) -> None:
         self.server = server.rstrip("/")
         self.product_slug = product_slug
         self.release_keys = release_keys
-        self.server_public_key = server_public_key
+        self.server_keys = server_keys
         self.target = target
         self.current_version = current_version
         self.state_path = state_path
@@ -286,9 +288,11 @@ class VisnykClient:
         if not self.state.installation_token:
             raise VisnykError("auth.invalid_credentials")
 
-        query = urllib.parse.urlencode(
-            {"target": self.target, "version": self.current_version}
-        )
+        params = {"target": self.target, "version": self.current_version}
+        if self.server_keys:
+            # Lets an admin see which builds already trust a new key.
+            params["serverKeys"] = ",".join(self.server_keys)
+        query = urllib.parse.urlencode(params)
         signed = self._call(
             "GET",
             f"/d/{self.product_slug}/manifest.json?{query}",
@@ -328,7 +332,7 @@ class VisnykClient:
         manifest, _skipped = verify_manifest(
             signed,
             self.release_keys,
-            self.server_public_key,
+            self.server_keys,
             self.state.last_serial,
         )
         self.state.last_serial = manifest["serial"]

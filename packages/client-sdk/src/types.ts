@@ -25,8 +25,11 @@ export interface ClientOptions {
   productSlug: string;
   /** Release signing public keys, by key id. Compiled into your binary. */
   releaseKeys: Readonly<Record<string, string>>;
-  /** The server's manifest public key. Omit only if you fully trust the transport. */
-  serverPublicKey?: string;
+  /**
+   * Server manifest keys this build accepts, by key id. Pin more than one while a
+   * rotation is in flight — see ADR-0009.
+   */
+  serverKeys?: Readonly<Record<string, string>>;
   storage: ClientStorage;
   target: string;
   currentVersion: string;

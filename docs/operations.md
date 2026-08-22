@@ -94,6 +94,71 @@ Note what a restore does **not** bring back: sessions are in the database and su
 instance with a different manifest key and every client rejects the manifest, correctly,
 as signed by someone else. Back the key up separately and somewhere else.
 
+## Rotating the server's manifest key
+
+`VISNYK_MANIFEST_KEY` signs every manifest envelope, and clients pin its public half. A
+client that has not learned a new key rejects everything signed with it — correctly, since
+from its side that is an impostor.
+
+Clients therefore pin a **set** of server keys and report which ids they accept, so this
+is a fact to read rather than a date to guess at. See
+[ADR-0009](./adr/0009-server-key-rotation-by-client-key-set.md) for why not dual
+signatures.
+
+### The procedure
+
+1. **Generate the new key** and keep it beside the old one, unused for now:
+
+   ```bash
+   node packages/manifest/dist/cli.js keygen
+   ```
+
+2. **Ship a client build that pins both.** The server still signs with the old key, so
+   nothing changes for anyone:
+
+   ```ts
+   serverKeys: { 'oldKeyId': 'oldPublicKey', 'newKeyId': 'newPublicKey' }
+   ```
+
+3. **Wait, and watch.** Admin console → **Key rotation**. It reports three numbers:
+   accept the current key, accept only an older one, and *too old to say*. The third is the
+   one people get wrong: a client that reports nothing is not evidence of safety, it is a
+   build from before reporting existed. Rotate only when both the second and third are
+   zero.
+
+4. **Switch** `VISNYK_MANIFEST_KEY` to the new key and restart. Manifests are re-fetched
+   constantly and short-lived, so the change takes effect in minutes — and so does putting
+   it back, which is the safety net if step 3 was misread.
+
+5. **Later, drop the old key** from a subsequent client build. There is no hurry; an extra
+   pinned key costs nothing.
+
+### What else the switch disturbs
+
+`VISNYK_MANIFEST_KEY` is the root secret for four things, not one. Each derives its own
+key with a distinct label, so they cannot be played off against each other — but they all
+change together when the root does:
+
+| Derived from it | What rotation does |
+|---|---|
+| Manifest signatures | the point of the exercise |
+| Download URL signatures | live links stop working; TTL is 5 minutes |
+| Login challenges | anyone between password and 2FA code retries; TTL is 5 minutes |
+| The decoy password hash | nothing observable |
+
+So a rotation briefly interrupts in-flight downloads and half-finished logins. Both windows
+are minutes long, but rotate outside a release window rather than during one, and do not be
+surprised when a download started thirty seconds earlier fails.
+
+### If you rotate too early
+
+Affected clients report `manifest.untrusted`. Put the old value back and restart; they
+recover on their next poll. Nothing is corrupted — a manifest is derived per request and
+never stored.
+
+Note that an installation is *not* locked out by this: its credential is unaffected. Only
+the manifest fails to verify.
+
 ## What to schedule
 
 | Job | How often | Why |
@@ -102,6 +167,7 @@ as signed by someone else. Back the key up separately and somewhere else.
 | `verify:storage` | daily | catches drift the day it appears, not at restore time |
 | `verify:storage --deep` | weekly | silent corruption, where the length still matches |
 | A rehearsal | quarterly, and after any change to either half | an untested backup is a guess |
+| Check **Key rotation** | before touching `VISNYK_MANIFEST_KEY` | the only way to know it is safe |
 
 ## Pruning
 

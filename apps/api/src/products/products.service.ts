@@ -200,8 +200,8 @@ export class ProductsService {
     return {
       productSlug: slug,
       serverUrl: publicUrl,
-      // The server's own key, so a client can verify the manifest envelope.
-      manifestPublicKey: publicKeyOf(manifestKey),
+      // Keyed like releaseKeys, so a client pins a set and rotation is possible.
+      serverKeys: { [keyIdOf(publicKeyOf(manifestKey))]: publicKeyOf(manifestKey) },
       releaseKeys: Object.fromEntries(keys.map((k) => [k.keyId, k.publicKey])),
       endpoints: {
         policy: `${publicUrl}/enroll/${slug}/policy`,

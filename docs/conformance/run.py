@@ -76,7 +76,7 @@ def run_manifest(vector: dict) -> None:
         manifest, skipped = verify_manifest(
             vector["input"],
             vector["releaseKeys"],
-            vector["serverPublicKey"],
+            vector["serverKeys"],
             -1 if last_serial is None else last_serial,
             now,
         )

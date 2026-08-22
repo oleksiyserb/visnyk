@@ -27,7 +27,7 @@ interface Vector {
   publicKey?: string;
   now?: string;
   releaseKeys?: Record<string, string>;
-  serverPublicKey?: string;
+  serverKeys?: Record<string, string>;
   lastAcceptedSerial?: number | null;
   cases?: { candidate: string; current: string; newer: boolean }[];
   expect: {
@@ -65,7 +65,7 @@ describe('conformance: manifests', () => {
   it.each(of('manifest'))('$name', (vector) => {
     const result = verifySignedManifest(vector.input as SignedManifest, {
       releaseKeys: vector.releaseKeys!,
-      serverPublicKey: vector.serverPublicKey!,
+      serverKeys: vector.serverKeys!,
       now: new Date(vector.now!),
       ...(vector.lastAcceptedSerial !== null
         ? { lastAcceptedSerial: vector.lastAcceptedSerial! }

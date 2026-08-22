@@ -26,6 +26,9 @@ export function IntegrationTab({ slug }: { slug: string }) {
   const data = info.data;
   const keyIds = Object.keys(data.releaseKeys);
   const firstKey = keyIds[0];
+  const serverKeyLines = Object.entries(data.serverKeys).map(
+    ([id, key]) => `    '${id}': '${key}',`,
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -86,7 +89,9 @@ export function IntegrationTab({ slug }: { slug: string }) {
                 firstKey
                   ? `  releaseKeys: { '${firstKey}': '${data.releaseKeys[firstKey]}' },`
                   : '  releaseKeys: { /* register a signing key first */ },',
-                `  serverPublicKey: '${data.manifestPublicKey}',`,
+                '  serverKeys: {',
+                ...serverKeyLines,
+                '  },',
                 "  storage: fileStorage(configPath('visnyk.json')),",
                 "  target: 'windows-x64',",
                 '  currentVersion: app.getVersion(),',

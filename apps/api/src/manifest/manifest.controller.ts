@@ -16,9 +16,18 @@ import { DATABASE, type Database } from '../db/client.js';
 import { enrollments, installations } from '../db/schema/index.js';
 import { ManifestService } from './manifest.service.js';
 
+const KeyId = z.string().regex(/^[A-Za-z0-9_-]{16}$/);
+
 const ManifestQuery = z.object({
   version: SemVer.optional(),
   target: Target.optional(),
+  /** Server key ids this build accepts, so a rotation can be judged. See ADR-0009. */
+  serverKeys: z
+    .string()
+    .max(200)
+    .transform((value) => value.split(',').filter(Boolean))
+    .pipe(z.array(KeyId).max(8))
+    .optional(),
 });
 
 @Controller('d/:productSlug')
@@ -79,14 +88,19 @@ export class ManifestController {
 
   private async recordReported(
     installationId: string,
-    reported: { version?: string | undefined; target?: string | undefined },
+    reported: {
+      version?: string | undefined;
+      target?: string | undefined;
+      serverKeys?: string[] | undefined;
+    },
   ): Promise<void> {
-    if (!reported.version && !reported.target) return;
+    if (!reported.version && !reported.target && !reported.serverKeys) return;
     await this.db
       .update(installations)
       .set({
         ...(reported.version ? { currentVersion: reported.version } : {}),
         ...(reported.target ? { target: reported.target } : {}),
+        ...(reported.serverKeys ? { trustedServerKeys: reported.serverKeys } : {}),
       })
       .where(eq(installations.id, installationId));
   }

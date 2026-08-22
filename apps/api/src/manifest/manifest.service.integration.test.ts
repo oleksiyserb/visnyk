@@ -27,7 +27,7 @@ beforeEach(resetTestDb);
 
 const anchors = {
   releaseKeys: { [ci.keyId]: ci.publicKey },
-  serverPublicKey: server.publicKey,
+  serverKeys: { [server.keyId]: server.publicKey },
 };
 
 describe('ManifestService.build', () => {

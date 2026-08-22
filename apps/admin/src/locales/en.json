@@ -11,7 +11,8 @@
     "themeDark": "Dark",
     "themeSystem": "System",
     "users": "Users",
-    "audit": "Audit"
+    "audit": "Audit",
+    "rotation": "Key rotation"
   },
   "login": {
     "title": "Sign in",
@@ -179,7 +180,7 @@
     "publishTitle": "Sign, then publish",
     "publishNote": "Signing describes the build and signs that description; publishing uploads the bytes in resumable chunks. Visnyk refuses anything whose hash does not match what was signed.",
     "clientTitle": "Create the client",
-    "clientNote": "The release key is pinned inside your binary. That pinned key is what lets the app distrust the server.",
+    "clientNote": "Both key sets are pinned inside your binary. The release key is what lets the app distrust the server; the server key set is what lets that key be rotated later without breaking installed clients.",
     "signInTitle": "Sign the user in",
     "signInNote": "Ask the server which fields to collect rather than hard-coding them, so policy changes need no new build.",
     "updateTitle": "Check for updates",
@@ -267,5 +268,21 @@
     "allActions": "All actions",
     "loadMore": "Load older",
     "scopeNote": "You see entries for the products you administer, plus your own account activity."
+  },
+  "rotation": {
+    "currentKey": "Key the server signs with now",
+    "keyId": "Key ID",
+    "publicKey": "Public key",
+    "fleet": "What installations accept",
+    "ready": "Accept the current key",
+    "stale": "Accept only an older key",
+    "unknown": "Too old to say",
+    "blockers": "Not ready",
+    "trusts": "Accepts",
+    "saysNothing": "reports nothing",
+    "safe": "All {{count}} installations accept the current key. Changing VISNYK_MANIFEST_KEY now is safe once the new key is also pinned in a shipped client build.",
+    "notSafe": "{{count}} installation(s) would stop accepting manifests. Ship a client build that pins the new key, wait for them here, then rotate.",
+    "noInstallations": "No installation has reported yet, so there is nothing to judge. An empty fleet is not the same as a ready one.",
+    "procedure": "An installation that reports nothing is not evidence of safety — it is a client too old to say. See docs/operations.md for the full procedure."
   }
 }

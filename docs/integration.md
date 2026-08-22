@@ -129,8 +129,9 @@ the clearest thing to port from.
 
 ### 3.1 Create the client
 
-Pin the release public key **inside your binary**. That pinned key is what lets the app
-distrust the server.
+Pin both key sets **inside your binary**. The release key is what lets the app distrust
+the server. The server key set is what lets that key be replaced later without breaking
+every installed client — pin it as a set even when it has one entry.
 
 ```ts
 import { VisnykClient, fileStorage } from '@visnyk/client-sdk';
@@ -139,7 +140,7 @@ const client = new VisnykClient({
   server: 'https://updates.example.com',
   productSlug: 'atlas-desktop-01c2e3e3f5',
   releaseKeys: { 'JzZlra4fh2d9Z4Rq': 'Tgk3Le5kxgya…' }, // from Keys & CI
-  serverPublicKey: 'ad6PqB9l6chHDPwq…',                  // from Integration tab
+  serverKeys:  { 'ad6PqB9l6chHDPwq': 'gyYl0iJseNYj…' },  // from Integration tab
   storage: fileStorage(`${app.getPath('userData')}/visnyk.json`),
   target: 'windows-x64',
   currentVersion: app.getVersion(),
