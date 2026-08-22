@@ -4,8 +4,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <iterator>
 #include <string>
-#include <thread>
+#include <vector>
 
 namespace visnyk {
 namespace {

@@ -1,6 +1,10 @@
 #include "visnyk/verify.hpp"
 
+#include <cstddef>
 #include <ctime>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "visnyk/semver.hpp"
 

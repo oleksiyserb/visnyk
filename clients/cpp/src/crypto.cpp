@@ -1,5 +1,8 @@
 #include "visnyk/crypto.hpp"
 
+#include <string>
+#include <vector>
+
 namespace visnyk {
 namespace {
 

@@ -1,8 +1,10 @@
 #include "visnyk/json.hpp"
 
+#include <cerrno>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 namespace visnyk {
 namespace {

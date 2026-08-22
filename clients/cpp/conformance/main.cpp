@@ -7,6 +7,7 @@
 // any failure and prints the vector's `why`, which says what the case is guarding against.
 //
 #include <cstdio>
+#include <exception>
 #include <fstream>
 #include <iostream>
 #include <map>
