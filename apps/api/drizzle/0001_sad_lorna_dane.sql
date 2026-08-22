@@ -1,0 +1,1 @@
+ALTER TABLE "installations" ADD COLUMN "trusted_server_keys" text[];

@@ -185,7 +185,7 @@ const manifestCase = (name, why, value, expect, over = {}) =>
     why,
     now: NOW,
     releaseKeys: { [keys.release.keyId]: keys.release.publicKey },
-    serverPublicKey: keys.server.publicKey,
+    serverKeys: { [keys.server.keyId]: keys.server.publicKey },
     lastAcceptedSerial: null,
     input: signManifest(value, SERVER),
     expect,
@@ -256,7 +256,20 @@ manifestCase(
   'The envelope signed by someone other than the server.',
   manifest(),
   { result: 'reject', code: 'release.unknown_signing_key' },
-  { serverPublicKey: keys.rogue.publicKey },
+  { serverKeys: { [keys.rogue.keyId]: keys.rogue.publicKey } },
+);
+
+manifestCase(
+  'manifest-server-key-overlap',
+  'A client pinning both the old and the new server key accepts a manifest signed by either. This is what makes rotation possible — see ADR-0009.',
+  manifest(),
+  { result: 'accept', releases: ['1.4.2'], skipped: [] },
+  {
+    serverKeys: {
+      [keys.server.keyId]: keys.server.publicKey,
+      [keys.rogue.keyId]: keys.rogue.publicKey,
+    },
+  },
 );
 
 // --- semver -----------------------------------------------------------------

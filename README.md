@@ -13,7 +13,7 @@ of only what they are allowed to install.
 - [docs/protocol.md](./docs/protocol.md) — the wire protocol, for clients written in
   C++/Qt, Python or anything else the TypeScript SDK does not reach. A working Python
   reference client sits in [docs/examples/](./docs/examples/visnyk_client.py).
-- [docs/conformance/](./docs/conformance/) — 23 signed test vectors any implementation can
+- [docs/conformance/](./docs/conformance/) — 24 signed test vectors any implementation can
   run to prove it got the protocol right. Run them before trusting a new port.
 - [docs/operations.md](./docs/operations.md) — backups, restores and the consistency check.
   Read the section on ordering before writing your own backup script; the obvious order is

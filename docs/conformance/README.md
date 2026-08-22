@@ -22,7 +22,7 @@ Against the TypeScript implementation, as part of the normal suite:
 pnpm --filter @visnyk/manifest test
 ```
 
-Both must pass. They run the same 23 vectors, which is the point: a change on the server
+Both must pass. They run the same 24 vectors, which is the point: a change on the server
 that the published protocol did not follow shows up as a failure here rather than as
 broken clients.
 
@@ -62,10 +62,11 @@ escaping, nested sorting with array order preserved, plain integers.
 optional field absent; tampered version; tampered artifact hash; wrong key; and a forged
 key id, which catches implementations that check the id and forget the signature.
 
-**Manifests (8)** — valid; an unknown key id that must be *skipped* rather than fatal;
+**Manifests (9)** — valid; an unknown key id that must be *skipped* rather than fatal;
 a tampered release under a known key that must reject the whole document; a release
 spliced in from another product; a replayed lower serial; an equal serial, which is fine;
-an expired manifest; and an envelope signed by the wrong server key.
+an expired manifest; an envelope signed by the wrong server key; and a client pinning
+both the old and new server key, which is what makes rotation possible.
 
 **Semver (1)** — ten ordering pairs, including that `1.0.0` outranks `1.0.0-rc.1` and that
 `rc.10` outranks `rc.9`.

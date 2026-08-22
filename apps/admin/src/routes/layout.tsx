@@ -74,6 +74,15 @@ export function AppLayout() {
                 {t('nav.users')}
               </Link>
             ) : null}
+            {me.data.isServerAdmin ? (
+              <Link
+                to="/rotation"
+                className="rounded-[--radius-sm] px-2 py-1 text-sm text-muted hover:text-ink"
+                activeProps={{ className: 'text-ink' }}
+              >
+                {t('nav.rotation')}
+              </Link>
+            ) : null}
             <Link
               to="/audit"
               className="rounded-[--radius-sm] px-2 py-1 text-sm text-muted hover:text-ink"

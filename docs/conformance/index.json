@@ -126,7 +126,12 @@
       "kind": "manifest"
     },
     {
-      "file": "023-semver-ordering.json",
+      "file": "023-manifest-server-key-overlap.json",
+      "name": "manifest-server-key-overlap",
+      "kind": "manifest"
+    },
+    {
+      "file": "024-semver-ordering.json",
       "name": "semver-ordering",
       "kind": "semver"
     }

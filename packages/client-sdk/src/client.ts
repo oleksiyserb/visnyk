@@ -153,6 +153,10 @@ export class VisnykClient {
     const query = new URLSearchParams({
       target: this.options.target,
       version: this.options.currentVersion,
+      // Which server keys this build trusts, so an admin can see when a rotation is safe.
+      ...(this.options.serverKeys
+        ? { serverKeys: Object.keys(this.options.serverKeys).join(',') }
+        : {}),
     });
     const signed = SignedManifest.parse(
       await this.call(
@@ -165,7 +169,7 @@ export class VisnykClient {
 
     const verified = verifySignedManifest(signed, {
       releaseKeys: this.options.releaseKeys,
-      ...(this.options.serverPublicKey ? { serverPublicKey: this.options.serverPublicKey } : {}),
+      ...(this.options.serverKeys ? { serverKeys: this.options.serverKeys } : {}),
       ...(state.lastSerial !== undefined ? { lastAcceptedSerial: state.lastSerial } : {}),
     });
     if (!verified.ok) throw new VisnykError('manifest.untrusted', { reason: verified.code });
@@ -184,7 +188,7 @@ export class VisnykClient {
 
     const verified = verifySignedManifest(parsed.data, {
       releaseKeys: this.options.releaseKeys,
-      ...(this.options.serverPublicKey ? { serverPublicKey: this.options.serverPublicKey } : {}),
+      ...(this.options.serverKeys ? { serverKeys: this.options.serverKeys } : {}),
     });
     return verified.ok ? verified.value.manifest : null;
   }

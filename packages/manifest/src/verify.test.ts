@@ -54,7 +54,7 @@ function manifest(over: Partial<Manifest> = {}): Manifest {
 
 const anchors = (over: Partial<TrustAnchors> = {}): TrustAnchors => ({
   releaseKeys: { [release.keyId]: release.publicKey },
-  serverPublicKey: server.publicKey,
+  serverKeys: { [server.keyId]: server.publicKey },
   now: NOW,
   ...over,
 });

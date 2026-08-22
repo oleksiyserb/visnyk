@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { UserPrincipal } from '../auth/principal.js';
+import { auditLog } from '../db/schema/index.js';
 import { closeTestDb, resetTestDb, testDb, type TestDatabase } from '../test/db.js';
 import { grantProductAdmin, makeProduct, makeUser } from '../test/factories.js';
 import { AuditQueryService } from './audit-query.service.js';
@@ -112,6 +113,34 @@ describe('filters and paging', () => {
 
     const seen = new Set([...first.entries, ...second.entries].map((e) => e.id));
     expect(seen.size).toBe(105);
+  });
+
+  it('does not drop entries that share a timestamp', async () => {
+    // The failure this pins: rows written in the same millisecond are common, and a
+    // cursor keyed on time alone loses all but one of them at a page boundary.
+    const admin = await makeUser(db, { isServerAdmin: true });
+    const at = new Date('2026-08-22T12:00:00.000Z');
+    await db.insert(auditLog).values(
+      Array.from({ length: 250 }, (_, i) => ({
+        actorType: 'user' as const,
+        actorId: admin.id,
+        actorLabel: 'someone',
+        action: `same-instant-${i}`,
+        createdAt: at,
+      })),
+    );
+
+    const seen = new Set<string>();
+    let cursor: string | null | undefined;
+    do {
+      const page = await query.list(asUser(admin.id, true), {
+        ...(cursor ? { before: cursor } : {}),
+      });
+      for (const entry of page.entries) seen.add(entry.id);
+      cursor = page.nextBefore;
+    } while (cursor);
+
+    expect(seen.size).toBe(250);
   });
 
   it('lists only actions that actually occurred', async () => {
