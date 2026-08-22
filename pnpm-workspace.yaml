@@ -2,8 +2,7 @@ packages:
   - 'apps/*'
   - 'packages/*'
 
+# esbuild downloads its platform binary in a postinstall script; Vite and Vitest are
+# unusable without it. pnpm refuses to run any install script unless it is named here.
 allowBuilds:
-  esbuild: set this to true or false
-
-onlyBuiltDependencies:
-  - esbuild
+  esbuild: true
