@@ -57,7 +57,8 @@
     "installations": "Installations",
     "access": "Keys & CI",
     "settings": "Settings",
-    "integration": "Integration"
+    "integration": "Integration",
+    "stats": "Statistics"
   },
   "releases": {
     "empty": "Nothing published yet. Releases arrive from CI or the admin upload.",
@@ -328,5 +329,18 @@
     "testOk": "Sent to {{to}}. If it arrives, access requests will too.",
     "testFailed": "Could not send: {{detail}}",
     "configure": "Set VISNYK_SMTP_URL in the server's environment. See docs/operations.md."
+  },
+  "stats": {
+    "totalDownloads": "Downloads",
+    "onLatest": "On {{version}}",
+    "reporting": "Reporting a version",
+    "neverInstalled": "Approved, never installed",
+    "downloadsByDay": "Downloads, last {{days}} days",
+    "byTarget": "Downloads by target",
+    "byVersion": "Downloads by version",
+    "installedVersions": "What is installed",
+    "latest": "newest",
+    "noDownloads": "Nothing has been downloaded yet.",
+    "noInstallations": "No installation has reported a version yet."
   }
 }

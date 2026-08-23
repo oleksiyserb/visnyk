@@ -57,7 +57,8 @@
     "installations": "Instalacije",
     "access": "Ključevi i CI",
     "settings": "Podešavanja",
-    "integration": "Integracija"
+    "integration": "Integracija",
+    "stats": "Statistika"
   },
   "releases": {
     "empty": "Još ništa nije objavljeno. Izdanja stižu iz CI-ja ili preko otpremanja iz admin panela.",
@@ -336,5 +337,18 @@
     "testOk": "Poslato na {{to}}. Ako stigne, stizaće i zahtevi za pristup.",
     "testFailed": "Slanje nije uspelo: {{detail}}",
     "configure": "Podesite VISNYK_SMTP_URL u okruženju servera. Vidite docs/operations.md."
+  },
+  "stats": {
+    "totalDownloads": "Preuzimanja",
+    "onLatest": "Na verziji {{version}}",
+    "reporting": "Javljaju verziju",
+    "neverInstalled": "Odobreni, a nisu instalirali",
+    "downloadsByDay": "Preuzimanja, poslednjih {{days}} dana",
+    "byTarget": "Preuzimanja po platformi",
+    "byVersion": "Preuzimanja po verziji",
+    "installedVersions": "Šta je instalirano",
+    "latest": "najnovija",
+    "noDownloads": "Još ništa nije preuzeto.",
+    "noInstallations": "Nijedna instalacija još nije javila verziju."
   }
 }
