@@ -84,7 +84,10 @@ export class ProductsService {
       .orderBy(components.name);
   }
 
-  async addComponent(productId: string, input: { name: string; label?: string; versioning: 'semver' | 'date' }) {
+  async addComponent(
+    productId: string,
+    input: { name: string; label?: string | undefined; versioning: 'semver' | 'date' },
+  ) {
     const [row] = await this.db
       .insert(components)
       .values({

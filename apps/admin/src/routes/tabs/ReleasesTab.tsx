@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { endpoints, type Release } from '../../lib/api.js';
+import { endpoints, type Component, type Release } from '../../lib/api.js';
 import { formatDate } from '../../lib/format.js';
 import { messageFor } from '../../lib/errors.js';
 import { useElevation } from '../../components/Elevation.jsx';
@@ -17,6 +17,7 @@ import {
   Field,
   Input,
   Row,
+  Select,
   Spinner,
   Table,
 } from '../../components/ui.jsx';
@@ -30,10 +31,21 @@ export function ReleasesTab({ slug }: { slug: string }) {
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const releases = useQuery<Release[]>({
-    queryKey: ['releases', slug],
-    queryFn: () => endpoints.releases(slug),
+  const [component, setComponent] = useState('');
+
+  const components = useQuery<Component[]>({
+    queryKey: ['components', slug],
+    queryFn: () => endpoints.components(slug),
   });
+
+  const releases = useQuery<Release[]>({
+    queryKey: ['releases', slug, component],
+    queryFn: () => endpoints.releases(slug, component || undefined),
+    placeholderData: (previous) => previous,
+  });
+
+  // One Component is the ordinary case, and a picker offering a single choice is noise.
+  const manyComponents = (components.data?.length ?? 0) > 1;
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['releases', slug] });
 
@@ -62,6 +74,25 @@ export function ReleasesTab({ slug }: { slug: string }) {
         </div>
       ) : null}
 
+      {manyComponents ? (
+        <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
+          <Select
+            value={component}
+            aria-label={t('releases.component')}
+            onChange={(e) => setComponent(e.target.value)}
+            className="w-auto"
+          >
+            <option value="">{t('releases.allComponents')}</option>
+            {components.data?.map((item) => (
+              <option key={item.id} value={item.name}>
+                {item.label ?? item.name}
+              </option>
+            ))}
+          </Select>
+          <span className="text-xs text-faint">{t('releases.componentHint')}</span>
+        </div>
+      ) : null}
+
       {releases.isPending ? (
         <EmptyState>
           <Spinner />
@@ -69,6 +100,7 @@ export function ReleasesTab({ slug }: { slug: string }) {
       ) : releases.data && releases.data.length > 0 ? (
         <Table
           head={[
+            ...(manyComponents ? [t('releases.component')] : []),
             t('releases.version'),
             t('releases.channel'),
             t('releases.status'),
@@ -79,6 +111,11 @@ export function ReleasesTab({ slug }: { slug: string }) {
         >
           {releases.data.flatMap((release) => [
             <Row key={release.id}>
+              {manyComponents ? (
+                <Cell>
+                  <code className="font-mono text-xs text-muted">{release.component}</code>
+                </Cell>
+              ) : null}
               <Cell>
                 <button
                   onClick={() =>
@@ -121,7 +158,7 @@ export function ReleasesTab({ slug }: { slug: string }) {
             ...(expanded === release.version
               ? [
                   <tr key={`${release.id}-files`} className="border-b border-line">
-                    <td colSpan={6} className="p-0">
+                    <td colSpan={manyComponents ? 7 : 6} className="p-0">
                       <div className="vk-reveal">
                         <div>
                           <ArtifactList slug={slug} version={release.version} />

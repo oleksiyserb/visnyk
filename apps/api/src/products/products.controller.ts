@@ -12,7 +12,13 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { z } from 'zod';
-import { AUDIENCES, Ed25519PublicKey, EnrollmentPolicy } from '@visnyk/schemas';
+import {
+  AUDIENCES,
+  ComponentName,
+  Ed25519PublicKey,
+  EnrollmentPolicy,
+  VERSION_SCHEMES,
+} from '@visnyk/schemas';
 import { AuditService } from '../audit/audit.service.js';
 import { CONFIG, type Config } from '../config.js';
 import { AuthGuard } from '../auth/auth.guard.js';
@@ -29,6 +35,12 @@ import type { UserPrincipal } from '../auth/principal.js';
 import { ProductGuard } from '../auth/product.guard.js';
 import { zod } from '../common/zod.pipe.js';
 import { ProductsService } from './products.service.js';
+
+const ComponentBody = z.object({
+  name: ComponentName,
+  label: z.string().min(1).max(80).optional(),
+  versioning: z.enum(VERSION_SCHEMES).default('semver'),
+});
 
 const CreateBody = z.object({
   name: z.string().min(2).max(120),
@@ -128,6 +140,37 @@ export class ProductsController {
       ip: request.ip,
       requestId: request.id,
     });
+  }
+
+  @Get(':productSlug/components')
+  @RequireProduct('admin')
+  components(@CurrentProduct() product: { id: string }) {
+    return this.service.listComponents(product.id);
+  }
+
+  @Post(':productSlug/components')
+  @RequireProduct('admin')
+  async addComponent(
+    @CurrentPrincipal() principal: UserPrincipal,
+    @CurrentProduct() product: { id: string },
+    @Body(zod(ComponentBody)) body: z.infer<typeof ComponentBody>,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    const created = await this.service.addComponent(product.id, {
+      name: body.name,
+      versioning: body.versioning,
+      ...(body.label ? { label: body.label } : {}),
+    });
+    await this.audit.record(principal, {
+      productId: product.id,
+      action: 'product.component_added',
+      targetType: 'component',
+      targetId: created.id,
+      metadata: { name: body.name, versioning: body.versioning },
+      ip: request.ip,
+      requestId: request.id,
+    });
+    return created;
   }
 
   @Get(':productSlug/admins')
