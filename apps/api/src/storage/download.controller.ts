@@ -40,7 +40,7 @@ export class DownloadController {
     const check = verifyDownload(
       { artifactId, subjectId: parsed.data.sub, expiresAt: parsed.data.exp },
       parsed.data.sig,
-      this.config.VISNYK_MANIFEST_KEY,
+      this.config.VISNYK_SECRET_KEY,
     );
     if (!check.ok) {
       throw ApiException.unauthorized(

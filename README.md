@@ -43,12 +43,16 @@ Start the database:
 docker compose -f compose.dev.yml up -d
 ```
 
-Copy `.env.example` to `.env`, then generate the server's manifest signing key and paste
-it into `VISNYK_MANIFEST_KEY`:
+Copy `.env.example` to `.env`, then generate the server's two secrets:
 
 ```bash
-pnpm --filter @visnyk/manifest build && node packages/manifest/dist/cli.js keygen
+pnpm --filter @visnyk/manifest build && pnpm keygen && pnpm secret
 ```
+
+`VISNYK_MANIFEST_KEY` signs manifests and is pinned by clients; `VISNYK_SECRET_KEY` covers
+download links and login challenges and is pinned by nobody. They are separate so that
+rotating the first does not disturb the second — see
+[ADR-0010](./docs/adr/0010-separate-published-and-internal-secrets.md).
 
 Apply migrations and run:
 

@@ -18,7 +18,8 @@
     "keygen": "pnpm --filter @visnyk/manifest keygen",
     "db:seed": "pnpm --filter @visnyk/api db:seed",
     "conformance:generate": "pnpm --filter @visnyk/manifest build && node docs/conformance/generate.mjs",
-    "conformance:python": "python docs/conformance/run.py"
+    "conformance:python": "python docs/conformance/run.py",
+    "secret": "pnpm --filter @visnyk/manifest exec node dist/cli.js secret"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

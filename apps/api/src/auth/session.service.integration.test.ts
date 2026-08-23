@@ -12,7 +12,11 @@ import { SessionService } from './session.service.js';
 import { currentTotpCode } from './totp.js';
 
 const PASSWORD = 'a-very-long-admin-password';
-const config = { VISNYK_MANIFEST_KEY: randomBytes(32).toString('base64url') } as Config;
+// Sessions only ever touch the internal secret; the manifest key is here to prove it.
+const config = {
+  VISNYK_MANIFEST_KEY: randomBytes(32).toString('base64url'),
+  VISNYK_SECRET_KEY: randomBytes(32).toString('base64url'),
+} as Config;
 
 let db: TestDatabase;
 let sessions: SessionService;
