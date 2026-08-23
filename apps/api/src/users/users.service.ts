@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, count, desc, eq, ilike, isNull, ne, or, sql } from 'drizzle-orm';
 import { ApiException } from '../common/api-exception.js';
+import { decodeCursor, encodeCursor } from '../common/keyset.js';
 import { DATABASE, type Database } from '../db/client.js';
 import { enrollments, productAdmins, sessions, users } from '../db/schema/index.js';
 
@@ -8,14 +9,23 @@ export interface UserFilter {
   q?: string | undefined;
   status?: 'active' | 'suspended' | undefined;
   serverAdmin?: 'true' | undefined;
+  /** Opaque cursor from a previous page's `nextBefore`. */
+  before?: string | undefined;
 }
+
+const PAGE_SIZE = 100;
 
 @Injectable()
 export class UsersService {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  list(filter: UserFilter) {
+  /**
+   * Paginated rather than capped. The previous `.limit(200)` was applied after filtering,
+   * so a search matching more than that returned a page and called it the answer.
+   */
+  async list(filter: UserFilter) {
     const search = filter.q?.trim();
+    const cursor = decodeCursor(filter.before);
     const conditions = [
       filter.status ? eq(users.status, filter.status) : undefined,
       filter.serverAdmin ? eq(users.isServerAdmin, true) : undefined,
@@ -26,9 +36,12 @@ export class UsersService {
             ilike(users.fullName, `%${search}%`),
           )
         : undefined,
+      cursor
+        ? sql`(${users.createdAt}, ${users.id}) < (${cursor.createdAt}::timestamptz, ${cursor.id}::uuid)`
+        : undefined,
     ].filter((c) => c !== undefined);
 
-    return this.db
+    const rows = await this.db
       .select({
         id: users.id,
         identifier: users.identifier,
@@ -40,6 +53,8 @@ export class UsersService {
         totpEnrolled: sql<boolean>`${users.totpConfirmedAt} is not null`,
         lastLoginAt: users.lastLoginAt,
         createdAt: users.createdAt,
+        // The exact text Postgres holds, for a cursor that loses no precision.
+        cursorAt: sql<string>`${users.createdAt}::text`,
         // Column names are written out: Drizzle renders an embedded column unqualified,
         // and inside a correlated subquery "id" then binds to the inner table, not users.
         productCount: sql<number>`(
@@ -51,8 +66,21 @@ export class UsersService {
       })
       .from(users)
       .where(conditions.length > 0 ? and(...conditions) : undefined)
-      .orderBy(desc(users.createdAt))
-      .limit(200);
+      // id breaks the tie: seeding or a bulk import gives rows the same timestamp, and
+      // ordering by time alone drops all but one of them at a page boundary.
+      .orderBy(desc(users.createdAt), desc(users.id))
+      .limit(PAGE_SIZE + 1);
+
+    const hasMore = rows.length > PAGE_SIZE;
+    const page = hasMore ? rows.slice(0, PAGE_SIZE) : rows;
+    const last = page[page.length - 1];
+    return {
+      users: page.map(({ cursorAt, ...user }) => {
+        void cursorAt;
+        return user;
+      }),
+      nextBefore: hasMore && last ? encodeCursor(last.cursorAt, last.id) : null,
+    };
   }
 
   /**

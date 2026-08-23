@@ -289,7 +289,8 @@
     "you": "ви",
     "filterAll": "Усі",
     "filterActive": "Активні",
-    "filterSuspended": "Призупинені"
+    "filterSuspended": "Призупинені",
+    "loadMore": "Завантажити ще"
   },
   "audit": {
     "title": "Журнал аудиту",

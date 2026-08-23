@@ -249,6 +249,11 @@ export interface RotationReadiness {
   blockers: RotationBlockerGroup[];
 }
 
+export interface UserPage {
+  users: AdminUser[];
+  nextBefore: string | null;
+}
+
 export interface Tally {
   label: string;
   count: number;
@@ -358,8 +363,8 @@ export const endpoints = {
   removeProductAdmin: (slug: string, userId: string) =>
     api.delete<void>(`${p(slug)}/admins/${userId}`),
 
-  users: (params: { q?: string; status?: string; serverAdmin?: 'true' } = {}) =>
-    api.get<AdminUser[]>(`/admin/users${query(params)}`),
+  users: (params: { q?: string; status?: string; serverAdmin?: 'true'; before?: string } = {}) =>
+    api.get<UserPage>(`/admin/users${query(params)}`),
   setUserStatus: (userId: string, status: 'active' | 'suspended') =>
     api.post<void>(`/admin/users/${userId}/status`, { status }),
   setServerAdmin: (userId: string, isServerAdmin: boolean) =>

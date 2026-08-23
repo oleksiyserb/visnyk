@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { endpoints, type AdminUser } from '../lib/api.js';
+import { endpoints, type UserPage } from '../lib/api.js';
 import { formatRelative } from '../lib/format.js';
 import { messageFor } from '../lib/errors.js';
+import { useDebounced } from '../lib/useDebounced.js';
 import { useElevation } from '../components/Elevation.jsx';
 import {
   Badge,
@@ -30,10 +31,16 @@ export function UsersPage() {
   const [status, setStatus] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const users = useQuery<AdminUser[]>({
-    queryKey: ['users', search, status],
-    queryFn: () => endpoints.users({ q: search, status }),
+  const q = useDebounced(search);
+  const users = useInfiniteQuery<UserPage>({
+    queryKey: ['users', q, status],
+    queryFn: ({ pageParam }) =>
+      endpoints.users({ q, status, ...(pageParam ? { before: pageParam as string } : {}) }),
+    initialPageParam: undefined,
+    getNextPageParam: (last) => last.nextBefore ?? undefined,
   });
+
+  const rows = users.data?.pages.flatMap((page) => page.users) ?? [];
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['users'] });
   const onError = (cause: unknown) => setError(messageFor(cause, t));
@@ -93,11 +100,11 @@ export function UsersPage() {
           <EmptyState>
             <Spinner />
           </EmptyState>
-        ) : users.data && users.data.length > 0 ? (
+        ) : rows.length > 0 ? (
           <Table
             head={[t('users.user'), t('users.roles'), t('users.access'), t('users.lastLogin'), '']}
           >
-            {users.data.map((user) => {
+            {rows.map((user) => {
               const isSelf = user.id === me.data?.userId;
               return (
                 <Row key={user.id}>
@@ -172,6 +179,18 @@ export function UsersPage() {
           <EmptyState>{t('users.empty')}</EmptyState>
         )}
       </Card>
+
+      {users.hasNextPage ? (
+        <div className="flex justify-center">
+          <Button
+            onClick={() => void users.fetchNextPage()}
+            disabled={users.isFetchingNextPage}
+          >
+            {users.isFetchingNextPage ? <Spinner /> : null}
+            {t('users.loadMore')}
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

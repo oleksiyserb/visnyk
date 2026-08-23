@@ -284,7 +284,8 @@
     "you": "vi",
     "filterAll": "Svi",
     "filterActive": "Aktivni",
-    "filterSuspended": "Suspendovani"
+    "filterSuspended": "Suspendovani",
+    "loadMore": "Učitaj još"
   },
   "audit": {
     "title": "Dnevnik revizije",
