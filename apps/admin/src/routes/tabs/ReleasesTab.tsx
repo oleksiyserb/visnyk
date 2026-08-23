@@ -7,13 +7,13 @@ import { messageFor } from '../../lib/errors.js';
 import { useElevation } from '../../components/Elevation.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { ArtifactList } from './ArtifactList.jsx';
+import { Collection } from '../../components/Collection.jsx';
 import {
   Button,
   Callout,
   Card,
   Cell,
   Dialog,
-  EmptyState,
   Field,
   Input,
   Row,
@@ -93,86 +93,82 @@ export function ReleasesTab({ slug }: { slug: string }) {
         </div>
       ) : null}
 
-      {releases.isPending ? (
-        <EmptyState>
-          <Spinner />
-        </EmptyState>
-      ) : releases.data && releases.data.length > 0 ? (
-        <Table
-          head={[
-            ...(manyComponents ? [t('releases.component')] : []),
-            t('releases.version'),
-            t('releases.channel'),
-            t('releases.status'),
-            t('releases.signedBy'),
-            t('releases.published'),
-            '',
-          ]}
-        >
-          {releases.data.flatMap((release) => [
-            <Row key={release.id}>
-              {manyComponents ? (
-                <Cell>
-                  <code className="font-mono text-xs text-muted">{release.component}</code>
-                </Cell>
-              ) : null}
-              <Cell>
-                <button
-                  onClick={() =>
-                    setExpanded(expanded === release.version ? null : release.version)
-                  }
-                  aria-expanded={expanded === release.version}
-                  className="vk-disclosure text-sm"
-                  title={t('releases.expand')}
-                >
-                  {release.version}
-                </button>
-              </Cell>
-              <Cell>
-                <StatusBadge status={release.channel} />
-              </Cell>
-              <Cell>
-                <StatusBadge status={release.status} />
-                {release.yankReason ? (
-                  <span className="ml-2 text-xs text-faint">{release.yankReason}</span>
+      <Collection query={releases} empty={t('releases.empty')}>
+        {(rows) => (
+          <Table
+            head={[
+              ...(manyComponents ? [t('releases.component')] : []),
+              t('releases.version'),
+              t('releases.channel'),
+              t('releases.status'),
+              t('releases.signedBy'),
+              t('releases.published'),
+              '',
+            ]}
+          >
+            {rows.flatMap((release) => [
+              <Row key={release.id}>
+                {manyComponents ? (
+                  <Cell>
+                    <code className="font-mono text-xs text-muted">{release.component}</code>
+                  </Cell>
                 ) : null}
-              </Cell>
-              <Cell>
-                <code className="font-mono text-xs text-muted">{release.keyId}</code>
-              </Cell>
-              <Cell className="text-muted">
-                {formatDate(release.publishedAt) ?? t('common.none')}
-              </Cell>
-              <Cell className="text-right">
-                {release.status === 'yanked' ? (
-                  <Button size="sm" onClick={() => unyank.mutate(release)}>
-                    {t('releases.unyank')}
-                  </Button>
-                ) : (
-                  <Button size="sm" variant="danger" onClick={() => setYanking(release)}>
-                    {t('releases.yank')}
-                  </Button>
-                )}
-              </Cell>
-            </Row>,
-            ...(expanded === release.version
-              ? [
-                  <tr key={`${release.id}-files`} className="border-b border-line">
-                    <td colSpan={manyComponents ? 7 : 6} className="p-0">
-                      <div className="vk-reveal">
-                        <div>
-                          <ArtifactList slug={slug} version={release.version} />
+                <Cell>
+                  <button
+                    onClick={() =>
+                      setExpanded(expanded === release.version ? null : release.version)
+                    }
+                    aria-expanded={expanded === release.version}
+                    className="vk-disclosure text-sm"
+                    title={t('releases.expand')}
+                  >
+                    {release.version}
+                  </button>
+                </Cell>
+                <Cell>
+                  <StatusBadge status={release.channel} />
+                </Cell>
+                <Cell>
+                  <StatusBadge status={release.status} />
+                  {release.yankReason ? (
+                    <span className="ml-2 text-xs text-faint">{release.yankReason}</span>
+                  ) : null}
+                </Cell>
+                <Cell>
+                  <code className="font-mono text-xs text-muted">{release.keyId}</code>
+                </Cell>
+                <Cell className="text-muted">
+                  {formatDate(release.publishedAt) ?? t('common.none')}
+                </Cell>
+                <Cell className="text-right">
+                  {release.status === 'yanked' ? (
+                    <Button size="sm" onClick={() => unyank.mutate(release)}>
+                      {t('releases.unyank')}
+                    </Button>
+                  ) : (
+                    <Button size="sm" variant="danger" onClick={() => setYanking(release)}>
+                      {t('releases.yank')}
+                    </Button>
+                  )}
+                </Cell>
+              </Row>,
+              ...(expanded === release.version
+                ? [
+                    <tr key={`${release.id}-files`} className="border-b border-line">
+                      <td colSpan={manyComponents ? 7 : 6} className="p-0">
+                        <div className="vk-reveal">
+                          <div>
+                            <ArtifactList slug={slug} version={release.version} />
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                  </tr>,
-                ]
-              : []),
-          ])}
-        </Table>
-      ) : (
-        <EmptyState>{t('releases.empty')}</EmptyState>
-      )}
+                      </td>
+                    </tr>,
+                  ]
+                : []),
+            ])}
+          </Table>
+        )}
+      </Collection>
 
       <Dialog
         open={yanking !== null}

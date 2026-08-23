@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { endpoints, type Audience, type Product } from '../lib/api.js';
 import { messageFor } from '../lib/errors.js';
+import { Collection } from '../components/Collection.jsx';
 import {
   Badge,
   Button,
@@ -11,7 +12,6 @@ import {
   Card,
   Cell,
   Dialog,
-  EmptyState,
   Field,
   Input,
   Row,
@@ -40,49 +40,45 @@ export function ProductsPage() {
           ) : null
         }
       >
-        {products.isPending ? (
-          <EmptyState>
-            <Spinner />
-          </EmptyState>
-        ) : products.data && products.data.length > 0 ? (
-          <Table
-            head={[
-              t('products.name'),
-              t('products.audience'),
-              t('products.slug'),
-              t('products.serial'),
-            ]}
-          >
-            {products.data.map((product) => (
-              <Row key={product.id}>
-                <Cell>
-                  <Link
-                    to="/products/$slug"
-                    params={{ slug: product.slug }}
-                    search={{ tab: 'releases' as const }}
-                    className="font-medium text-ink hover:text-accent"
-                  >
-                    {product.name}
-                  </Link>
-                  {product.description ? (
-                    <span className="ml-2 text-xs text-faint">{product.description}</span>
-                  ) : null}
-                </Cell>
-                <Cell>
-                  <Badge tone={product.audience === 'external' ? 'warning' : 'neutral'}>
-                    {product.audience}
-                  </Badge>
-                </Cell>
-                <Cell>
-                  <code className="font-mono text-xs text-muted select-all">{product.slug}</code>
-                </Cell>
-                <Cell className="tabular text-muted">{product.manifestSerial}</Cell>
-              </Row>
-            ))}
-          </Table>
-        ) : (
-          <EmptyState>{t('products.empty')}</EmptyState>
-        )}
+        <Collection query={products} empty={t('products.empty')}>
+          {(rows) => (
+            <Table
+              head={[
+                t('products.name'),
+                t('products.audience'),
+                t('products.slug'),
+                t('products.serial'),
+              ]}
+            >
+              {rows.map((product) => (
+                <Row key={product.id}>
+                  <Cell>
+                    <Link
+                      to="/products/$slug"
+                      params={{ slug: product.slug }}
+                      search={{ tab: 'releases' as const }}
+                      className="font-medium text-ink hover:text-accent"
+                    >
+                      {product.name}
+                    </Link>
+                    {product.description ? (
+                      <span className="ml-2 text-xs text-faint">{product.description}</span>
+                    ) : null}
+                  </Cell>
+                  <Cell>
+                    <Badge tone={product.audience === 'external' ? 'warning' : 'neutral'}>
+                      {product.audience}
+                    </Badge>
+                  </Cell>
+                  <Cell>
+                    <code className="font-mono text-xs text-muted select-all">{product.slug}</code>
+                  </Cell>
+                  <Cell className="tabular text-muted">{product.manifestSerial}</Cell>
+                </Row>
+              ))}
+            </Table>
+          )}
+        </Collection>
       </Card>
 
       <CreateProductDialog open={creating} onClose={() => setCreating(false)} />

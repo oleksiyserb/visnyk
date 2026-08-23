@@ -173,7 +173,9 @@
     "validation.failed": "Something in the form is not valid.",
     "network.unreachable": "Cannot reach the server.",
     "internal.error": "Something went wrong on the server.",
-    "fallback": "Unexpected error ({{code}})."
+    "fallback": "Unexpected error ({{code}}).",
+    "screenTitle": "This screen could not be drawn",
+    "screenBody": "Something in this screen failed. The rest of the console still works, so you can move on and come back."
   },
   "common": {
     "loading": "Loading…",

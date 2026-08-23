@@ -6,13 +6,13 @@ import { formatRelative } from '../lib/format.js';
 import { messageFor } from '../lib/errors.js';
 import { useDebounced } from '../lib/useDebounced.js';
 import { useElevation } from '../components/Elevation.jsx';
+import { Collection } from '../components/Collection.jsx';
 import {
   Badge,
   Button,
   Callout,
   Card,
   Cell,
-  EmptyState,
   Input,
   Row,
   Select,
@@ -40,7 +40,8 @@ export function UsersPage() {
     getNextPageParam: (last) => last.nextBefore ?? undefined,
   });
 
-  const rows = users.data?.pages.flatMap((page) => page.users) ?? [];
+  // `?? []` twice: an answer that is not the shape we expect must not become a row.
+  const rows = users.data?.pages.flatMap((page) => page.users ?? []) ?? [];
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['users'] });
   const onError = (cause: unknown) => setError(messageFor(cause, t));
@@ -96,96 +97,99 @@ export function UsersPage() {
           </div>
         }
       >
-        {users.isPending ? (
-          <EmptyState>
-            <Spinner />
-          </EmptyState>
-        ) : rows.length > 0 ? (
-          <Table
-            head={[t('users.user'), t('users.roles'), t('users.access'), t('users.lastLogin'), '']}
-          >
-            {rows.map((user) => {
-              const isSelf = user.id === me.data?.userId;
-              return (
-                <Row key={user.id}>
-                  <Cell>
-                    <span className="font-medium">{user.identifier}</span>
-                    {isSelf ? <span className="ml-2 text-xs text-faint">({t('users.you')})</span> : null}
-                    {user.email ? (
-                      <span className="ml-2 text-xs text-faint">{user.email}</span>
-                    ) : null}
-                  </Cell>
-                  <Cell>
-                    <div className="flex flex-wrap gap-1.5">
-                      {user.isServerAdmin ? (
-                        <Badge tone="accent">{t('users.serverAdmin')}</Badge>
+        <Collection query={users} empty={t('users.empty')} isEmpty={rows.length === 0}>
+          {() => (
+            <Table
+              head={[
+                t('users.user'),
+                t('users.roles'),
+                t('users.access'),
+                t('users.lastLogin'),
+                '',
+              ]}
+            >
+              {rows.map((user) => {
+                const isSelf = user.id === me.data?.userId;
+                return (
+                  <Row key={user.id}>
+                    <Cell>
+                      <span className="font-medium">{user.identifier}</span>
+                      {isSelf ? (
+                        <span className="ml-2 text-xs text-faint">({t('users.you')})</span>
                       ) : null}
-                      {user.adminOfCount > 0 ? (
-                        <Badge>{t('users.productAdmin', { count: user.adminOfCount })}</Badge>
+                      {user.email ? (
+                        <span className="ml-2 text-xs text-faint">{user.email}</span>
                       ) : null}
-                      {user.status === 'suspended' ? (
-                        <Badge tone="danger">{t('status.suspended')}</Badge>
-                      ) : null}
-                      {!user.totpEnrolled && (user.isServerAdmin || user.adminOfCount > 0) ? (
-                        <Badge tone="warning">{t('users.noTotp')}</Badge>
-                      ) : null}
-                    </div>
-                  </Cell>
-                  <Cell className="text-muted">{t('users.member', { count: user.productCount })}</Cell>
-                  <Cell className="text-muted">
-                    {formatRelative(user.lastLoginAt) ?? t('users.never')}
-                  </Cell>
-                  <Cell>
-                    <div className="flex flex-wrap justify-end gap-1.5">
-                      <Button
-                        size="sm"
-                        onClick={() =>
-                          setServerAdmin.mutate({ id: user.id, next: !user.isServerAdmin })
-                        }
-                        disabled={isSelf && user.isServerAdmin}
-                      >
-                        {user.isServerAdmin
-                          ? t('users.revokeServerAdmin')
-                          : t('users.grantServerAdmin')}
-                      </Button>
-                      {user.totpEnrolled ? (
-                        <Button size="sm" onClick={() => resetTotp.mutate(user.id)}>
-                          {t('users.resetTotp')}
+                    </Cell>
+                    <Cell>
+                      <div className="flex flex-wrap gap-1.5">
+                        {user.isServerAdmin ? (
+                          <Badge tone="accent">{t('users.serverAdmin')}</Badge>
+                        ) : null}
+                        {user.adminOfCount > 0 ? (
+                          <Badge>{t('users.productAdmin', { count: user.adminOfCount })}</Badge>
+                        ) : null}
+                        {user.status === 'suspended' ? (
+                          <Badge tone="danger">{t('status.suspended')}</Badge>
+                        ) : null}
+                        {!user.totpEnrolled && (user.isServerAdmin || user.adminOfCount > 0) ? (
+                          <Badge tone="warning">{t('users.noTotp')}</Badge>
+                        ) : null}
+                      </div>
+                    </Cell>
+                    <Cell className="text-muted">
+                      {t('users.member', { count: user.productCount })}
+                    </Cell>
+                    <Cell className="text-muted">
+                      {formatRelative(user.lastLoginAt) ?? t('users.never')}
+                    </Cell>
+                    <Cell>
+                      <div className="flex flex-wrap justify-end gap-1.5">
+                        <Button
+                          size="sm"
+                          onClick={() =>
+                            setServerAdmin.mutate({ id: user.id, next: !user.isServerAdmin })
+                          }
+                          disabled={isSelf && user.isServerAdmin}
+                        >
+                          {user.isServerAdmin
+                            ? t('users.revokeServerAdmin')
+                            : t('users.grantServerAdmin')}
                         </Button>
-                      ) : null}
-                      <Button size="sm" onClick={() => revokeSessions.mutate(user.id)}>
-                        {t('users.revokeSessions')}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant={user.status === 'active' ? 'danger' : 'default'}
-                        disabled={isSelf}
-                        onClick={() =>
-                          setUserStatus.mutate({
-                            id: user.id,
-                            next: user.status === 'active' ? 'suspended' : 'active',
-                          })
-                        }
-                      >
-                        {user.status === 'active' ? t('users.suspend') : t('users.reactivate')}
-                      </Button>
-                    </div>
-                  </Cell>
-                </Row>
-              );
-            })}
-          </Table>
-        ) : (
-          <EmptyState>{t('users.empty')}</EmptyState>
-        )}
+                        {user.totpEnrolled ? (
+                          <Button size="sm" onClick={() => resetTotp.mutate(user.id)}>
+                            {t('users.resetTotp')}
+                          </Button>
+                        ) : null}
+                        <Button size="sm" onClick={() => revokeSessions.mutate(user.id)}>
+                          {t('users.revokeSessions')}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant={user.status === 'active' ? 'danger' : 'default'}
+                          disabled={isSelf}
+                          onClick={() =>
+                            setUserStatus.mutate({
+                              id: user.id,
+                              next: user.status === 'active' ? 'suspended' : 'active',
+                            })
+                          }
+                        >
+                          {user.status === 'active' ? t('users.suspend') : t('users.reactivate')}
+                        </Button>
+                      </div>
+                    </Cell>
+                  </Row>
+                );
+              })}
+            </Table>
+          )}
+        </Collection>
       </Card>
 
       {users.hasNextPage ? (
         <div className="flex justify-center">
-          <Button
-            onClick={() => void users.fetchNextPage()}
-            disabled={users.isFetchingNextPage}
-          >
+          <Button onClick={() => void users.fetchNextPage()} disabled={users.isFetchingNextPage}>
             {users.isFetchingNextPage ? <Spinner /> : null}
             {t('users.loadMore')}
           </Button>

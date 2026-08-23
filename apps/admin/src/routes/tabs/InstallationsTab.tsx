@@ -5,15 +5,14 @@ import { endpoints, type Installation } from '../../lib/api.js';
 import { formatRelative } from '../../lib/format.js';
 import { messageFor } from '../../lib/errors.js';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
+import { Collection } from '../../components/Collection.jsx';
 import {
   Badge,
   Button,
   Callout,
   Card,
   Cell,
-  EmptyState,
   Row,
-  Spinner,
   Table,
 } from '../../components/ui.jsx';
 
@@ -42,62 +41,64 @@ export function InstallationsTab({ slug }: { slug: string }) {
         </div>
       ) : null}
 
-      {installations.isPending ? (
-        <EmptyState>
-          <Spinner />
-        </EmptyState>
-      ) : installations.data && installations.data.length > 0 ? (
-        <Table
-          head={[
-            t('installations.member'),
-            t('installations.machine'),
-            t('installations.target'),
-            t('installations.version'),
-            t('installations.trusts'),
-            t('installations.lastSeen'),
-            '',
-          ]}
-        >
-          {installations.data.map((installation) => (
-            <Row key={installation.id}>
-              <Cell className="font-medium">{installation.identifier}</Cell>
-              <Cell className="text-muted">{installation.label ?? t('common.none')}</Cell>
-              <Cell>
-                <code className="font-mono text-xs text-muted">
-                  {installation.target ?? t('common.none')}
-                </code>
-              </Cell>
-              <Cell className="tabular">
-                {installation.currentVersion ?? <span className="text-faint">{t('common.none')}</span>}
-              </Cell>
-              <Cell>
-                {installation.trustsCurrentKey === null ? (
-                  <Badge tone="warning">{t('installations.saysNothing')}</Badge>
-                ) : installation.trustsCurrentKey ? (
-                  <Badge tone="success">{t('installations.trustsCurrent')}</Badge>
-                ) : (
-                  <Badge tone="danger">{t('installations.trustsOlder')}</Badge>
-                )}
-              </Cell>
-              <Cell className="text-muted">
-                {formatRelative(installation.lastSeenAt) ?? t('installations.never')}
-              </Cell>
-              <Cell>
-                <div className="flex items-center justify-end gap-2">
-                  <StatusBadge status={installation.status} />
-                  {installation.status === 'active' ? (
-                    <Button size="sm" variant="danger" onClick={() => revoke.mutate(installation.id)}>
-                      {t('installations.revoke')}
-                    </Button>
-                  ) : null}
-                </div>
-              </Cell>
-            </Row>
-          ))}
-        </Table>
-      ) : (
-        <EmptyState>{t('installations.empty')}</EmptyState>
-      )}
+      <Collection query={installations} empty={t('installations.empty')}>
+        {(rows) => (
+          <Table
+            head={[
+              t('installations.member'),
+              t('installations.machine'),
+              t('installations.target'),
+              t('installations.version'),
+              t('installations.trusts'),
+              t('installations.lastSeen'),
+              '',
+            ]}
+          >
+            {rows.map((installation) => (
+              <Row key={installation.id}>
+                <Cell className="font-medium">{installation.identifier}</Cell>
+                <Cell className="text-muted">{installation.label ?? t('common.none')}</Cell>
+                <Cell>
+                  <code className="font-mono text-xs text-muted">
+                    {installation.target ?? t('common.none')}
+                  </code>
+                </Cell>
+                <Cell className="tabular">
+                  {installation.currentVersion ?? (
+                    <span className="text-faint">{t('common.none')}</span>
+                  )}
+                </Cell>
+                <Cell>
+                  {installation.trustsCurrentKey === null ? (
+                    <Badge tone="warning">{t('installations.saysNothing')}</Badge>
+                  ) : installation.trustsCurrentKey ? (
+                    <Badge tone="success">{t('installations.trustsCurrent')}</Badge>
+                  ) : (
+                    <Badge tone="danger">{t('installations.trustsOlder')}</Badge>
+                  )}
+                </Cell>
+                <Cell className="text-muted">
+                  {formatRelative(installation.lastSeenAt) ?? t('installations.never')}
+                </Cell>
+                <Cell>
+                  <div className="flex items-center justify-end gap-2">
+                    <StatusBadge status={installation.status} />
+                    {installation.status === 'active' ? (
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => revoke.mutate(installation.id)}
+                      >
+                        {t('installations.revoke')}
+                      </Button>
+                    ) : null}
+                  </div>
+                </Cell>
+              </Row>
+            ))}
+          </Table>
+        )}
+      </Collection>
     </Card>
   );
 }

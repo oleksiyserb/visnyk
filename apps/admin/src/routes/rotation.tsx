@@ -3,16 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { endpoints, type RotationReadiness, type UserPage } from '../lib/api.js';
 import { formatRelative } from '../lib/format.js';
-import {
-  Badge,
-  Callout,
-  Card,
-  Cell,
-  EmptyState,
-  Row,
-  Spinner,
-  Table,
-} from '../components/ui.jsx';
+import { Collection, QueryError } from '../components/Collection.jsx';
+import { Badge, Callout, Card, Cell, EmptyState, Row, Spinner, Table } from '../components/ui.jsx';
 import { NotificationsCard } from './NotificationsCard.jsx';
 
 export function RotationPage() {
@@ -33,7 +25,13 @@ export function RotationPage() {
       </Card>
     );
   }
-  if (!state.data) return null;
+  if (state.isError || !state.data) {
+    return (
+      <Card>
+        <QueryError error={state.error} onRetry={state.refetch} />
+      </Card>
+    );
+  }
 
   const data = state.data;
 
@@ -52,9 +50,7 @@ export function RotationPage() {
       <Card title={t('rotation.currentKey')}>
         <dl className="divide-y divide-line">
           <div className="flex items-baseline gap-3 px-3 py-2">
-            <dt className="w-28 shrink-0 text-xs font-medium text-muted">
-              {t('rotation.keyId')}
-            </dt>
+            <dt className="w-28 shrink-0 text-xs font-medium text-muted">{t('rotation.keyId')}</dt>
             <dd>
               <code className="font-mono text-xs select-all">{data.activeKeyId}</code>
             </dd>
@@ -134,39 +130,35 @@ function ServerAdmins() {
 
   return (
     <Card title={t('rotation.admins')}>
-      {admins.isPending ? (
-        <EmptyState>
-          <Spinner />
-        </EmptyState>
-      ) : rows.length > 0 ? (
-        <Table
-          head={[t('users.user'), t('users.lastLogin'), t('enrollments.status'), '']}
-        >
-          {rows.map((admin) => (
-            <Row key={admin.id}>
-              <Cell>
-                <span className="font-medium">{admin.identifier}</span>
-                {admin.email ? <span className="ml-2 text-xs text-faint">{admin.email}</span> : null}
-              </Cell>
-              <Cell className="text-muted">
-                {formatRelative(admin.lastLoginAt) ?? t('users.never')}
-              </Cell>
-              <Cell>
-                {admin.status === 'suspended' ? (
-                  <Badge tone="danger">{t('status.suspended')}</Badge>
-                ) : (
-                  <Badge tone="success">{t('status.active')}</Badge>
-                )}
-              </Cell>
-              <Cell className="text-right">
-                {admin.totpEnrolled ? null : <Badge tone="warning">{t('users.noTotp')}</Badge>}
-              </Cell>
-            </Row>
-          ))}
-        </Table>
-      ) : (
-        <EmptyState>{t('rotation.noAdmins')}</EmptyState>
-      )}
+      <Collection query={admins} empty={t('rotation.noAdmins')} isEmpty={rows.length === 0}>
+        {() => (
+          <Table head={[t('users.user'), t('users.lastLogin'), t('enrollments.status'), '']}>
+            {rows.map((admin) => (
+              <Row key={admin.id}>
+                <Cell>
+                  <span className="font-medium">{admin.identifier}</span>
+                  {admin.email ? (
+                    <span className="ml-2 text-xs text-faint">{admin.email}</span>
+                  ) : null}
+                </Cell>
+                <Cell className="text-muted">
+                  {formatRelative(admin.lastLoginAt) ?? t('users.never')}
+                </Cell>
+                <Cell>
+                  {admin.status === 'suspended' ? (
+                    <Badge tone="danger">{t('status.suspended')}</Badge>
+                  ) : (
+                    <Badge tone="success">{t('status.active')}</Badge>
+                  )}
+                </Cell>
+                <Cell className="text-right">
+                  {admin.totpEnrolled ? null : <Badge tone="warning">{t('users.noTotp')}</Badge>}
+                </Cell>
+              </Row>
+            ))}
+          </Table>
+        )}
+      </Collection>
     </Card>
   );
 }
@@ -181,7 +173,9 @@ function Figure({
   tone: 'success' | 'danger' | 'warning';
 }) {
   const colour =
-    value === 0 && tone !== 'success' ? 'text-faint' : `text-${tone === 'success' ? 'success' : tone}`;
+    value === 0 && tone !== 'success'
+      ? 'text-faint'
+      : `text-${tone === 'success' ? 'success' : tone}`;
   return (
     <div className="px-3 py-4 text-center">
       <p className={`tabular text-xl font-semibold ${colour}`}>{value}</p>

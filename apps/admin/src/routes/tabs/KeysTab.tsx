@@ -5,6 +5,7 @@ import { endpoints, type Publisher, type SigningKey } from '../../lib/api.js';
 import { formatDate, formatRelative } from '../../lib/format.js';
 import { messageFor } from '../../lib/errors.js';
 import { useElevation } from '../../components/Elevation.jsx';
+import { Collection } from '../../components/Collection.jsx';
 import {
   Badge,
   Button,
@@ -12,7 +13,6 @@ import {
   Card,
   Cell,
   Dialog,
-  EmptyState,
   Field,
   Input,
   Row,
@@ -85,34 +85,30 @@ function SigningKeys({ slug }: { slug: string }) {
         </div>
       ) : null}
 
-      {keys.isPending ? (
-        <EmptyState>
-          <Spinner />
-        </EmptyState>
-      ) : keys.data && keys.data.length > 0 ? (
-        <Table head={[t('keys.keyId'), t('keys.label'), t('products.created'), '']}>
-          {keys.data.map((key) => (
-            <Row key={key.keyId}>
-              <Cell>
-                <code className="font-mono text-xs select-all">{key.keyId}</code>
-              </Cell>
-              <Cell className="text-muted">{key.label ?? t('common.none')}</Cell>
-              <Cell className="text-muted">{formatDate(key.createdAt)}</Cell>
-              <Cell className="text-right">
-                {key.retiredAt ? (
-                  <Badge tone="danger">{t('keys.retired')}</Badge>
-                ) : (
-                  <Button size="sm" variant="danger" onClick={() => retire.mutate(key.keyId)}>
-                    {t('keys.retire')}
-                  </Button>
-                )}
-              </Cell>
-            </Row>
-          ))}
-        </Table>
-      ) : (
-        <EmptyState>{t('keys.empty')}</EmptyState>
-      )}
+      <Collection query={keys} empty={t('keys.empty')}>
+        {(rows) => (
+          <Table head={[t('keys.keyId'), t('keys.label'), t('products.created'), '']}>
+            {rows.map((key) => (
+              <Row key={key.keyId}>
+                <Cell>
+                  <code className="font-mono text-xs select-all">{key.keyId}</code>
+                </Cell>
+                <Cell className="text-muted">{key.label ?? t('common.none')}</Cell>
+                <Cell className="text-muted">{formatDate(key.createdAt)}</Cell>
+                <Cell className="text-right">
+                  {key.retiredAt ? (
+                    <Badge tone="danger">{t('keys.retired')}</Badge>
+                  ) : (
+                    <Button size="sm" variant="danger" onClick={() => retire.mutate(key.keyId)}>
+                      {t('keys.retire')}
+                    </Button>
+                  )}
+                </Cell>
+              </Row>
+            ))}
+          </Table>
+        )}
+      </Collection>
 
       <Dialog open={adding} title={t('keys.add')} onClose={() => setAdding(false)}>
         <form onSubmit={submit} className="flex flex-col gap-3">
@@ -195,36 +191,32 @@ function Publishers({ slug }: { slug: string }) {
         </div>
       ) : null}
 
-      {list.isPending ? (
-        <EmptyState>
-          <Spinner />
-        </EmptyState>
-      ) : list.data && list.data.length > 0 ? (
-        <Table head={[t('keys.publisherName'), 'Token', t('keys.lastUsed'), '']}>
-          {list.data.map((publisher) => (
-            <Row key={publisher.id}>
-              <Cell className="font-medium">{publisher.name}</Cell>
-              <Cell>
-                <code className="font-mono text-xs text-muted">{publisher.tokenPrefix}…</code>
-              </Cell>
-              <Cell className="text-muted">
-                {formatRelative(publisher.lastUsedAt) ?? t('installations.never')}
-              </Cell>
-              <Cell className="text-right">
-                {publisher.revokedAt ? (
-                  <Badge tone="danger">{t('status.revoked')}</Badge>
-                ) : (
-                  <Button size="sm" variant="danger" onClick={() => revoke.mutate(publisher.id)}>
-                    {t('keys.revoke')}
-                  </Button>
-                )}
-              </Cell>
-            </Row>
-          ))}
-        </Table>
-      ) : (
-        <EmptyState>{t('keys.publishersEmpty')}</EmptyState>
-      )}
+      <Collection query={list} empty={t('keys.publishersEmpty')}>
+        {(rows) => (
+          <Table head={[t('keys.publisherName'), 'Token', t('keys.lastUsed'), '']}>
+            {rows.map((publisher) => (
+              <Row key={publisher.id}>
+                <Cell className="font-medium">{publisher.name}</Cell>
+                <Cell>
+                  <code className="font-mono text-xs text-muted">{publisher.tokenPrefix}…</code>
+                </Cell>
+                <Cell className="text-muted">
+                  {formatRelative(publisher.lastUsedAt) ?? t('installations.never')}
+                </Cell>
+                <Cell className="text-right">
+                  {publisher.revokedAt ? (
+                    <Badge tone="danger">{t('status.revoked')}</Badge>
+                  ) : (
+                    <Button size="sm" variant="danger" onClick={() => revoke.mutate(publisher.id)}>
+                      {t('keys.revoke')}
+                    </Button>
+                  )}
+                </Cell>
+              </Row>
+            ))}
+          </Table>
+        )}
+      </Collection>
 
       <Dialog open={creating} title={t('keys.newPublisher')} onClose={() => setCreating(false)}>
         <form
