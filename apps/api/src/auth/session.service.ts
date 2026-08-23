@@ -40,7 +40,7 @@ export class SessionService implements OnModuleInit {
 
   async login(identifier: string, password: string, ip?: string): Promise<LoginOutcome> {
     const key = `${identifier.toLowerCase()}|${ip ?? '-'}`;
-    const wait = this.lockout.retryAfter(key);
+    const wait = await this.lockout.retryAfter(key);
     if (wait > 0) {
       throw new ApiException('auth.rate_limited', 429, { retryAfterMs: wait });
     }
@@ -49,10 +49,10 @@ export class SessionService implements OnModuleInit {
     const matches = await verifyPassword(account?.passwordHash ?? this.decoyHash, password);
 
     if (!account || !matches) {
-      this.lockout.recordFailure(key);
+      await this.lockout.recordFailure(key);
       throw ApiException.unauthorized('auth.invalid_credentials');
     }
-    this.lockout.recordSuccess(key);
+    await this.lockout.recordSuccess(key);
 
     // TOTP is not optional for staff; an account without it must enrol before proceeding.
     return account.totpConfirmedAt === null
@@ -84,7 +84,7 @@ export class SessionService implements OnModuleInit {
       throw ApiException.unauthorized('auth.invalid_credentials');
     }
     if (!verifyTotp(account.secret, code)) {
-      this.lockout.recordFailure(`totp|${account.id}`);
+      await this.lockout.recordFailure(`totp|${account.id}`);
       throw ApiException.unauthorized('auth.totp_invalid');
     }
 
