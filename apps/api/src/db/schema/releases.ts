@@ -1,10 +1,12 @@
 import { relations, sql } from 'drizzle-orm';
 import {
   bigint,
+  date,
   index,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -106,3 +108,20 @@ export const releasesRelations = relations(releases, ({ one, many }) => ({
 export const artifactsRelations = relations(artifacts, ({ one }) => ({
   release: one(releases, { fields: [artifacts.releaseId], references: [releases.id] }),
 }));
+
+/**
+ * A daily rollup rather than one row per download. It answers every question the console
+ * asks, and unlike an event log it is bounded by artifacts times days, so it needs no
+ * retention policy and no cleanup job anybody has to remember.
+ */
+export const artifactDownloadsDaily = pgTable(
+  'artifact_downloads_daily',
+  {
+    artifactId: uuid()
+      .notNull()
+      .references(() => artifacts.id, { onDelete: 'cascade' }),
+    day: date({ mode: 'string' }).notNull(),
+    count: bigint({ mode: 'number' }).notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.artifactId, t.day] }), index('downloads_day_idx').on(t.day)],
+);

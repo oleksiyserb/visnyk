@@ -8,6 +8,7 @@ import { CONFIG, type Config } from '../config.js';
 import { ApiException } from '../common/api-exception.js';
 import { DATABASE, type Database } from '../db/client.js';
 import { artifacts, products, releases } from '../db/schema/index.js';
+import { DownloadTally } from './download-tally.service.js';
 import { verifyDownload } from './download-url.js';
 
 const DownloadQuery = z.object({
@@ -25,6 +26,7 @@ export class DownloadController {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     @Inject(CONFIG) private readonly config: Config,
+    private readonly tally: DownloadTally,
   ) {}
 
   @Get('artifact/:artifactId')
@@ -68,6 +70,8 @@ export class DownloadController {
       )
       .limit(1);
     if (!file) throw ApiException.notFound('artifact.missing_for_target');
+
+    await this.tally.record(artifactId);
 
     void reply
       .header('Content-Type', file.contentType)

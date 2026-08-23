@@ -29,6 +29,13 @@
       "when": 1787487981096,
       "tag": "0003_strip-full-name-from-policies",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1787488848726,
+      "tag": "0004_daily-download-rollup",
+      "breakpoints": true
     }
   ]
 }

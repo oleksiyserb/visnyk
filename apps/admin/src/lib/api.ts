@@ -249,6 +249,24 @@ export interface RotationReadiness {
   blockers: RotationBlockerGroup[];
 }
 
+export interface Tally {
+  label: string;
+  count: number;
+}
+
+export interface ProductStats {
+  downloadsByDay: { day: string; count: number }[];
+  downloadsByTarget: Tally[];
+  downloadsByVersion: Tally[];
+  totalDownloads: number;
+  installedVersions: Tally[];
+  installedTargets: Tally[];
+  latestVersion: string | null;
+  onLatest: number;
+  installationsReporting: number;
+  approvedNeverInstalled: number;
+}
+
 export interface NotificationStatus {
   enabled: boolean;
   productsWaiting: number;
@@ -322,6 +340,7 @@ export const endpoints = {
     api.patch<void>(`${p(slug)}/enrollments/${id}`, { channel }),
 
   installations: (slug: string) => api.get<Installation[]>(`${p(slug)}/installations`),
+  stats: (slug: string) => api.get<ProductStats>(`${p(slug)}/stats`),
   revokeInstallation: (slug: string, id: string) =>
     api.post<void>(`${p(slug)}/installations/${id}/revoke`),
 

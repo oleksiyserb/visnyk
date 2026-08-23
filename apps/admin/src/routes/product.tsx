@@ -8,12 +8,14 @@ import { InstallationsTab } from './tabs/InstallationsTab.jsx';
 import { IntegrationTab } from './tabs/IntegrationTab.jsx';
 import { KeysTab } from './tabs/KeysTab.jsx';
 import { SettingsTab } from './tabs/SettingsTab.jsx';
+import { StatsTab } from './tabs/StatsTab.jsx';
 import { ReleasesTab } from './tabs/ReleasesTab.jsx';
 
 export const PRODUCT_TABS = [
   'releases',
   'enrollments',
   'installations',
+  'stats',
   'access',
   'integration',
   'settings',
@@ -24,6 +26,7 @@ const LABELS: Record<ProductTab, string> = {
   releases: 'product.releases',
   enrollments: 'product.enrollments',
   installations: 'product.installations',
+  stats: 'product.stats',
   access: 'product.access',
   integration: 'product.integration',
   settings: 'product.settings',
@@ -79,6 +82,7 @@ export function ProductPage() {
       {tab === 'releases' ? <ReleasesTab slug={slug} /> : null}
       {tab === 'enrollments' ? <AccessTab slug={slug} /> : null}
       {tab === 'installations' ? <InstallationsTab slug={slug} /> : null}
+      {tab === 'stats' ? <StatsTab slug={slug} /> : null}
       {tab === 'access' ? <KeysTab slug={slug} /> : null}
       {tab === 'integration' ? <IntegrationTab slug={slug} /> : null}
       {tab === 'settings' ? <SettingsTab slug={slug} /> : null}
