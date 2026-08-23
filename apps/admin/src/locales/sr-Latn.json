@@ -113,7 +113,10 @@
     "noMatches": "Niko ne odgovara ovim filterima.",
     "shown_one": "prikazano {{count}}",
     "shown_few": "prikazano {{count}}",
-    "shown_other": "prikazano {{count}}"
+    "shown_other": "prikazano {{count}}",
+    "target": "Platforma",
+    "targetAny": "Bilo koja platforma",
+    "clear": "Poništi filtere"
   },
   "installations": {
     "empty": "Nijedna instalacija se još nije javila.",

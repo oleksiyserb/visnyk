@@ -12,6 +12,8 @@ export interface EnrollmentFilter {
   /** Whether the person can install right now, rather than what their record says. */
   access?: 'granted' | 'denied' | undefined;
   channel?: Channel | undefined;
+  /** A platform somebody actually runs, matched against their Installations. */
+  target?: string | undefined;
   q?: string | undefined;
 }
 
@@ -21,6 +23,17 @@ export class EnrollmentsService {
     @Inject(DATABASE) private readonly db: Database,
     @Inject(CONFIG) private readonly config: Config,
   ) {}
+
+  /** Only what somebody is running: an empty list means the filter has nothing to offer. */
+  async targets(productId: string): Promise<string[]> {
+    const rows = await this.db
+      .selectDistinct({ target: installations.target })
+      .from(installations)
+      .innerJoin(enrollments, eq(enrollments.id, installations.enrollmentId))
+      .where(and(eq(enrollments.productId, productId), eq(installations.status, 'active')))
+      .orderBy(installations.target);
+    return rows.map((row) => row.target).filter((target): target is string => target !== null);
+  }
 
   /**
    * `access` is the question an administrator actually asks, and it is not the same as
@@ -39,6 +52,14 @@ export class EnrollmentsService {
         ? or(ne(enrollments.status, 'approved'), ne(users.status, 'active'))
         : undefined,
       filter.channel ? eq(enrollments.channel, filter.channel) : undefined,
+      filter.target
+        ? sql`exists (
+            select 1 from "installations"
+            where "installations"."enrollment_id" = "enrollments"."id"
+              and "installations"."status" = 'active'
+              and "installations"."target" = ${filter.target}
+          )`
+        : undefined,
       search
         ? or(ilike(users.identifier, `%${search}%`), ilike(users.email, `%${search}%`))
         : undefined,
@@ -133,10 +154,7 @@ export class EnrollmentsService {
       .update(installations)
       .set({ status: 'revoked' })
       .where(
-        and(
-          eq(installations.id, installationId),
-          sql`${installations.enrollmentId} in ${target}`,
-        ),
+        and(eq(installations.id, installationId), sql`${installations.enrollmentId} in ${target}`),
       )
       .returning({ id: installations.id });
     if (updated.length === 0) throw ApiException.notFound('product.not_found');

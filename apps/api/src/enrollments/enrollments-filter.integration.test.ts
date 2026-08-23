@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { closeTestDb, resetTestDb, testDb, type TestDatabase } from '../test/db.js';
-import { makeEnrollment, makeProduct, makeUser } from '../test/factories.js';
+import { makeEnrollment, makeInstallation, makeProduct, makeUser } from '../test/factories.js';
 import { EnrollmentsService } from './enrollments.service.js';
 
 let db: TestDatabase;
@@ -58,12 +58,7 @@ describe('who can install right now', () => {
     // Their record says approved and their credentials are refused, so listing them under
     // "has access" would answer the question an administrator did not ask.
     expect(await identifiers({ access: 'granted' })).toEqual(['ada']);
-    expect(await identifiers({ access: 'denied' })).toEqual([
-      'bohdan',
-      'cleo',
-      'dmytro',
-      'olena',
-    ]);
+    expect(await identifiers({ access: 'denied' })).toEqual(['bohdan', 'cleo', 'dmytro', 'olena']);
   });
 
   it('still reports the record itself when asked for a status', async () => {
@@ -121,5 +116,43 @@ describe('narrowing further', () => {
   it('never reaches into another product', async () => {
     await enrol('ada', { product: otherProductId });
     expect(await identifiers({ q: 'ada' })).toEqual([]);
+  });
+});
+
+describe('which platform somebody is on', () => {
+  async function enrolWith(identifier: string, targets: string[]) {
+    const user = await makeUser(db, { identifier });
+    const enrollment = await makeEnrollment(db, productId, user.id);
+    for (const target of targets) await makeInstallation(db, enrollment.id, { target });
+    return user;
+  }
+
+  it('finds the people running it', async () => {
+    await enrolWith('ada', ['windows-x64']);
+    await enrolWith('bohdan', ['linux-x64']);
+    expect(await identifiers({ target: 'windows-x64' })).toEqual(['ada']);
+  });
+
+  it('names a person once however many machines match', async () => {
+    await enrolWith('ada', ['windows-x64', 'windows-x64']);
+    expect(await identifiers({ target: 'windows-x64' })).toEqual(['ada']);
+  });
+
+  it('counts somebody who runs it anywhere, not only everywhere', async () => {
+    await enrolWith('ada', ['linux-x64', 'windows-x64']);
+    expect(await identifiers({ target: 'windows-x64' })).toEqual(['ada']);
+  });
+
+  it('ignores a machine that was revoked', async () => {
+    const user = await makeUser(db, { identifier: 'ada' });
+    const enrollment = await makeEnrollment(db, productId, user.id);
+    await makeInstallation(db, enrollment.id, { target: 'windows-x64', status: 'revoked' });
+    expect(await identifiers({ target: 'windows-x64' })).toEqual([]);
+  });
+
+  it('offers only the platforms somebody actually runs', async () => {
+    await enrolWith('ada', ['windows-x64']);
+    await enrolWith('bohdan', ['linux-x64', 'windows-x64']);
+    expect(await service.targets(productId)).toEqual(['linux-x64', 'windows-x64']);
   });
 });

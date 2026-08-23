@@ -115,7 +115,10 @@
     "shown_one": "показано {{count}}",
     "shown_few": "показано {{count}}",
     "shown_many": "показано {{count}}",
-    "shown_other": "показано {{count}}"
+    "shown_other": "показано {{count}}",
+    "target": "Платформа",
+    "targetAny": "Будь-яка платформа",
+    "clear": "Скинути фільтри"
   },
   "installations": {
     "empty": "Жодне встановлення ще не повідомило про себе.",
