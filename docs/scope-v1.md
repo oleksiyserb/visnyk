@@ -98,9 +98,9 @@ A Member on `beta` is offered beta and stable Releases, whichever is newer. A Me
   structured on two axes — `data-palette` and `data-mode` on the root element — with
   `neutral` as the only palette, because components must read semantic tokens either way.
   Adding the pink palette later is one stylesheet and one option in a select.
-- **Localisation**: full i18n wiring from the first commit, `en` shipped in v1,
-  `uk` and `sr-Latn` are translation files added later. The API returns machine-readable
-  error codes, never prose, so clients localise their own messages.
+- **Localisation**: full i18n wiring from the first commit. `en`, `uk` and `sr-Latn` all
+  ship, chosen from a switcher in the header and remembered per browser. The API returns
+  machine-readable error codes, never prose, so clients localise their own messages.
 
 ## In v1
 
@@ -108,13 +108,12 @@ Products, Channels, Releases, Artifacts · resumable chunked upload · signed Ma
 rollback protection · Enrollment with approval and revocation · per-Enrollment beta access ·
 Installations reporting versions · Server Admin and Product Admin roles · mandatory TOTP
 for admins · Publisher credentials and a reusable GitHub Action · admin UI · audit log of
-every privileged action.
+every privileged action · English, Ukrainian and Serbian (Latin).
 
 ## Deferred to v2
 
 Pink palette · OIDC/OAuth sign-in · direct microcontroller enrollment with provisioning
-credentials · staged rollouts and percentage rings · delta updates · email notifications ·
-S3 storage driver · `uk` and `sr-Latn` translations.
+credentials · staged rollouts and percentage rings · delta updates · S3 storage driver.
 
 ## Firmware delivery path
 
