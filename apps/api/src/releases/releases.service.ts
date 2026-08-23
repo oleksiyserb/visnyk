@@ -2,16 +2,18 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { ApiException } from '../common/api-exception.js';
 import { DATABASE, type Database } from '../db/client.js';
-import { artifacts, products, releases } from '../db/schema/index.js';
+import { artifacts, components, products, releases } from '../db/schema/index.js';
 
 @Injectable()
 export class ReleasesService {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  list(productId: string) {
+  list(productId: string, componentName?: string) {
     return this.db
       .select({
         id: releases.id,
+        component: components.name,
+        versioning: components.versioning,
         version: releases.version,
         channel: releases.channel,
         status: releases.status,
@@ -22,8 +24,20 @@ export class ReleasesService {
         createdAt: releases.createdAt,
       })
       .from(releases)
-      .where(eq(releases.productId, productId))
-      .orderBy(desc(releases.sortMajor), desc(releases.sortMinor), desc(releases.sortPatch));
+      .innerJoin(components, eq(components.id, releases.componentId))
+      .where(
+        componentName
+          ? and(eq(releases.productId, productId), eq(components.name, componentName))
+          : eq(releases.productId, productId),
+      )
+      // Component first, so the list reads as version lines rather than one mixed stream.
+      .orderBy(
+        components.name,
+        desc(releases.sortMajor),
+        desc(releases.sortMinor),
+        desc(releases.sortPatch),
+        desc(releases.sortBuild),
+      );
   }
 
   async detail(productId: string, version: string) {

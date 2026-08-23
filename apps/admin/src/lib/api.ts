@@ -107,8 +107,22 @@ export interface Product {
   };
 }
 
+export type VersionScheme = 'semver' | 'date';
+
+export interface Component {
+  id: string;
+  name: string;
+  label: string | null;
+  versioning: VersionScheme;
+  createdAt: string;
+  releaseCount: number;
+}
+
 export interface Release {
   id: string;
+  /** Which thing this is a version of, never which build of it. */
+  component: string;
+  versioning: VersionScheme;
   version: string;
   channel: Channel;
   status: ReleaseStatus;
@@ -322,7 +336,11 @@ export const endpoints = {
   updateProduct: (slug: string, body: Record<string, unknown>) =>
     api.patch<Product>(p(slug), body),
 
-  releases: (slug: string) => api.get<Release[]>(`${p(slug)}/releases`),
+  releases: (slug: string, component?: string) =>
+    api.get<Release[]>(`${p(slug)}/releases${query({ component })}`),
+  components: (slug: string) => api.get<Component[]>(`${p(slug)}/components`),
+  addComponent: (slug: string, body: { name: string; label?: string; versioning: VersionScheme }) =>
+    api.post<{ id: string }>(`${p(slug)}/components`, body),
   release: (slug: string, version: string) =>
     api.get<ReleaseDetail>(`${p(slug)}/releases/${version}`),
   /** A plain link: the session cookie authenticates it, so no signed URL is needed. */
