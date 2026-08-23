@@ -49,7 +49,9 @@
     "slug": "Slug",
     "serial": "Serijski br.",
     "created": "Kreirano",
-    "submit": "Kreiraj"
+    "submit": "Kreiraj",
+    "current": "Aktuelna",
+    "nothingPublished": "ništa nije objavljeno"
   },
   "product": {
     "releases": "Izdanja",
@@ -82,7 +84,7 @@
     "noArtifacts": "Ovo izdanje nema datoteka.",
     "expand": "Prikaži datoteke ovog izdanja",
     "collapse": "Sakrij datoteke",
-    "notes": "Beleške o izdanju",
+    "notes": "Spisak izmena",
     "component": "Komponenta",
     "allComponents": "Sve komponente",
     "componentHint": "Svaka komponenta ima svoju liniju verzija."
@@ -115,17 +117,18 @@
   },
   "installations": {
     "empty": "Nijedna instalacija se još nije javila.",
-    "machine": "Mašina",
+    "machine": "Naziv",
     "member": "Član",
     "target": "Platforma",
     "version": "Verzija",
-    "lastSeen": "Poslednji put viđeno",
+    "lastSeen": "Poslednja provera ažuriranja",
     "revoke": "Opozovi",
     "never": "nikad",
     "trusts": "Ključ servera",
     "trustsCurrent": "Trenutni",
     "trustsOlder": "Samo stariji",
-    "saysNothing": "Ništa ne javlja"
+    "saysNothing": "Ništa ne javlja",
+    "hint": "Jedna instalacija je jedna pokrenuta kopija softvera. Registruje se sama kada prvi put zatraži ažuriranje i nosi sopstveni ključ, pa opoziv jedne ne dira ostale mašine te osobe. Poslednja provera je kada je ta kopija poslednji put pitala server za ažuriranje, a ne kada je osoba bila za računarom."
   },
   "keys": {
     "title": "Ključevi za potpisivanje izdanja",
@@ -262,7 +265,8 @@
     "add": "Dodaj",
     "keepTyping_one": "Još {{count}} poklapanje. Suzite pretragu.",
     "keepTyping_few": "Još {{count}} poklapanja. Suzite pretragu.",
-    "keepTyping_other": "Još {{count}} poklapanja. Suzite pretragu."
+    "keepTyping_other": "Još {{count}} poklapanja. Suzite pretragu.",
+    "serial": "Serijski broj manifesta {{serial}}. Raste svaki put kada se manifest ovog proizvoda promeni, a klijent odbija svaki broj manji od onog koji je već prihvatio."
   },
   "users": {
     "title": "Korisnici",
@@ -328,7 +332,8 @@
     "pageTitle": "Server",
     "inspect": "Instalacije",
     "admins": "Administratori servera",
-    "noAdmins": "Ovim serverom niko ne administrira."
+    "noAdmins": "Ovim serverom niko ne administrira.",
+    "blockersHint": "Ovi proizvodi i dalje imaju instalacije koje bi prestale da prihvataju manifeste ako se ključ servera sada promeni. Brojevi kažu koliko, nikada ko."
   },
   "notifications": {
     "title": "E-mailovi o zahtevima za pristup",

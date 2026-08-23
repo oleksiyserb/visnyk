@@ -49,7 +49,9 @@
     "slug": "Slug",
     "serial": "Serial",
     "created": "Created",
-    "submit": "Create"
+    "submit": "Create",
+    "current": "Current",
+    "nothingPublished": "nothing published"
   },
   "product": {
     "releases": "Releases",
@@ -82,7 +84,7 @@
     "noArtifacts": "This release has no files.",
     "expand": "Show the files in this release",
     "collapse": "Hide files",
-    "notes": "Release notes",
+    "notes": "Changelog",
     "component": "Component",
     "allComponents": "All components",
     "componentHint": "Each component has its own version line."
@@ -113,17 +115,18 @@
   },
   "installations": {
     "empty": "No installation has reported in yet.",
-    "machine": "Machine",
+    "machine": "Name",
     "member": "Member",
     "target": "Target",
     "version": "Version",
-    "lastSeen": "Last seen",
+    "lastSeen": "Last update check",
     "revoke": "Revoke",
     "never": "never",
     "trusts": "Server key",
     "trustsCurrent": "Current",
     "trustsOlder": "Older only",
-    "saysNothing": "Reports nothing"
+    "saysNothing": "Reports nothing",
+    "hint": "One installation is one running copy of the software. It registers itself the first time it asks for an update and carries its own credential, so revoking one leaves the person’s other machines alone. The last check is when that copy last asked the server for an update — not when the person was at their desk."
   },
   "keys": {
     "title": "Release signing keys",
@@ -259,7 +262,8 @@
     "noUserMatches": "Nobody active matches that.",
     "add": "Add",
     "keepTyping_one": "{{count}} more match. Keep typing to narrow it.",
-    "keepTyping_other": "{{count}} more matches. Keep typing to narrow them."
+    "keepTyping_other": "{{count}} more matches. Keep typing to narrow them.",
+    "serial": "Manifest serial {{serial}}. It counts up every time this Product’s manifest changes, and a client refuses any serial below one it has already accepted."
   },
   "users": {
     "title": "Users",
@@ -321,7 +325,8 @@
     "pageTitle": "Server",
     "inspect": "Installations",
     "admins": "Server administrators",
-    "noAdmins": "Nobody administers this server."
+    "noAdmins": "Nobody administers this server.",
+    "blockersHint": "These products still have installations that would stop accepting manifests if the server key changed now. The numbers say how many, never who."
   },
   "notifications": {
     "title": "Access request emails",

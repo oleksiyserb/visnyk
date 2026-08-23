@@ -4,7 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { ENROLLMENT_FIELDS, type EnrollmentField } from '@visnyk/schemas';
 import { endpoints, type Audience, type Product } from '../../lib/api.js';
 import { messageFor } from '../../lib/errors.js';
-import { reconcile, toggleField, toggleRequired, validate, type Adjustment, type Policy } from '../../lib/policy.js';
+import {
+  reconcile,
+  toggleField,
+  toggleRequired,
+  validate,
+  type Adjustment,
+  type Policy,
+} from '../../lib/policy.js';
 import {
   Button,
   Callout,
@@ -81,7 +88,9 @@ export function SettingsTab({ slug }: { slug: string }) {
   const collects = (field: EnrollmentField) => draft.policy.collectFields.includes(field);
   const hasEmail = collects('email');
   const problems = validate(draft.policy);
-  const dirty = product.data ? JSON.stringify(draft) !== JSON.stringify(draftOf(product.data)) : false;
+  const dirty = product.data
+    ? JSON.stringify(draft) !== JSON.stringify(draftOf(product.data))
+    : false;
 
   const apply = (result: { policy: Policy; adjustments: Adjustment[] }) => {
     setDraft({ ...draft, policy: result.policy });
@@ -111,7 +120,11 @@ export function SettingsTab({ slug }: { slug: string }) {
       <Card title={t('settings.product')}>
         <div className="grid gap-3 p-3 sm:grid-cols-2">
           <Field label={t('products.name')} htmlFor="s-name">
-            <Input id="s-name" value={draft.name} onChange={(e) => patch({ name: e.target.value })} />
+            <Input
+              id="s-name"
+              value={draft.name}
+              onChange={(e) => patch({ name: e.target.value })}
+            />
           </Field>
           <Field label={t('products.audience')} htmlFor="s-audience">
             <Select
@@ -133,6 +146,9 @@ export function SettingsTab({ slug }: { slug: string }) {
             </Field>
           </div>
         </div>
+        <p className="border-t border-line px-3 py-2 text-xs text-faint">
+          {t('settings.serial', { serial: product.data?.manifestSerial ?? 0 })}
+        </p>
       </Card>
 
       <Card title={t('settings.whoGetsIn')}>
@@ -227,7 +243,11 @@ export function SettingsTab({ slug }: { slug: string }) {
               <option value="beta">{t('status.beta')}</option>
             </Select>
           </Field>
-          <Field label={t('settings.offlineGrace')} hint={t('settings.offlineGraceHint')} htmlFor="s-grace">
+          <Field
+            label={t('settings.offlineGrace')}
+            hint={t('settings.offlineGraceHint')}
+            htmlFor="s-grace"
+          >
             <Input
               id="s-grace"
               type="number"
@@ -240,7 +260,11 @@ export function SettingsTab({ slug }: { slug: string }) {
               }
             />
           </Field>
-          <Field label={t('settings.manifestTtl')} hint={t('settings.manifestTtlHint')} htmlFor="s-ttl">
+          <Field
+            label={t('settings.manifestTtl')}
+            hint={t('settings.manifestTtlHint')}
+            htmlFor="s-ttl"
+          >
             <Input
               id="s-ttl"
               type="number"
