@@ -168,6 +168,43 @@ never stored.
 Note that an installation is *not* locked out by this: its credential is unaffected. Only
 the manifest fails to verify.
 
+## Access request notifications
+
+An access request sits in a product's **Access** tab until somebody looks. On an external
+product that is the difference between a customer waiting minutes and waiting days.
+
+Set `VISNYK_SMTP_URL` to anything nodemailer accepts and the server emails the people who
+can act on it. Leave it unset and nothing is sent; requests still queue, and somebody has
+to check.
+
+```bash
+VISNYK_SMTP_URL=smtp://user:password@mail.company.com:587
+VISNYK_MAIL_FROM=Visnyk <visnyk@company.com>
+```
+
+**Who gets told.** A product's own admins, by email. Only when a product has none does it
+fall back to Server Admins, so a large instance does not funnel every request to the same
+few people. An admin with no email address, or a suspended one, is skipped.
+
+**One message per burst.** A sweep runs every minute and gathers everything still
+unannounced, so ten registrations in the same minute produce one message naming ten people
+rather than ten messages.
+
+The record of what has been announced is a column in the database, not a timer. A restart
+in the middle of a burst therefore loses nothing, and neither does a mail server that was
+down — the request stays unannounced and the next sweep tries again. A request nobody was
+told about is the one failure worth engineering against; a duplicate email is not.
+
+**A product with a waiting request and no admin who has an email** is reported on the
+**Server** page rather than silently dropped. Those requests stay unannounced until such
+an admin exists.
+
+**Checking it works** without waiting for a real request: **Server** → *Send a test
+message*. It verifies the connection and then emails the address on your own account.
+
+In development, `compose.dev.yml` runs a mail catcher — point `VISNYK_SMTP_URL` at
+`smtp://localhost:1025` and read what was sent at <http://localhost:8025>.
+
 ## What to schedule
 
 | Job | How often | Why |
@@ -176,7 +213,8 @@ the manifest fails to verify.
 | `verify:storage` | daily | catches drift the day it appears, not at restore time |
 | `verify:storage --deep` | weekly | silent corruption, where the length still matches |
 | A rehearsal | quarterly, and after any change to either half | an untested backup is a guess |
-| Check **Key rotation** | before touching `VISNYK_MANIFEST_KEY` | the only way to know it is safe |
+| Check **Server** | before touching `VISNYK_MANIFEST_KEY` | the only way to know a rotation is safe |
+| Send a test message | after any change to mail settings | silence is indistinguishable from working |
 
 ## Pruning
 

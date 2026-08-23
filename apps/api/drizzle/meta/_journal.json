@@ -15,6 +15,13 @@
       "when": 1787434233850,
       "tag": "0001_sad_lorna_dane",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1787470347845,
+      "tag": "0002_serious_electro",
+      "breakpoints": true
     }
   ]
 }
