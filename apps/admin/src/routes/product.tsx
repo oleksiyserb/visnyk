@@ -10,17 +10,9 @@ import { KeysTab } from './tabs/KeysTab.jsx';
 import { SettingsTab } from './tabs/SettingsTab.jsx';
 import { StatsTab } from './tabs/StatsTab.jsx';
 import { ReleasesTab } from './tabs/ReleasesTab.jsx';
+import { PRODUCT_TABS, type ProductTab } from './productTabs.js';
 
-export const PRODUCT_TABS = [
-  'releases',
-  'enrollments',
-  'installations',
-  'stats',
-  'access',
-  'integration',
-  'settings',
-] as const;
-export type ProductTab = (typeof PRODUCT_TABS)[number];
+export { PRODUCT_TABS, type ProductTab } from './productTabs.js';
 
 const LABELS: Record<ProductTab, string> = {
   releases: 'product.releases',
