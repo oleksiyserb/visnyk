@@ -169,7 +169,7 @@ export class ProductsService {
       .values({ productId, keyId, publicKey, ...(label ? { label } : {}), addedBy })
       .onConflictDoNothing()
       .returning({ keyId: productSigningKeys.keyId });
-    if (!row) throw ApiException.conflict('release.unknown_signing_key', { keyId });
+    if (!row) throw ApiException.conflict('release.signing_key_exists', { keyId });
     return { keyId };
   }
 
