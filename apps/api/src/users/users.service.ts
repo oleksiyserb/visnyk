@@ -3,7 +3,7 @@ import { and, count, desc, eq, ilike, isNull, ne, or, sql } from 'drizzle-orm';
 import { ApiException } from '../common/api-exception.js';
 import { decodeCursor, encodeCursor } from '../common/keyset.js';
 import { DATABASE, type Database } from '../db/client.js';
-import { enrollments, productAdmins, sessions, users } from '../db/schema/index.js';
+import { sessions, users } from '../db/schema/index.js';
 
 export interface UserFilter {
   q?: string | undefined;
