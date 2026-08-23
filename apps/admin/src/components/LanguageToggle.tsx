@@ -19,7 +19,7 @@ export function LanguageToggle() {
           aria-checked={current === option}
           lang={option}
           title={LANGUAGES[option].name}
-          onClick={() => setLanguage(option)}
+          onClick={() => void setLanguage(option)}
           className={
             'vk-press h-6 rounded-[--radius-sm] px-1.5 text-[0.6875rem] font-medium ' +
             (current === option ? 'bg-accent-soft text-accent' : 'text-faint hover:text-ink')

@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import QRCode from 'qrcode';
 import { endpoints } from '../lib/api.js';
 import { messageFor } from '../lib/errors.js';
 import { Button, Callout, Field, Input, Spinner } from '../components/ui.jsx';
@@ -165,8 +164,11 @@ function EnrolmentSecret({ otpauthUrl, secret }: { otpauthUrl: string; secret: s
   const [dataUrl, setDataUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    // Rendered locally: the secret must never travel to a QR service.
-    void QRCode.toDataURL(otpauthUrl, { margin: 1, width: 320 }).then(setDataUrl);
+    // Rendered locally: the secret must never travel to a QR service. Loaded on demand
+    // because enrolling a second factor happens once per administrator, ever.
+    void import('qrcode').then((module) =>
+      module.default.toDataURL(otpauthUrl, { margin: 1, width: 320 }).then(setDataUrl),
+    );
   }, [otpauthUrl]);
 
   return (

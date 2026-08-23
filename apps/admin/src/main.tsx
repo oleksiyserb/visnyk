@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { ApiError } from './lib/api.js';
-import './lib/i18n.js';
+import { initI18n } from './lib/i18n.js';
 import './styles/app.css';
 import { ElevationProvider } from './components/Elevation.jsx';
 import { router } from './router.jsx';
@@ -22,6 +22,10 @@ const queryClient = new QueryClient({
 
 const root = document.getElementById('root');
 if (!root) throw new Error('missing #root');
+
+// Awaited rather than raced: rendering first would flash the raw keys before the bundle
+// lands, and that is a worse first impression than a few milliseconds of nothing.
+await initI18n();
 
 createRoot(root).render(
   <StrictMode>
