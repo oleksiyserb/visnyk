@@ -77,7 +77,9 @@ export class ManifestService {
                   subjectId: request.subjectId,
                   expiresAt: downloadExpiry,
                 },
-                this.config.VISNYK_MANIFEST_KEY,
+                // A download link is signed for this server only, so it uses the internal
+                // secret and survives a manifest key rotation untouched.
+                this.config.VISNYK_SECRET_KEY,
               ),
               expiresAt: new Date(downloadExpiry * 1000).toISOString(),
             },

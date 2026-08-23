@@ -35,7 +35,7 @@ export class SessionService implements OnModuleInit {
   ) {}
 
   async onModuleInit(): Promise<void> {
-    this.decoyHash = await hashPassword(`decoy-${this.config.VISNYK_MANIFEST_KEY}`);
+    this.decoyHash = await hashPassword(`decoy-${this.config.VISNYK_SECRET_KEY}`);
   }
 
   async login(identifier: string, password: string, ip?: string): Promise<LoginOutcome> {
@@ -58,11 +58,11 @@ export class SessionService implements OnModuleInit {
     return account.totpConfirmedAt === null
       ? {
           status: 'totp_enrolment_required',
-          challenge: issueChallenge(account.id, 'totp-enrolment', this.config.VISNYK_MANIFEST_KEY),
+          challenge: issueChallenge(account.id, 'totp-enrolment', this.config.VISNYK_SECRET_KEY),
         }
       : {
           status: 'totp_required',
-          challenge: issueChallenge(account.id, 'totp', this.config.VISNYK_MANIFEST_KEY),
+          challenge: issueChallenge(account.id, 'totp', this.config.VISNYK_SECRET_KEY),
         };
   }
 
@@ -71,7 +71,7 @@ export class SessionService implements OnModuleInit {
     code: string,
     context: SessionContext,
   ): Promise<{ token: string; expiresAt: Date }> {
-    const claim = readChallenge(challenge, 'totp', this.config.VISNYK_MANIFEST_KEY);
+    const claim = readChallenge(challenge, 'totp', this.config.VISNYK_SECRET_KEY);
     if (!claim) throw ApiException.unauthorized('auth.invalid_credentials');
 
     const [account] = await this.db
@@ -92,7 +92,7 @@ export class SessionService implements OnModuleInit {
   }
 
   async beginTotpEnrolment(challenge: string): Promise<TotpEnrolment> {
-    const claim = readChallenge(challenge, 'totp-enrolment', this.config.VISNYK_MANIFEST_KEY);
+    const claim = readChallenge(challenge, 'totp-enrolment', this.config.VISNYK_SECRET_KEY);
     if (!claim) throw ApiException.unauthorized('auth.invalid_credentials');
 
     const [account] = await this.db
@@ -117,7 +117,7 @@ export class SessionService implements OnModuleInit {
     code: string,
     context: SessionContext,
   ): Promise<{ token: string; expiresAt: Date; userId: string; identifier: string }> {
-    const claim = readChallenge(challenge, 'totp-enrolment', this.config.VISNYK_MANIFEST_KEY);
+    const claim = readChallenge(challenge, 'totp-enrolment', this.config.VISNYK_SECRET_KEY);
     if (!claim) throw ApiException.unauthorized('auth.invalid_credentials');
 
     const [account] = await this.db

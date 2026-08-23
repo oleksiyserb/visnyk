@@ -6,8 +6,20 @@ const Env = z.object({
   VISNYK_PUBLIC_URL: z.url(),
   DATABASE_URL: z.string().min(1),
 
-  /** Ed25519 seed for signing served Manifests. Not a release key — see ADR-0002. */
+  /**
+   * Ed25519 seed for signing served Manifests. A published identity: clients pin its
+   * public half, so replacing it needs the procedure in ADR-0009. Not a release key —
+   * see ADR-0002.
+   */
   VISNYK_MANIFEST_KEY: z.string().length(43),
+
+  /**
+   * Symmetric secret for everything the server signs only for itself — download URLs and
+   * login challenges. Nobody pins it, so it can be replaced whenever, at the cost of a
+   * few minutes of in-flight links. Kept apart from the manifest key so rotating the one
+   * clients depend on does not disturb the ones they do not. See ADR-0010.
+   */
+  VISNYK_SECRET_KEY: z.string().min(32),
 
   VISNYK_STORAGE_DIR: z.string().min(1),
   VISNYK_XACCEL_PREFIX: z.string().startsWith('/').default('/_artifacts/'),

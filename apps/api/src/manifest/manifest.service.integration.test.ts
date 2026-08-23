@@ -9,9 +9,12 @@ import { ManifestService } from './manifest.service.js';
 const ci = generateKeyPair();
 const server = generateKeyPair();
 
+const SECRET = 'test-secret-key-at-least-thirty-two-chars';
+
 const config = {
   VISNYK_PUBLIC_URL: 'https://updates.example.com',
   VISNYK_MANIFEST_KEY: server.privateKey,
+  VISNYK_SECRET_KEY: SECRET,
   VISNYK_DOWNLOAD_TTL_SECONDS: 300,
 } as Config;
 
@@ -181,9 +184,10 @@ describe('ManifestService.build', () => {
     const signature = url.searchParams.get('sig')!;
 
     expect(grant.subjectId).toBe('installation-alpha');
-    expect(verifyDownload(grant, signature, server.privateKey).ok).toBe(true);
+    // Download links are signed with the internal secret, not the manifest key.
+    expect(verifyDownload(grant, signature, SECRET).ok).toBe(true);
     expect(
-      verifyDownload({ ...grant, subjectId: 'installation-beta' }, signature, server.privateKey).ok,
+      verifyDownload({ ...grant, subjectId: 'installation-beta' }, signature, SECRET).ok,
     ).toBe(false);
   });
 
