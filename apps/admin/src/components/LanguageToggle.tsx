@@ -21,7 +21,7 @@ export function LanguageToggle() {
           title={LANGUAGES[option].name}
           onClick={() => setLanguage(option)}
           className={
-            'h-6 rounded-[--radius-sm] px-1.5 text-[0.6875rem] font-medium transition-colors ' +
+            'vk-press h-6 rounded-[--radius-sm] px-1.5 text-[0.6875rem] font-medium ' +
             (current === option ? 'bg-accent-soft text-accent' : 'text-faint hover:text-ink')
           }
         >
