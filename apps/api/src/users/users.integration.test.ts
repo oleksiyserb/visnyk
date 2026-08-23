@@ -24,6 +24,10 @@ beforeAll(async () => {
 afterAll(closeTestDb);
 beforeEach(resetTestDb);
 
+/** The rows alone: list() returns a page envelope, and every case here is about content. */
+const listed = async (filter: Parameters<UsersService['list']>[0]) =>
+  (await service.list(filter)).users;
+
 const statusOf = async (id: string) =>
   (await db.select({ status: users.status }).from(users).where(eq(users.id, id)))[0]?.status;
 
@@ -32,25 +36,25 @@ describe('list', () => {
     await makeUser(db, { identifier: 'ada-lovelace', email: 'ada@company.com', fullName: 'Ada L' });
     await makeUser(db, { identifier: 'bob-smith', email: 'bob@other.com' });
 
-    expect((await service.list({ q: 'lovelace' })).map((u) => u.identifier)).toEqual([
+    expect((await listed({ q: 'lovelace' })).map((u) => u.identifier)).toEqual([
       'ada-lovelace',
     ]);
-    expect((await service.list({ q: 'other.com' })).map((u) => u.identifier)).toEqual([
+    expect((await listed({ q: 'other.com' })).map((u) => u.identifier)).toEqual([
       'bob-smith',
     ]);
-    expect((await service.list({ q: 'Ada L' })).map((u) => u.identifier)).toEqual(['ada-lovelace']);
+    expect((await listed({ q: 'Ada L' })).map((u) => u.identifier)).toEqual(['ada-lovelace']);
   });
 
   it('is case-insensitive', async () => {
     await makeUser(db, { identifier: 'ada-lovelace' });
-    expect(await service.list({ q: 'LOVELACE' })).toHaveLength(1);
+    expect(await listed({ q: 'LOVELACE' })).toHaveLength(1);
   });
 
   it('filters by status', async () => {
     await makeUser(db, { identifier: 'active-one' });
     await makeUser(db, { identifier: 'suspended-one', status: 'suspended' });
 
-    expect((await service.list({ status: 'suspended' })).map((u) => u.identifier)).toEqual([
+    expect((await listed({ status: 'suspended' })).map((u) => u.identifier)).toEqual([
       'suspended-one',
     ]);
   });
@@ -63,21 +67,21 @@ describe('list', () => {
     await makeEnrollment(db, b.id, user.id);
     await grantProductAdmin(db, a.id, user.id);
 
-    const [row] = await service.list({ q: user.identifier });
+    const [row] = await listed({ q: user.identifier });
     expect(row?.productCount).toBe(2);
     expect(row?.adminOfCount).toBe(1);
   });
 
   it('counts zero for somebody with no access at all', async () => {
     const user = await makeUser(db);
-    const [row] = await service.list({ q: user.identifier });
+    const [row] = await listed({ q: user.identifier });
     expect(row?.productCount).toBe(0);
     expect(row?.adminOfCount).toBe(0);
   });
 
   it('never returns password hashes or TOTP secrets', async () => {
     await makeUser(db, { passwordHash: 'secret-hash', totpSecret: 'SECRETBASE32' });
-    const [row] = await service.list({});
+    const [row] = await listed({});
     const serialised = JSON.stringify(row);
     expect(serialised).not.toContain('secret-hash');
     expect(serialised).not.toContain('SECRETBASE32');
@@ -133,10 +137,10 @@ describe('setServerAdmin', () => {
     const other = await makeUser(db);
 
     await service.setServerAdmin(actor.id, other.id, true);
-    expect((await service.list({ q: other.identifier }))[0]?.isServerAdmin).toBe(true);
+    expect((await listed({ q: other.identifier }))[0]?.isServerAdmin).toBe(true);
 
     await service.setServerAdmin(actor.id, other.id, false);
-    expect((await service.list({ q: other.identifier }))[0]?.isServerAdmin).toBe(false);
+    expect((await listed({ q: other.identifier }))[0]?.isServerAdmin).toBe(false);
   });
 
   it('refuses to let an admin drop their own rights', async () => {
@@ -157,7 +161,7 @@ describe('setServerAdmin', () => {
     await expect(service.setServerAdmin(other.id, only.id, false)).rejects.toMatchObject({
       code: 'access.forbidden',
     });
-    expect((await service.list({ q: only.identifier }))[0]?.isServerAdmin).toBe(true);
+    expect((await listed({ q: only.identifier }))[0]?.isServerAdmin).toBe(true);
   });
 });
 

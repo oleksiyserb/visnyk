@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { endpoints, type AdminUser, type RotationReadiness } from '../lib/api.js';
+import { endpoints, type RotationReadiness, type UserPage } from '../lib/api.js';
 import { formatRelative } from '../lib/format.js';
 import {
   Badge,
@@ -126,10 +126,11 @@ export function RotationPage() {
 /** Who administers the instance is a server-level fact; who installs what is not. */
 function ServerAdmins() {
   const { t } = useTranslation();
-  const admins = useQuery<AdminUser[]>({
+  const admins = useQuery<UserPage>({
     queryKey: ['users', 'server-admins'],
     queryFn: () => endpoints.users({ serverAdmin: 'true' }),
   });
+  const rows = admins.data?.users ?? [];
 
   return (
     <Card title={t('rotation.admins')}>
@@ -137,11 +138,11 @@ function ServerAdmins() {
         <EmptyState>
           <Spinner />
         </EmptyState>
-      ) : admins.data && admins.data.length > 0 ? (
+      ) : rows.length > 0 ? (
         <Table
           head={[t('users.user'), t('users.lastLogin'), t('enrollments.status'), '']}
         >
-          {admins.data.map((admin) => (
+          {rows.map((admin) => (
             <Row key={admin.id}>
               <Cell>
                 <span className="font-medium">{admin.identifier}</span>

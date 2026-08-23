@@ -1,34 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { decodeCursor, encodeCursor } from '../common/keyset.js';
 import { DATABASE, type Database } from '../db/client.js';
 import { auditLog, productAdmins, products } from '../db/schema/index.js';
 import type { UserPrincipal } from '../auth/principal.js';
 
 const PAGE_SIZE = 100;
-
-interface Cursor {
-  /** Postgres' own text, never a JS Date — see encodeCursor. */
-  createdAt: string;
-  id: string;
-}
-
-/**
- * `createdAt` must be what Postgres printed. timestamptz holds microseconds and
- * Date.toISOString truncates to milliseconds, which silently drops every row inside the
- * truncated microsecond at each page boundary.
- */
-const encodeCursor = (createdAt: string, id: string): string =>
-  Buffer.from(`${createdAt}|${id}`, 'utf8').toString('base64url');
-
-function decodeCursor(value: string | undefined): Cursor | null {
-  if (!value) return null;
-  const decoded = Buffer.from(value, 'base64url').toString('utf8');
-  const at = decoded.lastIndexOf('|');
-  if (at <= 0) return null;
-  const createdAt = decoded.slice(0, at);
-  const id = decoded.slice(at + 1);
-  return createdAt && id ? { createdAt, id } : null;
-}
 
 export interface AuditFilter {
   productId?: string | undefined;
