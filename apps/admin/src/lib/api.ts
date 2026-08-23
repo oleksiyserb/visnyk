@@ -147,6 +147,14 @@ export interface Enrollment {
   userStatus: 'active' | 'suspended';
 }
 
+export type EnrollmentFilter = {
+  q?: string | undefined;
+  status?: EnrollmentStatus | '' | undefined;
+  /** Whether the person can install right now, which a suspended account never can. */
+  access?: 'granted' | 'denied' | '' | undefined;
+  channel?: Channel | '' | undefined;
+};
+
 export interface Installation {
   id: string;
   label: string | null;
@@ -303,7 +311,8 @@ export const endpoints = {
   unyankRelease: (slug: string, version: string) =>
     api.post<void>(`${p(slug)}/releases/${version}/unyank`),
 
-  enrollments: (slug: string) => api.get<Enrollment[]>(`${p(slug)}/enrollments`),
+  enrollments: (slug: string, filter: EnrollmentFilter = {}) =>
+    api.get<Enrollment[]>(`${p(slug)}/enrollments${query(filter)}`),
   approveEnrollment: (slug: string, id: string) =>
     api.post<void>(`${p(slug)}/enrollments/${id}/approve`),
   suspendEnrollment: (slug: string, id: string, reason?: string) =>

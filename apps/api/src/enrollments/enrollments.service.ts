@@ -1,15 +1,44 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, ne, or, sql } from 'drizzle-orm';
 import type { Channel, EnrollmentStatus } from '@visnyk/schemas';
 import { ApiException } from '../common/api-exception.js';
 import { DATABASE, type Database } from '../db/client.js';
 import { enrollments, installations, users } from '../db/schema/index.js';
 
+export interface EnrollmentFilter {
+  status?: EnrollmentStatus | undefined;
+  /** Whether the person can install right now, rather than what their record says. */
+  access?: 'granted' | 'denied' | undefined;
+  channel?: Channel | undefined;
+  q?: string | undefined;
+}
+
 @Injectable()
 export class EnrollmentsService {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  list(productId: string, status?: EnrollmentStatus) {
+  /**
+   * `access` is the question an administrator actually asks, and it is not the same as
+   * `status`: an approved Member whose account is suspended holds a grant that admits
+   * them to nothing, so they count as denied.
+   */
+  list(productId: string, filter: EnrollmentFilter = {}) {
+    const search = filter.q?.trim();
+    const admitted = and(eq(enrollments.status, 'approved'), eq(users.status, 'active'));
+
+    const conditions = [
+      eq(enrollments.productId, productId),
+      filter.status ? eq(enrollments.status, filter.status) : undefined,
+      filter.access === 'granted' ? admitted : undefined,
+      filter.access === 'denied'
+        ? or(ne(enrollments.status, 'approved'), ne(users.status, 'active'))
+        : undefined,
+      filter.channel ? eq(enrollments.channel, filter.channel) : undefined,
+      search
+        ? or(ilike(users.identifier, `%${search}%`), ilike(users.email, `%${search}%`))
+        : undefined,
+    ].filter((c) => c !== undefined);
+
     return this.db
       .select({
         id: enrollments.id,
@@ -26,11 +55,7 @@ export class EnrollmentsService {
       })
       .from(enrollments)
       .innerJoin(users, eq(users.id, enrollments.userId))
-      .where(
-        status
-          ? and(eq(enrollments.productId, productId), eq(enrollments.status, status))
-          : eq(enrollments.productId, productId),
-      )
+      .where(and(...conditions))
       .orderBy(desc(enrollments.createdAt));
   }
 

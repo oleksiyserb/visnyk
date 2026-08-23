@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { endpoints, type AdminUser, type ProductAdmin } from '../../lib/api.js';
 import { messageFor } from '../../lib/errors.js';
+import { useDebounced } from '../../lib/useDebounced.js';
 import { useElevation } from '../../components/Elevation.jsx';
 import {
   Button,
@@ -10,12 +11,14 @@ import {
   Card,
   Cell,
   EmptyState,
+  Input,
   Row,
-  Select,
   Spinner,
   Table,
 } from '../../components/ui.jsx';
 import { useMe } from '../layout.jsx';
+
+const RESULT_LIMIT = 8;
 
 /** Only a Server Admin may change this, so the whole card is hidden from anyone else. */
 export function ProductAdmins({ slug }: { slug: string }) {
@@ -23,18 +26,24 @@ export function ProductAdmins({ slug }: { slug: string }) {
   const queryClient = useQueryClient();
   const guard = useElevation();
   const me = useMe();
-  const [picked, setPicked] = useState('');
+  const [filter, setFilter] = useState('');
+  const [lookup, setLookup] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const q = useDebounced(lookup);
 
   const admins = useQuery<ProductAdmin[]>({
     queryKey: ['product-admins', slug],
     queryFn: () => endpoints.productAdmins(slug),
   });
 
+  /**
+   * Only ever asked once somebody types. Fetching the whole user table to fill a picker
+   * was the previous behaviour, and it happened on every visit to this tab.
+   */
   const candidates = useQuery<AdminUser[]>({
-    queryKey: ['users', '', ''],
-    queryFn: () => endpoints.users(),
-    enabled: me.data?.isServerAdmin === true,
+    queryKey: ['user-search', q],
+    queryFn: () => endpoints.users({ q, status: 'active' }),
+    enabled: me.data?.isServerAdmin === true && q.trim().length > 0,
   });
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['product-admins', slug] });
@@ -44,7 +53,7 @@ export function ProductAdmins({ slug }: { slug: string }) {
     mutationFn: (userId: string) => endpoints.addProductAdmin(slug, userId),
     onSuccess: async () => {
       await refresh();
-      setPicked('');
+      setLookup('');
     },
     onError,
   });
@@ -57,37 +66,30 @@ export function ProductAdmins({ slug }: { slug: string }) {
 
   if (!me.data?.isServerAdmin) return null;
 
-  const alreadyAdmin = new Set((admins.data ?? []).map((a) => a.userId));
-  const available = (candidates.data ?? []).filter(
-    (user) => !alreadyAdmin.has(user.id) && user.status === 'active',
+  const needle = filter.trim().toLowerCase();
+  const shown = (admins.data ?? []).filter(
+    (admin) =>
+      !needle ||
+      admin.identifier.toLowerCase().includes(needle) ||
+      (admin.email ?? '').toLowerCase().includes(needle),
   );
+
+  const alreadyAdmin = new Set((admins.data ?? []).map((a) => a.userId));
+  const matches = (candidates.data ?? []).filter((user) => !alreadyAdmin.has(user.id));
 
   return (
     <Card
       title={t('settings.admins')}
       actions={
-        <div className="flex gap-2">
-          <div className="w-56">
-            <Select value={picked} onChange={(e) => setPicked(e.target.value)}>
-              <option value="">{t('settings.pickUser')}</option>
-              {available.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {user.identifier}
-                  {user.email ? ` — ${user.email}` : ''}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <Button
-            size="md"
-            variant="primary"
-            disabled={!picked || add.isPending}
-            onClick={() => add.mutate(picked)}
-          >
-            {add.isPending ? <Spinner /> : null}
-            {t('settings.addAdmin')}
-          </Button>
-        </div>
+        admins.data && admins.data.length > 0 ? (
+          <Input
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder={t('settings.searchAdmins')}
+            aria-label={t('settings.searchAdmins')}
+            className="w-56"
+          />
+        ) : null
       }
     >
       {error ? (
@@ -100,9 +102,9 @@ export function ProductAdmins({ slug }: { slug: string }) {
         <EmptyState>
           <Spinner />
         </EmptyState>
-      ) : admins.data && admins.data.length > 0 ? (
+      ) : shown.length > 0 ? (
         <Table head={[t('users.user'), '']}>
-          {admins.data.map((admin) => (
+          {shown.map((admin) => (
             <Row key={admin.userId}>
               <Cell>
                 <span className="font-medium">{admin.identifier}</span>
@@ -117,8 +119,58 @@ export function ProductAdmins({ slug }: { slug: string }) {
           ))}
         </Table>
       ) : (
-        <EmptyState>{t('settings.adminsEmpty')}</EmptyState>
+        <EmptyState>
+          {needle ? t('settings.noAdminMatches') : t('settings.adminsEmpty')}
+        </EmptyState>
       )}
+
+      <div className="flex flex-col gap-2 border-t border-line p-3">
+        <label className="text-xs font-medium text-muted" htmlFor={`add-admin-${slug}`}>
+          {t('settings.addAdmin')}
+        </label>
+        <Input
+          id={`add-admin-${slug}`}
+          value={lookup}
+          onChange={(e) => setLookup(e.target.value)}
+          placeholder={t('settings.findUser')}
+        />
+
+        {candidates.isFetching ? (
+          <p className="flex items-center gap-2 text-xs text-faint">
+            <Spinner />
+            {t('common.loading')}
+          </p>
+        ) : q.trim().length === 0 ? null : matches.length === 0 ? (
+          <p className="text-xs text-faint">{t('settings.noUserMatches')}</p>
+        ) : (
+          <ul className="vk-enter flex flex-col divide-y divide-line rounded-[--radius-md] border border-line">
+            {matches.slice(0, RESULT_LIMIT).map((user) => (
+              <li key={user.id} className="flex items-center justify-between gap-3 px-2.5 py-1.5">
+                <span className="min-w-0 truncate text-sm">
+                  {user.identifier}
+                  {user.email ? (
+                    <span className="ml-2 text-xs text-faint">{user.email}</span>
+                  ) : null}
+                </span>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  disabled={add.isPending}
+                  onClick={() => add.mutate(user.id)}
+                >
+                  {t('settings.add')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {matches.length > RESULT_LIMIT ? (
+          <p className="text-xs text-faint">
+            {t('settings.keepTyping', { count: matches.length - RESULT_LIMIT })}
+          </p>
+        ) : null}
+      </div>
 
       <p className="px-3 pb-3 text-xs text-faint">{t('settings.adminsHint')}</p>
     </Card>

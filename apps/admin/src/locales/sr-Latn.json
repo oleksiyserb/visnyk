@@ -96,7 +96,18 @@
     "pendingCount_few": "{{count}} čekaju odobrenje",
     "pendingCount_other": "{{count}} čeka odobrenje",
     "grantBeta": "Daj beta pristup",
-    "revokeBeta": "Nazad na stabilni"
+    "revokeBeta": "Nazad na stabilni",
+    "search": "Pretraga po korisničkom imenu ili e-mailu",
+    "access": "Pristup",
+    "accessAny": "Bilo koji pristup",
+    "accessGranted": "Ima pristup",
+    "accessDenied": "Bez pristupa",
+    "statusAny": "Bilo koji status",
+    "channelAny": "Bilo koji kanal",
+    "noMatches": "Niko ne odgovara ovim filterima.",
+    "shown_one": "prikazano {{count}}",
+    "shown_few": "prikazano {{count}}",
+    "shown_other": "prikazano {{count}}"
   },
   "installations": {
     "empty": "Nijedna instalacija se još nije javila.",
@@ -233,7 +244,15 @@
     "addAdmin": "Dodaj administratora",
     "adminsEmpty": "Ovim proizvodom upravljaju samo administratori servera.",
     "remove": "Ukloni",
-    "pickUser": "Izaberite korisnika"
+    "pickUser": "Izaberite korisnika",
+    "searchAdmins": "Pretraga administratora",
+    "findUser": "Unesite korisničko ime ili e-mail",
+    "noAdminMatches": "Nijedan administrator ne odgovara tome.",
+    "noUserMatches": "Nema aktivnih poklapanja.",
+    "add": "Dodaj",
+    "keepTyping_one": "Još {{count}} poklapanje. Suzite pretragu.",
+    "keepTyping_few": "Još {{count}} poklapanja. Suzite pretragu.",
+    "keepTyping_other": "Još {{count}} poklapanja. Suzite pretragu."
   },
   "users": {
     "title": "Korisnici",

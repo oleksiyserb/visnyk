@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { endpoints, type Enrollment } from '../../lib/api.js';
+import { endpoints, type Enrollment, type EnrollmentFilter } from '../../lib/api.js';
 import { formatDate } from '../../lib/format.js';
 import { messageFor } from '../../lib/errors.js';
+import { useDebounced } from '../../lib/useDebounced.js';
 import { useElevation } from '../../components/Elevation.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import {
@@ -13,7 +14,9 @@ import {
   Card,
   Cell,
   EmptyState,
+  Input,
   Row,
+  Select,
   Spinner,
   Table,
 } from '../../components/ui.jsx';
@@ -24,9 +27,23 @@ export function AccessTab({ slug }: { slug: string }) {
   const guard = useElevation();
   const [error, setError] = useState<string | null>(null);
 
+  const [search, setSearch] = useState('');
+  const [access, setAccess] = useState<NonNullable<EnrollmentFilter['access']>>('');
+  const [status, setStatus] = useState<NonNullable<EnrollmentFilter['status']>>('');
+  const [channel, setChannelFilter] = useState<NonNullable<EnrollmentFilter['channel']>>('');
+  const q = useDebounced(search);
+  const filter: EnrollmentFilter = { q, access, status, channel };
+
   const enrollments = useQuery<Enrollment[]>({
-    queryKey: ['enrollments', slug],
-    queryFn: () => endpoints.enrollments(slug),
+    queryKey: ['enrollments', slug, q, access, status, channel],
+    queryFn: () => endpoints.enrollments(slug, filter),
+    placeholderData: (previous) => previous,
+  });
+
+  // The count is asked of the server unfiltered, so narrowing the list cannot hide it.
+  const waiting = useQuery<Enrollment[]>({
+    queryKey: ['enrollments', slug, 'pending-count'],
+    queryFn: () => endpoints.enrollments(slug, { status: 'pending' }),
   });
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['enrollments', slug] });
@@ -57,13 +74,59 @@ export function AccessTab({ slug }: { slug: string }) {
     onError,
   });
 
-  const pending = enrollments.data?.filter((e) => e.status === 'pending').length ?? 0;
+  const pending = waiting.data?.length ?? 0;
+  const filtered = Boolean(q || access || status || channel);
 
   return (
     <Card
       title={t('product.enrollments')}
       actions={pending > 0 ? <Badge tone="warning">{t('enrollments.pendingCount', { count: pending })}</Badge> : null}
     >
+      <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
+        <Input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('enrollments.search')}
+          aria-label={t('enrollments.search')}
+          className="w-auto min-w-56 flex-1"
+        />
+        <Select
+          value={access}
+          aria-label={t('enrollments.access')}
+          onChange={(e) => setAccess(e.target.value as typeof access)}
+          className="w-auto"
+        >
+          <option value="">{t('enrollments.accessAny')}</option>
+          <option value="granted">{t('enrollments.accessGranted')}</option>
+          <option value="denied">{t('enrollments.accessDenied')}</option>
+        </Select>
+        <Select
+          value={status}
+          aria-label={t('enrollments.status')}
+          onChange={(e) => setStatus(e.target.value as typeof status)}
+          className="w-auto"
+        >
+          <option value="">{t('enrollments.statusAny')}</option>
+          <option value="pending">{t('status.pending')}</option>
+          <option value="approved">{t('status.approved')}</option>
+          <option value="suspended">{t('status.suspended')}</option>
+          <option value="revoked">{t('status.revoked')}</option>
+        </Select>
+        <Select
+          value={channel}
+          aria-label={t('enrollments.channel')}
+          onChange={(e) => setChannelFilter(e.target.value as typeof channel)}
+          className="w-auto"
+        >
+          <option value="">{t('enrollments.channelAny')}</option>
+          <option value="stable">{t('status.stable')}</option>
+          <option value="beta">{t('status.beta')}</option>
+        </Select>
+        <span className="tabular text-xs text-faint">
+          {t('enrollments.shown', { count: enrollments.data?.length ?? 0 })}
+        </span>
+      </div>
+
       {error ? (
         <div className="p-3">
           <Callout>{error}</Callout>
@@ -139,7 +202,7 @@ export function AccessTab({ slug }: { slug: string }) {
           ))}
         </Table>
       ) : (
-        <EmptyState>{t('enrollments.empty')}</EmptyState>
+        <EmptyState>{filtered ? t('enrollments.noMatches') : t('enrollments.empty')}</EmptyState>
       )}
     </Card>
   );
