@@ -1,5 +1,6 @@
-# Firmware variant: the same two steps, with MCU targets instead of desktop ones.
-# Targets are free-form strings, so use whatever your flashing tool asks for.
+# Firmware variant. Two microcontrollers, two Components, two publishes — because they
+# have separate version lines and a fix to one must not move the other's number.
+# Versions here are build dates, which the Components must be set to accept.
 name: Firmware
 
 on:
@@ -22,16 +23,23 @@ jobs:
           VISNYK_SIGNING_KEY: ${{ secrets.VISNYK_SIGNING_KEY }}
           VISNYK_CI_TOKEN: ${{ secrets.VISNYK_CI_TOKEN }}
         run: |
-          VERSION="${GITHUB_REF_NAME#fw-v}"
-          npx --yes @visnyk/manifest sign \
-            --product "${{ vars.VISNYK_PRODUCT_SLUG }}" \
-            --version "$VERSION" --channel beta \
-            --artifact esp32=.pio/build/esp32dev/firmware.bin \
-            --artifact stm32f411=.pio/build/stm32f411/firmware.bin \
-            --out release.json
-          npx --yes @visnyk/manifest publish \
-            --server "${{ vars.VISNYK_SERVER }}" \
-            --product "${{ vars.VISNYK_PRODUCT_SLUG }}" \
-            --release release.json \
-            --artifact esp32=.pio/build/esp32dev/firmware.bin \
-            --artifact stm32f411=.pio/build/stm32f411/firmware.bin
+          VERSION="$(date -u +%Y.%m.%d)"
+
+          for part in esp32:esp32dev stm32:stm32f411; do
+            component="${part%%:*}"
+            env_name="${part##*:}"
+            bin=".pio/build/${env_name}/firmware.bin"
+
+            npx --yes @visnyk/manifest sign \
+              --product "${{ vars.VISNYK_PRODUCT_SLUG }}" \
+              --component "$component" \
+              --versioning date --version "$VERSION" --channel beta \
+              --artifact "${env_name}=${bin}" \
+              --out "release-${component}.json"
+
+            npx --yes @visnyk/manifest publish \
+              --server "${{ vars.VISNYK_SERVER }}" \
+              --product "${{ vars.VISNYK_PRODUCT_SLUG }}" \
+              --release "release-${component}.json" \
+              --artifact "${env_name}=${bin}"
+          done
