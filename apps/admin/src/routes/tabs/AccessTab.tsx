@@ -7,17 +7,16 @@ import { messageFor } from '../../lib/errors.js';
 import { useDebounced } from '../../lib/useDebounced.js';
 import { useElevation } from '../../components/Elevation.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
+import { Collection } from '../../components/Collection.jsx';
 import {
   Badge,
   Button,
   Callout,
   Card,
   Cell,
-  EmptyState,
   Input,
   Row,
   Select,
-  Spinner,
   Table,
 } from '../../components/ui.jsx';
 
@@ -80,7 +79,11 @@ export function AccessTab({ slug }: { slug: string }) {
   return (
     <Card
       title={t('product.enrollments')}
-      actions={pending > 0 ? <Badge tone="warning">{t('enrollments.pendingCount', { count: pending })}</Badge> : null}
+      actions={
+        pending > 0 ? (
+          <Badge tone="warning">{t('enrollments.pendingCount', { count: pending })}</Badge>
+        ) : null
+      }
     >
       <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
         <Input
@@ -133,77 +136,84 @@ export function AccessTab({ slug }: { slug: string }) {
         </div>
       ) : null}
 
-      {enrollments.isPending ? (
-        <EmptyState>
-          <Spinner />
-        </EmptyState>
-      ) : enrollments.data && enrollments.data.length > 0 ? (
-        <Table
-          head={[
-            t('enrollments.member'),
-            t('enrollments.status'),
-            t('enrollments.channel'),
-            t('enrollments.requested'),
-            '',
-          ]}
-        >
-          {enrollments.data.map((enrollment) => (
-            <Row key={enrollment.id}>
-              <Cell>
-                <span className="font-medium">{enrollment.identifier}</span>
-                {enrollment.email ? (
-                  <span className="ml-2 text-xs text-faint">{enrollment.email}</span>
-                ) : null}
-              </Cell>
-              <Cell>
-                <StatusBadge status={enrollment.status} />
-                {enrollment.revocationReason ? (
-                  <span className="ml-2 text-xs text-faint">{enrollment.revocationReason}</span>
-                ) : null}
-              </Cell>
-              <Cell>
-                <StatusBadge status={enrollment.channel} />
-              </Cell>
-              <Cell className="text-muted">{formatDate(enrollment.createdAt)}</Cell>
-              <Cell>
-                <div className="flex justify-end gap-1.5">
-                  {enrollment.status === 'approved' ? (
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        setChannel.mutate({
-                          id: enrollment.id,
-                          channel: enrollment.channel === 'beta' ? 'stable' : 'beta',
-                        })
-                      }
-                    >
-                      {enrollment.channel === 'beta'
-                        ? t('enrollments.revokeBeta')
-                        : t('enrollments.grantBeta')}
-                    </Button>
+      <Collection
+        query={enrollments}
+        empty={filtered ? t('enrollments.noMatches') : t('enrollments.empty')}
+      >
+        {(rows) => (
+          <Table
+            head={[
+              t('enrollments.member'),
+              t('enrollments.status'),
+              t('enrollments.channel'),
+              t('enrollments.requested'),
+              '',
+            ]}
+          >
+            {rows.map((enrollment) => (
+              <Row key={enrollment.id}>
+                <Cell>
+                  <span className="font-medium">{enrollment.identifier}</span>
+                  {enrollment.email ? (
+                    <span className="ml-2 text-xs text-faint">{enrollment.email}</span>
                   ) : null}
-                  {enrollment.status !== 'approved' ? (
-                    <Button size="sm" variant="primary" onClick={() => approve.mutate(enrollment.id)}>
-                      {t('enrollments.approve')}
-                    </Button>
-                  ) : (
-                    <Button size="sm" onClick={() => suspend.mutate(enrollment.id)}>
-                      {t('enrollments.suspend')}
-                    </Button>
-                  )}
-                  {enrollment.status !== 'revoked' ? (
-                    <Button size="sm" variant="danger" onClick={() => revoke.mutate(enrollment.id)}>
-                      {t('enrollments.revoke')}
-                    </Button>
+                </Cell>
+                <Cell>
+                  <StatusBadge status={enrollment.status} />
+                  {enrollment.revocationReason ? (
+                    <span className="ml-2 text-xs text-faint">{enrollment.revocationReason}</span>
                   ) : null}
-                </div>
-              </Cell>
-            </Row>
-          ))}
-        </Table>
-      ) : (
-        <EmptyState>{filtered ? t('enrollments.noMatches') : t('enrollments.empty')}</EmptyState>
-      )}
+                </Cell>
+                <Cell>
+                  <StatusBadge status={enrollment.channel} />
+                </Cell>
+                <Cell className="text-muted">{formatDate(enrollment.createdAt)}</Cell>
+                <Cell>
+                  <div className="flex justify-end gap-1.5">
+                    {enrollment.status === 'approved' ? (
+                      <Button
+                        size="sm"
+                        onClick={() =>
+                          setChannel.mutate({
+                            id: enrollment.id,
+                            channel: enrollment.channel === 'beta' ? 'stable' : 'beta',
+                          })
+                        }
+                      >
+                        {enrollment.channel === 'beta'
+                          ? t('enrollments.revokeBeta')
+                          : t('enrollments.grantBeta')}
+                      </Button>
+                    ) : null}
+                    {enrollment.status !== 'approved' ? (
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        onClick={() => approve.mutate(enrollment.id)}
+                      >
+                        {t('enrollments.approve')}
+                      </Button>
+                    ) : (
+                      <Button size="sm" onClick={() => suspend.mutate(enrollment.id)}>
+                        {t('enrollments.suspend')}
+                      </Button>
+                    )}
+                    {enrollment.status !== 'revoked' ? (
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => revoke.mutate(enrollment.id)}
+                      >
+                        {t('enrollments.revoke')}
+                      </Button>
+                    ) : null}
+                  </div>
+                </Cell>
+              </Row>
+            ))}
+          </Table>
+        )}
+      </Collection>
     </Card>
   );
 }

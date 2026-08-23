@@ -3,13 +3,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { endpoints, type Component, type VersionScheme } from '../../lib/api.js';
 import { messageFor } from '../../lib/errors.js';
+import { Collection } from '../../components/Collection.jsx';
 import {
   Badge,
   Button,
   Callout,
   Card,
   Cell,
-  EmptyState,
   Field,
   Input,
   Row,
@@ -55,41 +55,37 @@ export function ComponentsCard({ slug }: { slug: string }) {
         </div>
       ) : null}
 
-      {components.isPending ? (
-        <EmptyState>
-          <Spinner />
-        </EmptyState>
-      ) : components.data && components.data.length > 0 ? (
-        <Table
-          head={[t('components.name'), t('components.versioning'), t('product.releases'), '']}
-        >
-          {components.data.map((item) => (
-            <Row key={item.id}>
-              <Cell>
-                <code className="font-mono text-sm font-medium">{item.name}</code>
-                {item.label ? (
-                  <span className="ml-2 text-xs text-faint">{item.label}</span>
-                ) : null}
-              </Cell>
-              <Cell>
-                <Badge tone={item.versioning === 'date' ? 'accent' : 'neutral'}>
-                  {t(`components.${item.versioning}`)}
-                </Badge>
-              </Cell>
-              <Cell className="tabular text-muted">{item.releaseCount}</Cell>
-              <Cell className="text-right text-xs text-faint">
-                {t(`components.${item.versioning}Example`)}
-              </Cell>
-            </Row>
-          ))}
-        </Table>
-      ) : (
-        <EmptyState>{t('components.empty')}</EmptyState>
-      )}
+      <Collection query={components} empty={t('components.empty')}>
+        {(items) => (
+          <Table
+            head={[t('components.name'), t('components.versioning'), t('product.releases'), '']}
+          >
+            {items.map((item) => (
+              <Row key={item.id}>
+                <Cell>
+                  <code className="font-mono text-sm font-medium">{item.name}</code>
+                  {item.label ? (
+                    <span className="ml-2 text-xs text-faint">{item.label}</span>
+                  ) : null}
+                </Cell>
+                <Cell>
+                  <Badge tone={item.versioning === 'date' ? 'accent' : 'neutral'}>
+                    {t(`components.${item.versioning}`)}
+                  </Badge>
+                </Cell>
+                <Cell className="tabular text-muted">{item.releaseCount}</Cell>
+                <Cell className="text-right text-xs text-faint">
+                  {t(`components.${item.versioning}Example`)}
+                </Cell>
+              </Row>
+            ))}
+          </Table>
+        )}
+      </Collection>
 
       <div className="flex flex-wrap items-end gap-2 border-t border-line p-3">
         <div className="min-w-40 flex-1">
-          <Field label={t('components.newName')} hint={t('components.nameHint')} htmlFor="c-name">
+          <Field label={t('components.newName')} htmlFor="c-name">
             <Input
               id="c-name"
               value={name}
@@ -125,7 +121,9 @@ export function ComponentsCard({ slug }: { slug: string }) {
         </Button>
       </div>
 
-      <p className="px-3 pb-3 text-xs text-faint">{t('components.hint')}</p>
+      <p className="px-3 pb-3 text-xs text-faint">
+        {t('components.nameHint')} {t('components.hint')}
+      </p>
     </Card>
   );
 }
