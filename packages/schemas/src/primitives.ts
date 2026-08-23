@@ -32,6 +32,16 @@ export const KNOWN_TARGETS = [
   'esp32c3',
 ] as const;
 
+/**
+ * A separately versioned thing inside a Product: `desktop`, `esp32`, `stm32`. Not a
+ * Target -- which build of a Component, never which Component. See ADR-0011.
+ */
+export const ComponentName = z
+  .string()
+  .min(2)
+  .max(40)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'lowercase alphanumerics separated by -');
+
 /** Product slugs are unguessable so Products cannot be enumerated by scanning. */
 export const ProductSlug = z
   .string()
@@ -48,5 +58,6 @@ export const Filename = z
   .regex(/^[A-Za-z0-9._-]+$/, 'no path separators or spaces')
   .refine((v) => v !== '.' && v !== '..', 'invalid filename');
 
+export type ComponentName = z.infer<typeof ComponentName>;
 export type Target = z.infer<typeof Target>;
 export type ProductSlug = z.infer<typeof ProductSlug>;
