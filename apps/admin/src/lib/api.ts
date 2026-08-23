@@ -242,6 +242,20 @@ export interface RotationReadiness {
   blockers: RotationBlocker[];
 }
 
+export interface NotificationStatus {
+  enabled: boolean;
+  productsWaiting: number;
+  requestsWaiting: number;
+  productsWithNobodyToTell: number;
+}
+
+export interface MailTestResult {
+  ok: boolean;
+  detail: string;
+  sent: boolean;
+  to: string | null;
+}
+
 export interface ProductAdmin {
   userId: string;
   identifier: string;
@@ -328,6 +342,9 @@ export const endpoints = {
   resetUserTotp: (userId: string) => api.post<void>(`/admin/users/${userId}/reset-totp`),
 
   rotation: () => api.get<RotationReadiness>('/admin/rotation'),
+
+  notifications: () => api.get<NotificationStatus>('/admin/notifications'),
+  testMail: () => api.post<MailTestResult>('/admin/notifications/test'),
 
   audit: (params: { action?: string; productId?: string; before?: string } = {}) =>
     api.get<AuditPage>(`/admin/audit${query(params)}`),

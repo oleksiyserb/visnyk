@@ -39,6 +39,8 @@ export const enrollments = pgTable(
      */
     claimSecretHash: text(),
     claimExpiresAt: timestamp({ withTimezone: true }),
+    /** When this request was included in a notification. Null means still unannounced. */
+    notifiedAt: timestamp({ withTimezone: true }),
     decidedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     decidedAt: timestamp({ withTimezone: true }),
     revocationReason: text(),
