@@ -1,19 +1,18 @@
 {
-  "name": "manifest-server-key-overlap",
+  "name": "manifest-tampered-release",
   "kind": "manifest",
-  "why": "A client pinning both the old and the new server key accepts a manifest signed by either. This is what makes rotation possible — see ADR-0009.",
+  "why": "A known key with a bad signature is tampering, and rejects the whole document.",
   "now": "2026-08-22T12:00:00.000Z",
   "releaseKeys": {
     "ELpoLIrRNROXHotW": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc"
   },
   "serverKeys": {
-    "EyW4UMKHGRbq4gPw": "oJql9HpnWYAv-VX43C0qFKXJnSO-l_hkEn_5ODRVpPA",
-    "bI-GB9vocHemKimQ": "F8t5-ytBIPKx7GXkGY1uCLKOgT_rAeSkAIObheGAgM4"
+    "EyW4UMKHGRbq4gPw": "oJql9HpnWYAv-VX43C0qFKXJnSO-l_hkEn_5ODRVpPA"
   },
   "lastAcceptedSerial": null,
   "input": {
     "manifest": {
-      "schema": "visnyk.manifest/1",
+      "schema": "visnyk.manifest/2",
       "productSlug": "demo-product-000001",
       "productName": "Demo Product",
       "serial": 42,
@@ -25,10 +24,12 @@
       "releases": [
         {
           "descriptor": {
-            "schema": "visnyk.release/1",
+            "schema": "visnyk.release/2",
             "productSlug": "demo-product-000001",
+            "component": "desktop",
+            "versioning": "semver",
             "channel": "stable",
-            "version": "1.4.2",
+            "version": "9.9.9",
             "releasedAt": "2026-08-01T00:00:00.000Z",
             "artifacts": [
               {
@@ -39,7 +40,7 @@
               }
             ]
           },
-          "signature": "XZE6-bYh0AfNrpBMgWIz0hzNNDVUqOq1atYHNsnOdKqC3iubOM2gqe3mBN2JoPu9CQ_7jRpJNc1nUL1oGMe_Aw",
+          "signature": "aa0URefTiO6NyEros7Syzx1QGhO4XZ0rHBnGmwzQa_PKNWs3Wm5AeKCiALUeeH8IFW4vYB3A9YSvulbHQGWqAw",
           "keyId": "ELpoLIrRNROXHotW",
           "downloads": {
             "windows-x64": {
@@ -50,14 +51,11 @@
         }
       ]
     },
-    "signature": "AFS54x8nVDd7tkW2VqAJ5YaUic6gaYMEC4YitQBscIV1qkW25R_uRpER8WuFsC-QDG0Z3GKrjxg2Cp0UuEA9Dg",
+    "signature": "dLs5VaVq34i2JldykMz0jTAYas0iC43YEPH1lsPKHlRcngT3vTDQ3ih6uK7FK7knU_q8xgdmHbaLPfjhXjxEBA",
     "keyId": "EyW4UMKHGRbq4gPw"
   },
   "expect": {
-    "result": "accept",
-    "releases": [
-      "1.4.2"
-    ],
-    "skipped": []
+    "result": "reject",
+    "code": "release.signature_invalid"
   }
 }

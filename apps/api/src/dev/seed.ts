@@ -34,6 +34,11 @@ const [product] = await db
   })
   .returning({ id: schema.products.id });
 
+const [component] = await db
+  .insert(schema.components)
+  .values({ productId: product!.id, name: 'desktop', label: 'Desktop application' })
+  .returning({ id: schema.components.id });
+
 await db.insert(schema.productSigningKeys).values({
   productId: product!.id,
   keyId: ci.keyId,
@@ -66,6 +71,8 @@ for (const [version, channel] of [
   const descriptor: ReleaseDescriptor = {
     schema: RELEASE_DESCRIPTOR_SCHEMA,
     productSlug: slug,
+    component: 'desktop',
+    versioning: 'semver',
     channel,
     version,
     releasedAt: new Date().toISOString(),
@@ -79,7 +86,9 @@ for (const [version, channel] of [
     .insert(schema.releases)
     .values({
       productId: product!.id,
+      componentId: component!.id,
       version,
+      versionKey: version,
       channel,
       status: 'published',
       descriptor: signed.descriptor,

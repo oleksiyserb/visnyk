@@ -1,0 +1,31 @@
+{
+  "name": "descriptor-wrong-key",
+  "kind": "descriptor",
+  "why": "Signed by a key the client does not trust.",
+  "publicKey": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc",
+  "input": {
+    "descriptor": {
+      "schema": "visnyk.release/2",
+      "productSlug": "demo-product-000001",
+      "component": "desktop",
+      "versioning": "semver",
+      "channel": "stable",
+      "version": "1.4.2",
+      "releasedAt": "2026-08-01T00:00:00.000Z",
+      "artifacts": [
+        {
+          "target": "windows-x64",
+          "filename": "Setup.exe",
+          "sizeBytes": 1024,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    "signature": "rnRANaz7pErkPwXJN6Zj4or-KM0I2hFqtptymaDRQ4lAoJ8-EQNLXr2kqGYsTdr-orDuPrPecO7G5es600F0Cg",
+    "keyId": "bI-GB9vocHemKimQ"
+  },
+  "expect": {
+    "result": "reject",
+    "code": "release.unknown_signing_key"
+  }
+}

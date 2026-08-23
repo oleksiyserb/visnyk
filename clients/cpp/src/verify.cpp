@@ -111,6 +111,18 @@ bool parseTimestamp(const std::string& text, std::int64_t& out) {
   return true;
 }
 
+namespace {
+
+// A document naming a schema this build does not implement is refused, never read with
+// the rules of the one it does. Without this a client built before Components takes the
+// three entries in a manifest for alternatives of one thing and offers ESP32 firmware to
+// a desktop installer. See ADR-0011.
+bool schemaMatches(const Json& document, const char* expected) {
+  return document["schema"].asString() == expected;
+}
+
+}  // namespace
+
 bool verifyDescriptor(const Json& signedDescriptor, const std::string& publicKeyBase64Url,
                       const Crypto& crypto, std::string* code) {
   const auto fail = [&](const char* reason) {
@@ -125,6 +137,10 @@ bool verifyDescriptor(const Json& signedDescriptor, const std::string& publicKey
   if (!descriptor.isObject() || signature.empty() || keyId.empty()) {
     return fail("validation.failed");
   }
+
+  // Before the signature: a valid signature over a document written to other rules is
+  // still a document this build cannot read.
+  if (!schemaMatches(descriptor, RELEASE_DESCRIPTOR_SCHEMA)) return fail("schema.unsupported");
 
   // The key id alone proves nothing; it only selects which key to check against.
   if (keyIdOf(crypto, publicKeyBase64Url) != keyId) return fail("release.unknown_signing_key");
@@ -147,6 +163,9 @@ ManifestResult verifyManifest(const Json& signedManifest, const TrustAnchors& an
   if (!signedManifest.isObject()) return reject("validation.failed");
   const Json& manifest = signedManifest["manifest"];
   if (!manifest.isObject()) return reject("validation.failed");
+
+  // 0. the schema, before anything else
+  if (!schemaMatches(manifest, MANIFEST_SCHEMA)) return reject("schema.unsupported");
 
   // 1. the server's own signature over the envelope
   if (!anchors.serverKeys.empty()) {
@@ -183,6 +202,9 @@ ManifestResult verifyManifest(const Json& signedManifest, const TrustAnchors& an
       // A rotation this build has not seen. Skipped, never fatal.
       result.skipped.push_back(entry["descriptor"]["version"].asString());
       continue;
+    }
+    if (!schemaMatches(entry["descriptor"], RELEASE_DESCRIPTOR_SCHEMA)) {
+      return reject("schema.unsupported");
     }
     if (!verifyOver(entry["descriptor"], entry["signature"].asString(), releaseKey, crypto)) {
       return reject("release.signature_invalid");
