@@ -29,7 +29,7 @@ beforeAll(async () => {
 afterAll(closeTestDb);
 beforeEach(async () => {
   await resetTestDb();
-  sessions = new SessionService(db, config, new LockoutService());
+  sessions = new SessionService(db, config, new LockoutService(db));
   await sessions.onModuleInit();
 });
 
