@@ -76,6 +76,9 @@ export function RotationPage() {
 
       {data.blockers.length > 0 ? (
         <Card title={t('rotation.blockers')}>
+          <p className="border-b border-line px-3 py-2 text-xs text-faint">
+            {t('rotation.blockersHint')}
+          </p>
           <Table head={[t('products.name'), t('rotation.stale'), t('rotation.unknown'), '']}>
             {data.blockers.map((blocker) => (
               <Row key={blocker.productSlug}>

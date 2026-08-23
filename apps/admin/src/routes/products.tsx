@@ -47,7 +47,7 @@ export function ProductsPage() {
                 t('products.name'),
                 t('products.audience'),
                 t('products.slug'),
-                t('products.serial'),
+                t('products.current'),
               ]}
             >
               {rows.map((product) => (
@@ -73,7 +73,13 @@ export function ProductsPage() {
                   <Cell>
                     <code className="font-mono text-xs text-muted select-all">{product.slug}</code>
                   </Cell>
-                  <Cell className="tabular text-muted">{product.manifestSerial}</Cell>
+                  <Cell className="tabular">
+                    {product.currentVersion ? (
+                      <code className="font-mono text-xs">{product.currentVersion}</code>
+                    ) : (
+                      <span className="text-faint">{t('products.nothingPublished')}</span>
+                    )}
+                  </Cell>
                 </Row>
               ))}
             </Table>

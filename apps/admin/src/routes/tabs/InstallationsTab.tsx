@@ -6,15 +6,7 @@ import { formatRelative } from '../../lib/format.js';
 import { messageFor } from '../../lib/errors.js';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { Collection } from '../../components/Collection.jsx';
-import {
-  Badge,
-  Button,
-  Callout,
-  Card,
-  Cell,
-  Row,
-  Table,
-} from '../../components/ui.jsx';
+import { Badge, Button, Callout, Card, Cell, Row, Table } from '../../components/ui.jsx';
 
 export function InstallationsTab({ slug }: { slug: string }) {
   const { t } = useTranslation();
@@ -99,6 +91,8 @@ export function InstallationsTab({ slug }: { slug: string }) {
           </Table>
         )}
       </Collection>
+
+      <p className="border-t border-line px-3 py-2 text-xs text-faint">{t('installations.hint')}</p>
     </Card>
   );
 }
