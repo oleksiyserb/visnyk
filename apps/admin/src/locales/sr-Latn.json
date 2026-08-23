@@ -208,7 +208,8 @@
     "updateTitle": "Proverite ima li ažuriranja",
     "updateNote": "Jedan poziv proverava potpis servera, potpis izdanja, rok važenja manifesta i serijski broj, pa zatim proverava heš preuzetog fajla.",
     "endpointsTitle": "Endpointi ovog proizvoda",
-    "slugNote": "Slug se ne može pogoditi, pa se proizvodi ne mogu izlistati, ali on nije tajna i sam po sebi ništa ne daje. Pristup uvek dolazi od kredencijala."
+    "slugNote": "Slug se ne može pogoditi, pa se proizvodi ne mogu izlistati, ali on nije tajna i sam po sebi ništa ne daje. Pristup uvek dolazi od kredencijala.",
+    "language": "Jezik"
   },
   "settings": {
     "product": "Proizvod",

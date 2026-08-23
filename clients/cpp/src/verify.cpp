@@ -228,6 +228,9 @@ Json pickUpdate(const Json& manifest, const UpdateQuery& query) {
 
   for (const Json& entry : manifest["releases"].asArray()) {
     const Json& descriptor = entry["descriptor"];
+    // Entries for other Components are not older versions of this one; they are other
+    // things entirely, and comparing their versions would be meaningless.
+    if (descriptor["component"].asString() != query.component) continue;
     const std::string channel = descriptor["channel"].asString();
     if (query.subscribedChannel != "beta" && channel != "stable") continue;
     if (!entry["downloads"].contains(query.target)) continue;

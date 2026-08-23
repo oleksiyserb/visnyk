@@ -210,6 +210,7 @@ class VisnykClient:
         server: str,
         product_slug: str,
         release_keys: dict[str, str],
+        component: str,
         target: str,
         current_version: str,
         state_path: Path,
@@ -219,6 +220,7 @@ class VisnykClient:
         self.product_slug = product_slug
         self.release_keys = release_keys
         self.server_keys = server_keys
+        self.component = component
         self.target = target
         self.current_version = current_version
         self.state_path = state_path
@@ -323,6 +325,9 @@ class VisnykClient:
 
         for entry in manifest["releases"]:
             descriptor = entry["descriptor"]
+            # Other Components are other things, not older versions of this one.
+            if descriptor["component"] != self.component:
+                continue
             if descriptor["channel"] not in allowed:
                 continue
             if not is_newer(descriptor["version"], self.current_version):

@@ -206,7 +206,8 @@
     "updateTitle": "Check for updates",
     "updateNote": "One call verifies the server signature, the release signature, the manifest expiry and the serial, then hash-checks the download.",
     "endpointsTitle": "Endpoints for this product",
-    "slugNote": "The slug is unguessable so products cannot be enumerated, but it is not a secret and grants nothing on its own. Access always comes from a credential."
+    "slugNote": "The slug is unguessable so products cannot be enumerated, but it is not a secret and grants nothing on its own. Access always comes from a credential.",
+    "language": "Language"
   },
   "settings": {
     "product": "Product",

@@ -1,15 +1,39 @@
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { endpoints, type Integration } from '../../lib/api.js';
-import { Button, Callout, Card, EmptyState, Spinner } from '../../components/ui.jsx';
+import { endpoints, type Component, type Integration } from '../../lib/api.js';
+import { Button, Callout, Card, EmptyState, Select, Spinner } from '../../components/ui.jsx';
+import {
+  CLIENT_LANGUAGES,
+  CLIENT_LANGUAGE_NAMES,
+  snippetsFor,
+  type ClientLanguage,
+} from './clientSnippets.js';
+
+const LANGUAGE_KEY = 'visnyk.integrationLanguage';
 
 export function IntegrationTab({ slug }: { slug: string }) {
   const { t } = useTranslation();
 
+  const [language, setLanguageState] = useState<ClientLanguage>(() => {
+    const stored = localStorage.getItem(LANGUAGE_KEY);
+    return CLIENT_LANGUAGES.includes(stored as ClientLanguage)
+      ? (stored as ClientLanguage)
+      : 'cpp';
+  });
+  const setLanguage = (next: ClientLanguage) => {
+    localStorage.setItem(LANGUAGE_KEY, next);
+    setLanguageState(next);
+  };
+
   const info = useQuery<Integration>({
     queryKey: ['integration', slug],
     queryFn: () => endpoints.integration(slug),
+  });
+
+  const components = useQuery<Component[]>({
+    queryKey: ['components', slug],
+    queryFn: () => endpoints.components(slug),
   });
 
   if (info.isPending) {
@@ -25,10 +49,14 @@ export function IntegrationTab({ slug }: { slug: string }) {
 
   const data = info.data;
   const keyIds = Object.keys(data.releaseKeys);
-  const firstKey = keyIds[0];
-  const serverKeyLines = Object.entries(data.serverKeys).map(
-    ([id, key]) => `    '${id}': '${key}',`,
-  );
+  const snippets = snippetsFor(language, {
+    serverUrl: data.serverUrl,
+    productSlug: data.productSlug,
+    releaseKeys: data.releaseKeys,
+    serverKeys: data.serverKeys,
+    // Whatever the Product actually ships, so the snippet is copy-paste correct.
+    component: components.data?.[0]?.name ?? 'default',
+  });
 
   return (
     <div className="flex flex-col gap-4">
@@ -76,53 +104,32 @@ export function IntegrationTab({ slug }: { slug: string }) {
         </Steps>
       </Card>
 
-      <Card title={t('integration.step3')}>
+      <Card
+        title={t('integration.step3')}
+        actions={
+          <Select
+            value={language}
+            aria-label={t('integration.language')}
+            onChange={(e) => setLanguage(e.target.value as ClientLanguage)}
+            className="w-auto"
+          >
+            {CLIENT_LANGUAGES.map((item) => (
+              <option key={item} value={item}>
+                {CLIENT_LANGUAGE_NAMES[item]}
+              </option>
+            ))}
+          </Select>
+        }
+      >
         <Steps>
           <Step n={6} title={t('integration.clientTitle')} note={t('integration.clientNote')}>
-            <Snippet
-              text={[
-                "import { VisnykClient, fileStorage } from '@visnyk/client-sdk';",
-                '',
-                'const client = new VisnykClient({',
-                `  server: '${data.serverUrl}',`,
-                `  productSlug: '${data.productSlug}',`,
-                firstKey
-                  ? `  releaseKeys: { '${firstKey}': '${data.releaseKeys[firstKey]}' },`
-                  : '  releaseKeys: { /* register a signing key first */ },',
-                '  serverKeys: {',
-                ...serverKeyLines,
-                '  },',
-                "  storage: fileStorage(configPath('visnyk.json')),",
-                "  target: 'windows-x64',",
-                '  currentVersion: app.getVersion(),',
-                '});',
-              ].join('\n')}
-            />
+            <Snippet text={snippets.create} />
           </Step>
           <Step n={7} title={t('integration.signInTitle')} note={t('integration.signInNote')}>
-            <Snippet
-              text={[
-                'const policy = await client.policy();',
-                '// render exactly policy.collectFields, mark policy.requiredFields',
-                '',
-                "let state = await client.activate('this-machine');",
-                "if (state.state === 'not_registered') {",
-                '  state = await client.register({ identifier, fields });',
-                '}',
-                "// 'awaiting_approval' → show a waiting screen and retry on next start",
-              ].join('\n')}
-            />
+            <Snippet text={snippets.signIn} />
           </Step>
           <Step n={8} title={t('integration.updateTitle')} note={t('integration.updateNote')}>
-            <Snippet
-              text={[
-                'const update = await client.checkForUpdate();',
-                'if (update) {',
-                '  const bytes = await client.download(update); // hash-checked',
-                '  installAndRestart(bytes);',
-                '}',
-              ].join('\n')}
-            />
+            <Snippet text={snippets.update} />
           </Step>
         </Steps>
       </Card>

@@ -57,6 +57,8 @@ ManifestResult verifyManifest(const Json& signedManifest, const TrustAnchors& an
                               const Crypto& crypto);
 
 struct UpdateQuery {
+  /** Which thing is being updated. A manifest carries every Component of the Product. */
+  std::string component;
   std::string currentVersion;
   std::string target;
   /** "stable" or "beta". Beta is additive: a beta subscriber is offered stable too. */

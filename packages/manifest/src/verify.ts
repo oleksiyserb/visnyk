@@ -1,5 +1,5 @@
 import {
-  compareVersions,
+  compareInScheme,
   entitledChannels,
   type Channel,
   type Manifest,
@@ -85,21 +85,35 @@ export function verifySignedManifest(
 }
 
 export interface UpdateQuery {
+  /** Which thing is being updated. A manifest carries every Component of the Product. */
+  component: string;
   currentVersion: string;
   target: string;
   subscribedChannel: Channel;
 }
 
-/** The newest entitled Release that is strictly newer than what is installed. */
+/**
+ * The newest entitled Release of one Component that is strictly newer than what is
+ * installed. Entries for other Components are not older versions of this one, and their
+ * versions are not even comparable — a build date and a semver share no ordering.
+ */
 export function pickUpdate(manifest: Manifest, query: UpdateQuery): ManifestRelease | null {
   const allowed = new Set(entitledChannels(query.subscribedChannel));
 
-  return manifest.releases
-    .filter(
-      (r) =>
-        allowed.has(r.descriptor.channel) &&
-        r.downloads[query.target] !== undefined &&
-        compareVersions(r.descriptor.version, query.currentVersion) > 0,
-    )
-    .sort((a, b) => compareVersions(b.descriptor.version, a.descriptor.version))[0] ?? null;
+  const mine = manifest.releases.filter(
+    (r) =>
+      r.descriptor.component === query.component &&
+      allowed.has(r.descriptor.channel) &&
+      r.downloads[query.target] !== undefined,
+  );
+
+  const newer = mine.filter(
+    (r) => compareInScheme(r.descriptor.versioning, r.descriptor.version, query.currentVersion) > 0,
+  );
+
+  return (
+    newer.sort((a, b) =>
+      compareInScheme(a.descriptor.versioning, b.descriptor.version, a.descriptor.version),
+    )[0] ?? null
+  );
 }

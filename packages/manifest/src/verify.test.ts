@@ -15,12 +15,18 @@ const NOW = new Date('2026-08-22T12:00:00.000Z');
 const release = generateKeyPair();
 const server = generateKeyPair();
 
-function entry(version: string, channel: 'stable' | 'beta', targets = ['windows-x64']): ManifestRelease {
+function entry(
+  version: string,
+  channel: 'stable' | 'beta',
+  targets = ['windows-x64'],
+  component = 'desktop',
+  versioning: 'semver' | 'date' = 'semver',
+): ManifestRelease {
   const descriptor: ReleaseDescriptor = {
     schema: RELEASE_DESCRIPTOR_SCHEMA,
     productSlug: SLUG,
-    component: 'desktop',
-    versioning: 'semver',
+    component,
+    versioning,
     channel,
     version,
     releasedAt: '2026-08-01T00:00:00.000Z',
@@ -172,29 +178,113 @@ describe('pickUpdate', () => {
   });
 
   it('offers a stable subscriber only stable releases', () => {
-    const found = pickUpdate(m, { currentVersion: '1.4.0', target: 'windows-x64', subscribedChannel: 'stable' });
+    const found = pickUpdate(m, { component: 'desktop', currentVersion: '1.4.0', target: 'windows-x64', subscribedChannel: 'stable' });
     expect(found?.descriptor.version).toBe('1.4.2');
   });
 
   it('offers a beta subscriber the newest of either channel', () => {
-    const found = pickUpdate(m, { currentVersion: '1.4.0', target: 'windows-x64', subscribedChannel: 'beta' });
+    const found = pickUpdate(m, { component: 'desktop', currentVersion: '1.4.0', target: 'windows-x64', subscribedChannel: 'beta' });
     expect(found?.descriptor.version).toBe('1.5.0');
   });
 
   it('ignores releases that have no artifact for this target', () => {
-    const found = pickUpdate(m, { currentVersion: '1.4.0', target: 'linux-x64', subscribedChannel: 'stable' });
+    const found = pickUpdate(m, { component: 'desktop', currentVersion: '1.4.0', target: 'linux-x64', subscribedChannel: 'stable' });
     expect(found?.descriptor.version).toBe('1.4.9');
   });
 
   it('returns nothing when the installed version is already current', () => {
     expect(
-      pickUpdate(m, { currentVersion: '1.4.2', target: 'windows-x64', subscribedChannel: 'stable' }),
+      pickUpdate(m, { component: 'desktop', currentVersion: '1.4.2', target: 'windows-x64', subscribedChannel: 'stable' }),
     ).toBeNull();
   });
 
   it('never offers a downgrade', () => {
     expect(
-      pickUpdate(m, { currentVersion: '2.0.0', target: 'windows-x64', subscribedChannel: 'beta' }),
+      pickUpdate(m, { component: 'desktop', currentVersion: '2.0.0', target: 'windows-x64', subscribedChannel: 'beta' }),
     ).toBeNull();
+  });
+});
+
+describe('pickUpdate across components', () => {
+  const mixed = manifest({
+    entitledChannels: ['stable'],
+    releases: [
+      entry('1.4.2', 'stable'),
+      entry('2026.08.23', 'stable', ['esp32-s3'], 'esp32', 'date'),
+      entry('2026.08.23.2', 'stable', ['esp32-s3'], 'esp32', 'date'),
+    ],
+  });
+
+  it('never offers one component as an update to another', () => {
+    // Two Components on the *same* target, which is the only case where the component
+    // filter does any work: when they differ, the target check already separates them,
+    // and a test built that way passes with the filter deleted.
+    const sameTarget = manifest({
+      entitledChannels: ['stable'],
+      releases: [
+        entry('1.4.2', 'stable', ['windows-x64'], 'desktop'),
+        entry('9.9.9', 'stable', ['windows-x64'], 'updater'),
+      ],
+    });
+
+    const found = pickUpdate(sameTarget, {
+      component: 'desktop',
+      currentVersion: '1.4.0',
+      target: 'windows-x64',
+      subscribedChannel: 'stable',
+    });
+
+    // 9.9.9 is the higher number and belongs to something else entirely.
+    expect(found?.descriptor.version).toBe('1.4.2');
+  });
+
+  it('does not compare a build date against a semantic version', () => {
+    // Both on one target, different schemes. Without the component filter the comparison
+    // is reached at all, and comparing 2026.08.23 as a semver is meaningless at best.
+    const clash = manifest({
+      entitledChannels: ['stable'],
+      releases: [
+        entry('1.4.2', 'stable', ['esp32'], 'desktop'),
+        entry('2026.08.23', 'stable', ['esp32'], 'esp32', 'date'),
+      ],
+    });
+
+    const found = pickUpdate(clash, {
+      component: 'esp32',
+      currentVersion: '2026.08.22',
+      target: 'esp32',
+      subscribedChannel: 'stable',
+    });
+    expect(found?.descriptor.version).toBe('2026.08.23');
+  });
+
+  it('orders build dates by their own rules', () => {
+    const found = pickUpdate(mixed, {
+      component: 'esp32',
+      currentVersion: '2026.08.22',
+      target: 'esp32-s3',
+      subscribedChannel: 'stable',
+    });
+    expect(found?.descriptor.version).toBe('2026.08.23.2');
+  });
+
+  it('offers nothing when the installed build date is already the newest', () => {
+    const found = pickUpdate(mixed, {
+      component: 'esp32',
+      currentVersion: '2026.08.23.2',
+      target: 'esp32-s3',
+      subscribedChannel: 'stable',
+    });
+    expect(found).toBeNull();
+  });
+
+  it('is silent about a component the manifest does not carry', () => {
+    const found = pickUpdate(mixed, {
+      component: 'stm32',
+      currentVersion: '2026.01.01',
+      target: 'stm32f411',
+      subscribedChannel: 'stable',
+    });
+    expect(found).toBeNull();
   });
 });

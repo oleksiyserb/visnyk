@@ -169,6 +169,22 @@ signed is rejected.
 
 ## Part 3 — Developer: sign a user in from the app
 
+The snippets below are TypeScript. The console's **Integration** tab shows the same steps
+in **C++ / Qt** and **Python / Qt**, filled in with this Product's real slug, keys and
+component — pick the language there and copy from it rather than adapting these by hand.
+
+What each language actually gets:
+
+| | What ships | What you write |
+|---|---|---|
+| TypeScript | `@visnyk/client-sdk`, the whole chain | the three calls below |
+| Python | `docs/examples/visnyk_client.py`, the whole chain | the same three calls |
+| C++ | `clients/cpp`, verification only — no HTTP, no storage, no dependencies | the fetching, with Qt |
+
+The C++ core is deliberately not a client: it takes a parsed manifest and pinned keys and
+tells you whether to trust it. Networking stays yours, which is why it drops into a Qt
+application without argument.
+
 Use [@visnyk/client-sdk](../packages/client-sdk). It handles the credential dance, the
 signature chain and the rollback checks.
 
