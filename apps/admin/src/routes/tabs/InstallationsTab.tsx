@@ -6,6 +6,7 @@ import { formatRelative } from '../../lib/format.js';
 import { messageFor } from '../../lib/errors.js';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import {
+  Badge,
   Button,
   Callout,
   Card,
@@ -52,6 +53,7 @@ export function InstallationsTab({ slug }: { slug: string }) {
             t('installations.machine'),
             t('installations.target'),
             t('installations.version'),
+            t('installations.trusts'),
             t('installations.lastSeen'),
             '',
           ]}
@@ -67,6 +69,15 @@ export function InstallationsTab({ slug }: { slug: string }) {
               </Cell>
               <Cell className="tabular">
                 {installation.currentVersion ?? <span className="text-faint">{t('common.none')}</span>}
+              </Cell>
+              <Cell>
+                {installation.trustsCurrentKey === null ? (
+                  <Badge tone="warning">{t('installations.saysNothing')}</Badge>
+                ) : installation.trustsCurrentKey ? (
+                  <Badge tone="success">{t('installations.trustsCurrent')}</Badge>
+                ) : (
+                  <Badge tone="danger">{t('installations.trustsOlder')}</Badge>
+                )}
               </Cell>
               <Cell className="text-muted">
                 {formatRelative(installation.lastSeenAt) ?? t('installations.never')}

@@ -157,6 +157,8 @@ export type EnrollmentFilter = {
 
 export interface Installation {
   id: string;
+  /** null when the client is too old to report a key set, which is not the same as false. */
+  trustsCurrentKey: boolean | null;
   label: string | null;
   target: string | null;
   currentVersion: string | null;
@@ -229,14 +231,11 @@ export interface AuditPage {
   nextBefore: string | null;
 }
 
-export interface RotationBlocker {
-  installationId: string;
-  label: string | null;
+export interface RotationBlockerGroup {
+  productSlug: string;
   product: string;
-  member: string;
-  currentVersion: string | null;
-  trustedServerKeys: string[] | null;
-  lastSeenAt: string | null;
+  stale: number;
+  unknown: number;
 }
 
 export interface RotationReadiness {
@@ -247,7 +246,7 @@ export interface RotationReadiness {
   stale: number;
   unknown: number;
   safeToRotate: boolean;
-  blockers: RotationBlocker[];
+  blockers: RotationBlockerGroup[];
 }
 
 export interface NotificationStatus {
@@ -340,7 +339,7 @@ export const endpoints = {
   removeProductAdmin: (slug: string, userId: string) =>
     api.delete<void>(`${p(slug)}/admins/${userId}`),
 
-  users: (params: { q?: string; status?: string } = {}) =>
+  users: (params: { q?: string; status?: string; serverAdmin?: 'true' } = {}) =>
     api.get<AdminUser[]>(`/admin/users${query(params)}`),
   setUserStatus: (userId: string, status: 'active' | 'suspended') =>
     api.post<void>(`/admin/users/${userId}/status`, { status }),

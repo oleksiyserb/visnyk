@@ -16,6 +16,7 @@ import { UsersService } from './users.service.js';
 const ListQuery = z.object({
   q: z.string().max(120).optional(),
   status: z.enum(['active', 'suspended']).optional(),
+  serverAdmin: z.enum(['true']).optional(),
 });
 const StatusBody = z.object({ status: z.enum(['active', 'suspended']) });
 const ServerAdminBody = z.object({ isServerAdmin: z.boolean() });
