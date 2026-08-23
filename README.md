@@ -37,11 +37,14 @@ deploy/nginx       Reverse proxy: TLS, rate limits, X-Accel-Redirect
 pnpm install
 ```
 
-Start the database:
+Start the database and a mail catcher:
 
 ```bash
 docker compose -f compose.dev.yml up -d
 ```
+
+Mail sent by the server is readable at <http://localhost:8025> once `VISNYK_SMTP_URL` is
+set to `smtp://localhost:1025`. Leave it unset and no mail is sent at all.
 
 Copy `.env.example` to `.env`, then generate the server's two secrets:
 

@@ -25,6 +25,10 @@ const Env = z.object({
   VISNYK_XACCEL_PREFIX: z.string().startsWith('/').default('/_artifacts/'),
   VISNYK_DOWNLOAD_TTL_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
 
+  /** Anything nodemailer accepts, e.g. smtp://user:pass@host:587. Unset disables mail. */
+  VISNYK_SMTP_URL: z.string().min(1).optional(),
+  VISNYK_MAIL_FROM: z.string().min(1).default('Visnyk <visnyk@localhost>'),
+
   VISNYK_BOOTSTRAP_ADMIN_IDENTIFIER: z.string().min(1).optional(),
   VISNYK_BOOTSTRAP_ADMIN_PASSWORD: z.string().min(12).optional(),
 });

@@ -12,7 +12,7 @@
     "themeSystem": "System",
     "users": "Users",
     "audit": "Audit",
-    "rotation": "Key rotation"
+    "rotation": "Server"
   },
   "login": {
     "title": "Sign in",
@@ -283,6 +283,20 @@
     "safe": "All {{count}} installations accept the current key. Changing VISNYK_MANIFEST_KEY now is safe once the new key is also pinned in a shipped client build.",
     "notSafe": "{{count}} installation(s) would stop accepting manifests. Ship a client build that pins the new key, wait for them here, then rotate.",
     "noInstallations": "No installation has reported yet, so there is nothing to judge. An empty fleet is not the same as a ready one.",
-    "procedure": "An installation that reports nothing is not evidence of safety — it is a client too old to say. See docs/operations.md for the full procedure."
+    "procedure": "An installation that reports nothing is not evidence of safety — it is a client too old to say. See docs/operations.md for the full procedure.",
+    "pageTitle": "Server"
+  },
+  "notifications": {
+    "title": "Access request emails",
+    "off": "No SMTP is configured, so nobody is told when someone asks for access. Requests still queue in each product's Access tab; somebody has to look.",
+    "on": "Configured. Requests are gathered once a minute and sent as one message per product, so a burst of registrations does not become a burst of mail.",
+    "waiting": "{{requests}} request(s) across {{products}} product(s) waiting to be announced",
+    "nothingWaiting": "Nothing waiting to be announced.",
+    "nobodyToTell": "{{count}} product(s) have a waiting request and no administrator with an email address. Those go unannounced until one exists.",
+    "test": "Send a test message",
+    "testing": "Sending…",
+    "testOk": "Sent to {{to}}. If it arrives, access requests will too.",
+    "testFailed": "Could not send: {{detail}}",
+    "configure": "Set VISNYK_SMTP_URL in the server's environment. See docs/operations.md."
   }
 }

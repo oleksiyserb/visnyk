@@ -11,5 +11,13 @@ services:
     volumes:
       - visnyk-dev-data:/var/lib/postgresql/data
 
+  # A mail catcher, so notifications can be seen rather than assumed.
+  # Web interface on http://localhost:8025, SMTP on 1025.
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - '1025:1025'
+      - '8025:8025'
+
 volumes:
   visnyk-dev-data:

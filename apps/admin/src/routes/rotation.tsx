@@ -12,6 +12,7 @@ import {
   Spinner,
   Table,
 } from '../components/ui.jsx';
+import { NotificationsCard } from './NotificationsCard.jsx';
 
 export function RotationPage() {
   const { t } = useTranslation();
@@ -37,6 +38,8 @@ export function RotationPage() {
 
   return (
     <div className="flex flex-col gap-4">
+      <h1 className="text-xl font-semibold tracking-tight">{t('rotation.pageTitle')}</h1>
+
       <Callout tone={data.safeToRotate ? 'success' : 'warning'}>
         {data.total === 0
           ? t('rotation.noInstallations')
@@ -111,6 +114,8 @@ export function RotationPage() {
       ) : null}
 
       <p className="text-xs text-faint">{t('rotation.procedure')}</p>
+
+      <NotificationsCard />
     </div>
   );
 }
