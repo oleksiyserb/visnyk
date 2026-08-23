@@ -64,6 +64,19 @@ than flash it.
 Each firmware also keeps its own manifest URL, for a device or a build tool that fetches
 it directly.
 
+## One catalogue, two sections
+
+Firmware does not get a page of its own. Administratively it is a Product and nothing
+else: same slug, same signing keys, same CI publishers, same releases, same statistics. A
+second page is a second copy of every screen, kept in step by hand.
+
+It does get a **section**. The catalogue lists Applications and Firmware separately, and
+where an Application shows how many Members it has, a Firmware shows which Applications
+carry it -- that being how it reaches anybody at all.
+
+Its Product page drops the two tabs that have nothing to show, Access and Installations,
+and gains one: which Applications it is part of.
+
 ## Version schemes stay, per Product
 
 ADR-0012 put the scheme on the Component. It moves to the Product, unchanged in every
