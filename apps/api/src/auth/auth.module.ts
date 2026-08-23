@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { LockoutService } from '../common/lockout.js';
+import { LockoutScheduler } from '../common/lockout.scheduler.js';
 import { ProductAccessService } from '../products/product-access.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
@@ -14,6 +15,7 @@ import { SessionService } from './session.service.js';
     AuthService,
     SessionService,
     LockoutService,
+    LockoutScheduler,
     BootstrapService,
     ProductAccessService,
     AuthGuard,

@@ -3,6 +3,7 @@ import {
   boolean,
   index,
   inet,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -76,3 +77,19 @@ export const usersRelations = relations(users, ({ many }) => ({
 export const sessionsRelations = relations(sessions, ({ one }) => ({
   user: one(users, { fields: [sessions.userId], references: [users.id] }),
 }));
+
+/**
+ * Failed sign-in attempts, keyed by identifier and IP. In the database rather than in
+ * memory so a restart does not hand an attacker a fresh set of attempts: a deploy applying
+ * a security fix would otherwise clear the counters guarding the window it closes.
+ */
+export const loginAttempts = pgTable(
+  'login_attempts',
+  {
+    key: text().primaryKey(),
+    count: integer().notNull().default(0),
+    blockedUntil: timestamp({ withTimezone: true }),
+    lastSeenAt: now(),
+  },
+  (t) => [index('login_attempts_last_seen_idx').on(t.lastSeenAt)],
+);
