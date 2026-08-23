@@ -6,6 +6,7 @@ import QRCode from 'qrcode';
 import { endpoints } from '../lib/api.js';
 import { messageFor } from '../lib/errors.js';
 import { Button, Callout, Field, Input, Spinner } from '../components/ui.jsx';
+import { LanguageToggle } from '../components/LanguageToggle.jsx';
 import { ThemeToggle } from '../components/ThemeToggle.jsx';
 
 type Step =
@@ -68,7 +69,10 @@ export function LoginPage() {
           <h1 className="text-xl font-semibold tracking-tight">{t('app.name')}</h1>
           <p className="text-xs text-faint">{t('app.tagline')}</p>
         </div>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <LanguageToggle />
+          <ThemeToggle />
+        </div>
       </div>
 
       <div className="vk-card w-full max-w-sm p-4">

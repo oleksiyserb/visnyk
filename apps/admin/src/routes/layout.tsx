@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ApiError, endpoints, type Me } from '../lib/api.js';
 import { Button, Spinner } from '../components/ui.jsx';
+import { LanguageToggle } from '../components/LanguageToggle.jsx';
 import { ThemeToggle } from '../components/ThemeToggle.jsx';
 
 export function useMe() {
@@ -92,6 +93,7 @@ export function AppLayout() {
             </Link>
           </nav>
           <span className="text-xs text-faint">{me.data.identifier}</span>
+          <LanguageToggle />
           <ThemeToggle />
           <Button size="sm" variant="ghost" onClick={() => signOut.mutate()}>
             {t('nav.signOut')}

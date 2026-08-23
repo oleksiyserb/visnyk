@@ -22,6 +22,7 @@ export const ERROR_CODES = [
   'product.not_found',
   'route.not_found',
   'release.version_exists',
+  'release.signing_key_exists',
   'release.signature_invalid',
   'release.unknown_signing_key',
   'release.descriptor_mismatch',
