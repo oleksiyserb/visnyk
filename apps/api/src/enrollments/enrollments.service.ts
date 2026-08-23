@@ -1,15 +1,49 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, ne, or, sql } from 'drizzle-orm';
 import type { Channel, EnrollmentStatus } from '@visnyk/schemas';
+import { keyIdOf, publicKeyOf } from '@visnyk/manifest';
 import { ApiException } from '../common/api-exception.js';
+import { CONFIG, type Config } from '../config.js';
 import { DATABASE, type Database } from '../db/client.js';
 import { enrollments, installations, users } from '../db/schema/index.js';
 
+export interface EnrollmentFilter {
+  status?: EnrollmentStatus | undefined;
+  /** Whether the person can install right now, rather than what their record says. */
+  access?: 'granted' | 'denied' | undefined;
+  channel?: Channel | undefined;
+  q?: string | undefined;
+}
+
 @Injectable()
 export class EnrollmentsService {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    @Inject(CONFIG) private readonly config: Config,
+  ) {}
 
-  list(productId: string, status?: EnrollmentStatus) {
+  /**
+   * `access` is the question an administrator actually asks, and it is not the same as
+   * `status`: an approved Member whose account is suspended holds a grant that admits
+   * them to nothing, so they count as denied.
+   */
+  list(productId: string, filter: EnrollmentFilter = {}) {
+    const search = filter.q?.trim();
+    const admitted = and(eq(enrollments.status, 'approved'), eq(users.status, 'active'));
+
+    const conditions = [
+      eq(enrollments.productId, productId),
+      filter.status ? eq(enrollments.status, filter.status) : undefined,
+      filter.access === 'granted' ? admitted : undefined,
+      filter.access === 'denied'
+        ? or(ne(enrollments.status, 'approved'), ne(users.status, 'active'))
+        : undefined,
+      filter.channel ? eq(enrollments.channel, filter.channel) : undefined,
+      search
+        ? or(ilike(users.identifier, `%${search}%`), ilike(users.email, `%${search}%`))
+        : undefined,
+    ].filter((c) => c !== undefined);
+
     return this.db
       .select({
         id: enrollments.id,
@@ -26,11 +60,7 @@ export class EnrollmentsService {
       })
       .from(enrollments)
       .innerJoin(users, eq(users.id, enrollments.userId))
-      .where(
-        status
-          ? and(eq(enrollments.productId, productId), eq(enrollments.status, status))
-          : eq(enrollments.productId, productId),
-      )
+      .where(and(...conditions))
       .orderBy(desc(enrollments.createdAt));
   }
 
@@ -56,8 +86,14 @@ export class EnrollmentsService {
     if (updated.length === 0) throw ApiException.notFound('product.not_found');
   }
 
-  listInstallations(productId: string) {
-    return this.db
+  /**
+   * `trustsCurrentKey` is a verdict, not the key set: a Product Admin needs to know
+   * whether their fleet would survive a rotation without being shown server key material.
+   */
+  async listInstallations(productId: string) {
+    const activeKeyId = keyIdOf(publicKeyOf(this.config.VISNYK_MANIFEST_KEY));
+
+    const rows = await this.db
       .select({
         id: installations.id,
         label: installations.label,
@@ -69,12 +105,22 @@ export class EnrollmentsService {
         enrollmentId: enrollments.id,
         channel: enrollments.channel,
         identifier: users.identifier,
+        trustedServerKeys: installations.trustedServerKeys,
       })
       .from(installations)
       .innerJoin(enrollments, eq(enrollments.id, installations.enrollmentId))
       .innerJoin(users, eq(users.id, enrollments.userId))
       .where(eq(enrollments.productId, productId))
       .orderBy(desc(installations.lastSeenAt));
+
+    return rows.map(({ trustedServerKeys, ...row }) => ({
+      ...row,
+      // null means the client is too old to say, which ADR-0009 refuses to read as safe.
+      trustsCurrentKey:
+        trustedServerKeys === null || trustedServerKeys.length === 0
+          ? null
+          : trustedServerKeys.includes(activeKeyId),
+    }));
   }
 
   async revokeInstallation(productId: string, installationId: string): Promise<void> {

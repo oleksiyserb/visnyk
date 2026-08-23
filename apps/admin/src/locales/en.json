@@ -95,7 +95,17 @@
     "pendingCount_one": "{{count}} awaiting approval",
     "pendingCount_other": "{{count}} awaiting approval",
     "grantBeta": "Give beta access",
-    "revokeBeta": "Back to stable"
+    "revokeBeta": "Back to stable",
+    "search": "Search by login or email",
+    "access": "Access",
+    "accessAny": "Any access",
+    "accessGranted": "Has access",
+    "accessDenied": "No access",
+    "statusAny": "Any status",
+    "channelAny": "Any channel",
+    "noMatches": "Nobody matches these filters.",
+    "shown_one": "{{count}} shown",
+    "shown_other": "{{count}} shown"
   },
   "installations": {
     "empty": "No installation has reported in yet.",
@@ -105,7 +115,11 @@
     "version": "Version",
     "lastSeen": "Last seen",
     "revoke": "Revoke",
-    "never": "never"
+    "never": "never",
+    "trusts": "Server key",
+    "trustsCurrent": "Current",
+    "trustsOlder": "Older only",
+    "saysNothing": "Reports nothing"
   },
   "keys": {
     "title": "Release signing keys",
@@ -209,7 +223,6 @@
     "required": "Required",
     "field": {
       "email": "Email",
-      "fullName": "Full name",
       "company": "Company",
       "phone": "Phone"
     },
@@ -232,7 +245,14 @@
     "addAdmin": "Add administrator",
     "adminsEmpty": "Only server admins manage this product.",
     "remove": "Remove",
-    "pickUser": "Pick a user"
+    "pickUser": "Pick a user",
+    "searchAdmins": "Search administrators",
+    "findUser": "Type a login or email",
+    "noAdminMatches": "No administrator matches that.",
+    "noUserMatches": "Nobody active matches that.",
+    "add": "Add",
+    "keepTyping_one": "{{count}} more match. Keep typing to narrow it.",
+    "keepTyping_other": "{{count}} more matches. Keep typing to narrow them."
   },
   "users": {
     "title": "Users",
@@ -290,7 +310,10 @@
     "notSafe_other": "{{count}} installations would stop accepting manifests. Ship a client build that pins the new key, wait for them here, then rotate.",
     "noInstallations": "No installation has reported yet, so there is nothing to judge. An empty fleet is not the same as a ready one.",
     "procedure": "An installation that reports nothing is not evidence of safety — it is a client too old to say. See docs/operations.md for the full procedure.",
-    "pageTitle": "Server"
+    "pageTitle": "Server",
+    "inspect": "Installations",
+    "admins": "Server administrators",
+    "noAdmins": "Nobody administers this server."
   },
   "notifications": {
     "title": "Access request emails",

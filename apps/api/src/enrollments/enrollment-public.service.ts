@@ -104,7 +104,6 @@ export class EnrollmentPublicService {
             .values({
               identifier: input.identifier,
               ...(validated.value.email ? { email: validated.value.email } : {}),
-              ...(validated.value.fullName ? { fullName: validated.value.fullName } : {}),
               ...(validated.value.company ? { company: validated.value.company } : {}),
               ...(validated.value.phone ? { phone: validated.value.phone } : {}),
               ...(input.password ? { passwordHash: await hashPassword(input.password) } : {}),

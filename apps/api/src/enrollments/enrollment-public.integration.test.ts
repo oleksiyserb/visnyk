@@ -42,11 +42,11 @@ async function enrollmentIdFor(productId: string): Promise<string> {
 describe('policy', () => {
   it('tells a client exactly which fields to ask for', async () => {
     const product = await productWith({
-      collectFields: ['email', 'fullName'],
+      collectFields: ['email', 'company'],
       requiredFields: ['email'],
     });
     await expect(publicService.policyFor(product.slug)).resolves.toMatchObject({
-      collectFields: ['email', 'fullName'],
+      collectFields: ['email', 'company'],
       requiredFields: ['email'],
       requiresPassword: false,
       requiresApproval: true,

@@ -147,8 +147,18 @@ export interface Enrollment {
   userStatus: 'active' | 'suspended';
 }
 
+export type EnrollmentFilter = {
+  q?: string | undefined;
+  status?: EnrollmentStatus | '' | undefined;
+  /** Whether the person can install right now, which a suspended account never can. */
+  access?: 'granted' | 'denied' | '' | undefined;
+  channel?: Channel | '' | undefined;
+};
+
 export interface Installation {
   id: string;
+  /** null when the client is too old to report a key set, which is not the same as false. */
+  trustsCurrentKey: boolean | null;
   label: string | null;
   target: string | null;
   currentVersion: string | null;
@@ -221,14 +231,11 @@ export interface AuditPage {
   nextBefore: string | null;
 }
 
-export interface RotationBlocker {
-  installationId: string;
-  label: string | null;
+export interface RotationBlockerGroup {
+  productSlug: string;
   product: string;
-  member: string;
-  currentVersion: string | null;
-  trustedServerKeys: string[] | null;
-  lastSeenAt: string | null;
+  stale: number;
+  unknown: number;
 }
 
 export interface RotationReadiness {
@@ -239,7 +246,7 @@ export interface RotationReadiness {
   stale: number;
   unknown: number;
   safeToRotate: boolean;
-  blockers: RotationBlocker[];
+  blockers: RotationBlockerGroup[];
 }
 
 export interface NotificationStatus {
@@ -303,7 +310,8 @@ export const endpoints = {
   unyankRelease: (slug: string, version: string) =>
     api.post<void>(`${p(slug)}/releases/${version}/unyank`),
 
-  enrollments: (slug: string) => api.get<Enrollment[]>(`${p(slug)}/enrollments`),
+  enrollments: (slug: string, filter: EnrollmentFilter = {}) =>
+    api.get<Enrollment[]>(`${p(slug)}/enrollments${query(filter)}`),
   approveEnrollment: (slug: string, id: string) =>
     api.post<void>(`${p(slug)}/enrollments/${id}/approve`),
   suspendEnrollment: (slug: string, id: string, reason?: string) =>
@@ -331,7 +339,7 @@ export const endpoints = {
   removeProductAdmin: (slug: string, userId: string) =>
     api.delete<void>(`${p(slug)}/admins/${userId}`),
 
-  users: (params: { q?: string; status?: string } = {}) =>
+  users: (params: { q?: string; status?: string; serverAdmin?: 'true' } = {}) =>
     api.get<AdminUser[]>(`/admin/users${query(params)}`),
   setUserStatus: (userId: string, status: 'active' | 'suspended') =>
     api.post<void>(`/admin/users/${userId}/status`, { status }),

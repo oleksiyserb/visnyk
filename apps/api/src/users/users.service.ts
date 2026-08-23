@@ -7,6 +7,7 @@ import { enrollments, productAdmins, sessions, users } from '../db/schema/index.
 export interface UserFilter {
   q?: string | undefined;
   status?: 'active' | 'suspended' | undefined;
+  serverAdmin?: 'true' | undefined;
 }
 
 @Injectable()
@@ -17,6 +18,7 @@ export class UsersService {
     const search = filter.q?.trim();
     const conditions = [
       filter.status ? eq(users.status, filter.status) : undefined,
+      filter.serverAdmin ? eq(users.isServerAdmin, true) : undefined,
       search
         ? or(
             ilike(users.identifier, `%${search}%`),
