@@ -2,16 +2,23 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Outlet,
   redirect,
 } from '@tanstack/react-router';
 import { AppLayout } from './routes/layout.jsx';
 import { LoginPage } from './routes/login.jsx';
-import { AuditPage } from './routes/audit.jsx';
-import { ProductsPage } from './routes/products.jsx';
-import { RotationPage } from './routes/rotation.jsx';
-import { UsersPage } from './routes/users.jsx';
-import { PRODUCT_TABS, ProductPage, type ProductTab } from './routes/product.jsx';
+import { PRODUCT_TABS, type ProductTab } from './routes/productTabs.js';
+
+/**
+ * Split per screen. `defaultPreload: 'intent'` fetches a chunk when the pointer touches
+ * its link, so the wait lands before the click rather than after it.
+ *
+ * The layout and the login page stay eager: one is on every screen and the other is the
+ * first thing an unauthenticated visitor sees, so deferring either only adds a round trip.
+ */
+const lazyPage = <T extends string>(load: () => Promise<Record<T, unknown>>, exported: T) =>
+  lazyRouteComponent(load as never, exported as never);
 
 const rootRoute = createRootRoute({ component: Outlet });
 
@@ -38,31 +45,31 @@ const indexRoute = createRoute({
 const productsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/products',
-  component: ProductsPage,
+  component: lazyPage(() => import('./routes/products.jsx'), 'ProductsPage'),
 });
 
 const usersRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/users',
-  component: UsersPage,
+  component: lazyPage(() => import('./routes/users.jsx'), 'UsersPage'),
 });
 
 const auditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/audit',
-  component: AuditPage,
+  component: lazyPage(() => import('./routes/audit.jsx'), 'AuditPage'),
 });
 
 const rotationRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/rotation',
-  component: RotationPage,
+  component: lazyPage(() => import('./routes/rotation.jsx'), 'RotationPage'),
 });
 
 const productRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/products/$slug',
-  component: ProductPage,
+  component: lazyPage(() => import('./routes/product.jsx'), 'ProductPage'),
   validateSearch: (search: Record<string, unknown>): { tab: ProductTab } => {
     const tab = search['tab'];
     return {
