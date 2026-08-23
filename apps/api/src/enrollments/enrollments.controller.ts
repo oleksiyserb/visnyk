@@ -27,7 +27,12 @@ import { ProductGuard } from '../auth/product.guard.js';
 import { zod } from '../common/zod.pipe.js';
 import { EnrollmentsService } from './enrollments.service.js';
 
-const ListQuery = z.object({ status: z.enum(ENROLLMENT_STATUSES).optional() });
+const ListQuery = z.object({
+  status: z.enum(ENROLLMENT_STATUSES).optional(),
+  access: z.enum(['granted', 'denied']).optional(),
+  channel: z.enum(CHANNELS).optional(),
+  q: z.string().max(200).optional(),
+});
 const ReasonBody = z.object({ reason: z.string().min(1).max(500).optional() });
 const ChannelBody = z.object({ channel: z.enum(CHANNELS) });
 const Id = z.uuid();
@@ -44,7 +49,7 @@ export class EnrollmentsController {
 
   @Get('enrollments')
   list(@CurrentProduct() product: { id: string }, @Query(zod(ListQuery)) query: z.infer<typeof ListQuery>) {
-    return this.service.list(product.id, query.status);
+    return this.service.list(product.id, query);
   }
 
   @Post('enrollments/:enrollmentId/approve')

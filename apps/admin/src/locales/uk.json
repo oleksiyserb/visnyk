@@ -97,7 +97,19 @@
     "pendingCount_many": "{{count}} очікують на підтвердження",
     "pendingCount_other": "{{count}} очікують на підтвердження",
     "grantBeta": "Дати доступ до бети",
-    "revokeBeta": "Повернути на стабільний"
+    "revokeBeta": "Повернути на стабільний",
+    "search": "Пошук за логіном або поштою",
+    "access": "Доступ",
+    "accessAny": "Будь-який доступ",
+    "accessGranted": "Має доступ",
+    "accessDenied": "Без доступу",
+    "statusAny": "Будь-який статус",
+    "channelAny": "Будь-який канал",
+    "noMatches": "За цими фільтрами нікого немає.",
+    "shown_one": "показано {{count}}",
+    "shown_few": "показано {{count}}",
+    "shown_many": "показано {{count}}",
+    "shown_other": "показано {{count}}"
   },
   "installations": {
     "empty": "Жодне встановлення ще не повідомило про себе.",
@@ -234,7 +246,16 @@
     "addAdmin": "Додати адміністратора",
     "adminsEmpty": "Продуктом керують лише адміністратори сервера.",
     "remove": "Прибрати",
-    "pickUser": "Оберіть користувача"
+    "pickUser": "Оберіть користувача",
+    "searchAdmins": "Пошук адміністраторів",
+    "findUser": "Введіть логін або пошту",
+    "noAdminMatches": "Такого адміністратора немає.",
+    "noUserMatches": "Активних збігів немає.",
+    "add": "Додати",
+    "keepTyping_one": "Ще {{count}} збіг. Уточніть запит.",
+    "keepTyping_few": "Ще {{count}} збіги. Уточніть запит.",
+    "keepTyping_many": "Ще {{count}} збігів. Уточніть запит.",
+    "keepTyping_other": "Ще {{count}} збігів. Уточніть запит."
   },
   "users": {
     "title": "Користувачі",

@@ -95,7 +95,17 @@
     "pendingCount_one": "{{count}} awaiting approval",
     "pendingCount_other": "{{count}} awaiting approval",
     "grantBeta": "Give beta access",
-    "revokeBeta": "Back to stable"
+    "revokeBeta": "Back to stable",
+    "search": "Search by login or email",
+    "access": "Access",
+    "accessAny": "Any access",
+    "accessGranted": "Has access",
+    "accessDenied": "No access",
+    "statusAny": "Any status",
+    "channelAny": "Any channel",
+    "noMatches": "Nobody matches these filters.",
+    "shown_one": "{{count}} shown",
+    "shown_other": "{{count}} shown"
   },
   "installations": {
     "empty": "No installation has reported in yet.",
@@ -232,7 +242,14 @@
     "addAdmin": "Add administrator",
     "adminsEmpty": "Only server admins manage this product.",
     "remove": "Remove",
-    "pickUser": "Pick a user"
+    "pickUser": "Pick a user",
+    "searchAdmins": "Search administrators",
+    "findUser": "Type a login or email",
+    "noAdminMatches": "No administrator matches that.",
+    "noUserMatches": "Nobody active matches that.",
+    "add": "Add",
+    "keepTyping_one": "{{count}} more match. Keep typing to narrow it.",
+    "keepTyping_other": "{{count}} more matches. Keep typing to narrow them."
   },
   "users": {
     "title": "Users",
