@@ -111,7 +111,10 @@
     "channelAny": "Any channel",
     "noMatches": "Nobody matches these filters.",
     "shown_one": "{{count}} shown",
-    "shown_other": "{{count}} shown"
+    "shown_other": "{{count}} shown",
+    "target": "Platform",
+    "targetAny": "Any platform",
+    "clear": "Clear filters"
   },
   "installations": {
     "empty": "No installation has reported in yet.",

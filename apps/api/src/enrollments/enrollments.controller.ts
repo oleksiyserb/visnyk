@@ -33,6 +33,7 @@ export const ListQuery = z.object({
   status: z.enum(ENROLLMENT_STATUSES).optional(),
   access: z.enum(['granted', 'denied']).optional(),
   channel: z.enum(CHANNELS).optional(),
+  target: z.string().max(64).optional(),
   q: z.string().max(200).optional(),
 });
 const ReasonBody = z.object({ reason: z.string().min(1).max(500).optional() });
@@ -50,8 +51,16 @@ export class EnrollmentsController {
   ) {}
 
   @Get('enrollments')
-  list(@CurrentProduct() product: { id: string }, @Query(zod(ListQuery)) query: z.infer<typeof ListQuery>) {
+  list(
+    @CurrentProduct() product: { id: string },
+    @Query(zod(ListQuery)) query: z.infer<typeof ListQuery>,
+  ) {
     return this.service.list(product.id, query);
+  }
+
+  @Get('enrollments/targets')
+  targets(@CurrentProduct() product: { id: string }) {
+    return this.service.targets(product.id);
   }
 
   @Post('enrollments/:enrollmentId/approve')
@@ -76,7 +85,14 @@ export class EnrollmentsController {
     @Req() request: AuthenticatedRequest,
   ): Promise<void> {
     await this.service.suspend(product.id, enrollmentId, principal.userId, body.reason);
-    await this.record(principal, product.id, 'enrollment.suspended', enrollmentId, request, body.reason);
+    await this.record(
+      principal,
+      product.id,
+      'enrollment.suspended',
+      enrollmentId,
+      request,
+      body.reason,
+    );
   }
 
   @Post('enrollments/:enrollmentId/revoke')
@@ -90,7 +106,14 @@ export class EnrollmentsController {
     @Req() request: AuthenticatedRequest,
   ): Promise<void> {
     await this.service.revoke(product.id, enrollmentId, principal.userId, body.reason);
-    await this.record(principal, product.id, 'enrollment.revoked', enrollmentId, request, body.reason);
+    await this.record(
+      principal,
+      product.id,
+      'enrollment.revoked',
+      enrollmentId,
+      request,
+      body.reason,
+    );
   }
 
   @Patch('enrollments/:enrollmentId')

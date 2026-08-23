@@ -170,6 +170,8 @@ export type EnrollmentFilter = {
   /** Whether the person can install right now, which a suspended account never can. */
   access?: 'granted' | 'denied' | '' | undefined;
   channel?: Channel | '' | undefined;
+  /** A platform somebody actually runs, matched against their Installations. */
+  target?: string | undefined;
 };
 
 export interface Installation {
@@ -355,6 +357,7 @@ export const endpoints = {
 
   enrollments: (slug: string, filter: EnrollmentFilter = {}) =>
     api.get<Enrollment[]>(`${p(slug)}/enrollments${query(filter)}`),
+  enrollmentTargets: (slug: string) => api.get<string[]>(`${p(slug)}/enrollments/targets`),
   approveEnrollment: (slug: string, id: string) =>
     api.post<void>(`${p(slug)}/enrollments/${id}/approve`),
   suspendEnrollment: (slug: string, id: string, reason?: string) =>
