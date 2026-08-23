@@ -54,11 +54,11 @@ export function AppLayout() {
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-10 border-b border-line bg-surface/95 backdrop-blur">
-        <div className="vk-container flex h-11 items-center gap-4 px-4">
+        <div className="vk-container flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-1">
           <Link to="/products" className="text-sm font-semibold tracking-tight">
             {t('app.name')}
           </Link>
-          <nav className="flex flex-1 gap-1">
+          <nav className="vk-scroll flex min-w-0 flex-1 gap-1 overflow-x-auto">
             <Link
               to="/products"
               className="rounded-[--radius-sm] px-2 py-1 text-sm text-muted hover:text-ink"
@@ -92,7 +92,7 @@ export function AppLayout() {
               {t('nav.audit')}
             </Link>
           </nav>
-          <span className="text-xs text-faint">{me.data.identifier}</span>
+          <span className="hidden text-xs text-faint sm:inline">{me.data.identifier}</span>
           <LanguageToggle />
           <ThemeToggle />
           <Button size="sm" variant="ghost" onClick={() => signOut.mutate()}>
