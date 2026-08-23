@@ -3,16 +3,17 @@ import { desc, eq, isNotNull } from 'drizzle-orm';
 import { keyIdOf, publicKeyOf } from '@visnyk/manifest';
 import { CONFIG, type Config } from '../config.js';
 import { DATABASE, type Database } from '../db/client.js';
-import { enrollments, installations, products, users } from '../db/schema/index.js';
+import { enrollments, installations, products } from '../db/schema/index.js';
 
-export interface RotationBlocker {
-  installationId: string;
-  label: string | null;
+/**
+ * Grouped by Product, not by person. Rotation is one decision about the whole instance,
+ * and the per-installation detail belongs on the Product that owns it.
+ */
+export interface RotationBlockerGroup {
+  productSlug: string;
   product: string;
-  member: string;
-  currentVersion: string | null;
-  trustedServerKeys: string[] | null;
-  lastSeenAt: string | null;
+  stale: number;
+  unknown: number;
 }
 
 export interface RotationReadiness {
@@ -25,7 +26,7 @@ export interface RotationReadiness {
   /** Too old to report anything. Cannot be assumed safe — see ADR-0009. */
   unknown: number;
   safeToRotate: boolean;
-  blockers: RotationBlocker[];
+  blockers: RotationBlockerGroup[];
 }
 
 @Injectable()
@@ -51,34 +52,40 @@ export class RotationService {
         trustedServerKeys: installations.trustedServerKeys,
         lastSeenAt: installations.lastSeenAt,
         product: products.name,
-        member: users.identifier,
+        productSlug: products.slug,
       })
       .from(installations)
       .innerJoin(enrollments, eq(enrollments.id, installations.enrollmentId))
       .innerJoin(products, eq(products.id, enrollments.productId))
-      .innerJoin(users, eq(users.id, enrollments.userId))
       .where(eq(installations.status, 'active'))
       .orderBy(desc(installations.lastSeenAt));
 
-    const blockers: RotationBlocker[] = [];
+    const groups = new Map<string, RotationBlockerGroup>();
     let ready = 0;
     let stale = 0;
     let unknown = 0;
 
     for (const row of rows) {
       const keys = row.trustedServerKeys;
-      if (keys === null || keys.length === 0) {
-        unknown += 1;
-      } else if (keys.includes(activeKeyId)) {
+      if (keys !== null && keys.length > 0 && keys.includes(activeKeyId)) {
         ready += 1;
         continue;
+      }
+
+      const group = groups.get(row.productSlug) ?? {
+        productSlug: row.productSlug,
+        product: row.product,
+        stale: 0,
+        unknown: 0,
+      };
+      if (keys === null || keys.length === 0) {
+        unknown += 1;
+        group.unknown += 1;
       } else {
         stale += 1;
+        group.stale += 1;
       }
-      blockers.push({
-        ...row,
-        lastSeenAt: row.lastSeenAt?.toISOString() ?? null,
-      });
+      groups.set(row.productSlug, group);
     }
 
     return {
@@ -90,7 +97,9 @@ export class RotationService {
       unknown,
       // An installation that never said what it trusts is not evidence of anything.
       safeToRotate: rows.length > 0 && stale === 0 && unknown === 0,
-      blockers: blockers.slice(0, 100),
+      // Every Product with a blocker, never truncated: a rotation decided from a partial
+      // list is exactly the mistake this page exists to prevent.
+      blockers: [...groups.values()].sort((a, b) => b.stale + b.unknown - (a.stale + a.unknown)),
     };
   }
 

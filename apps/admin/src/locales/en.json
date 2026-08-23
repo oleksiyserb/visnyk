@@ -115,7 +115,11 @@
     "version": "Version",
     "lastSeen": "Last seen",
     "revoke": "Revoke",
-    "never": "never"
+    "never": "never",
+    "trusts": "Server key",
+    "trustsCurrent": "Current",
+    "trustsOlder": "Older only",
+    "saysNothing": "Reports nothing"
   },
   "keys": {
     "title": "Release signing keys",
@@ -306,7 +310,10 @@
     "notSafe_other": "{{count}} installations would stop accepting manifests. Ship a client build that pins the new key, wait for them here, then rotate.",
     "noInstallations": "No installation has reported yet, so there is nothing to judge. An empty fleet is not the same as a ready one.",
     "procedure": "An installation that reports nothing is not evidence of safety — it is a client too old to say. See docs/operations.md for the full procedure.",
-    "pageTitle": "Server"
+    "pageTitle": "Server",
+    "inspect": "Installations",
+    "admins": "Server administrators",
+    "noAdmins": "Nobody administers this server."
   },
   "notifications": {
     "title": "Access request emails",

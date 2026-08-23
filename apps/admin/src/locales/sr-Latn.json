@@ -117,7 +117,11 @@
     "version": "Verzija",
     "lastSeen": "Poslednji put viđeno",
     "revoke": "Opozovi",
-    "never": "nikad"
+    "never": "nikad",
+    "trusts": "Ključ servera",
+    "trustsCurrent": "Trenutni",
+    "trustsOlder": "Samo stariji",
+    "saysNothing": "Ništa ne javlja"
   },
   "keys": {
     "title": "Ključevi za potpisivanje izdanja",
@@ -313,7 +317,10 @@
     "notSafe_other": "{{count}} instalacija bi prestalo da prihvata manifeste. Objavite build klijenta sa ugrađenim novim ključem, sačekajte ih ovde, pa tek onda menjajte ključ.",
     "noInstallations": "Nijedna instalacija se još nije javila, pa nema o čemu da se sudi. Prazna flota nije isto što i spremna.",
     "procedure": "Instalacija koja ništa ne javlja nije dokaz bezbednosti — to je klijent prestar da bi se izjasnio. Cela procedura je u docs/operations.md.",
-    "pageTitle": "Server"
+    "pageTitle": "Server",
+    "inspect": "Instalacije",
+    "admins": "Administratori servera",
+    "noAdmins": "Ovim serverom niko ne administrira."
   },
   "notifications": {
     "title": "E-mailovi o zahtevima za pristup",

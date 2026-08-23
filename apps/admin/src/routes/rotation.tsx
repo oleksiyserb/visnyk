@@ -1,6 +1,7 @@
+import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { endpoints, type RotationReadiness } from '../lib/api.js';
+import { endpoints, type AdminUser, type RotationReadiness } from '../lib/api.js';
 import { formatRelative } from '../lib/format.js';
 import {
   Badge,
@@ -79,33 +80,33 @@ export function RotationPage() {
 
       {data.blockers.length > 0 ? (
         <Card title={t('rotation.blockers')}>
-          <Table
-            head={[
-              t('installations.member'),
-              t('installations.machine'),
-              t('products.title'),
-              t('installations.version'),
-              t('rotation.trusts'),
-              t('installations.lastSeen'),
-            ]}
-          >
+          <Table head={[t('products.name'), t('rotation.stale'), t('rotation.unknown'), '']}>
             {data.blockers.map((blocker) => (
-              <Row key={blocker.installationId}>
-                <Cell className="font-medium">{blocker.member}</Cell>
-                <Cell className="text-muted">{blocker.label ?? t('common.none')}</Cell>
-                <Cell className="text-muted">{blocker.product}</Cell>
-                <Cell className="tabular">{blocker.currentVersion ?? t('common.none')}</Cell>
-                <Cell>
-                  {blocker.trustedServerKeys === null ? (
-                    <Badge tone="warning">{t('rotation.saysNothing')}</Badge>
+              <Row key={blocker.productSlug}>
+                <Cell className="font-medium">{blocker.product}</Cell>
+                <Cell className="tabular">
+                  {blocker.stale > 0 ? (
+                    <Badge tone="danger">{blocker.stale}</Badge>
                   ) : (
-                    <code className="font-mono text-xs text-muted">
-                      {blocker.trustedServerKeys.join(', ')}
-                    </code>
+                    <span className="text-faint">{t('common.none')}</span>
                   )}
                 </Cell>
-                <Cell className="text-muted">
-                  {formatRelative(blocker.lastSeenAt) ?? t('installations.never')}
+                <Cell className="tabular">
+                  {blocker.unknown > 0 ? (
+                    <Badge tone="warning">{blocker.unknown}</Badge>
+                  ) : (
+                    <span className="text-faint">{t('common.none')}</span>
+                  )}
+                </Cell>
+                <Cell className="text-right">
+                  <Link
+                    to="/products/$slug"
+                    params={{ slug: blocker.productSlug }}
+                    search={{ tab: 'installations' }}
+                    className="text-sm text-accent hover:underline"
+                  >
+                    {t('rotation.inspect')}
+                  </Link>
                 </Cell>
               </Row>
             ))}
@@ -115,8 +116,57 @@ export function RotationPage() {
 
       <p className="text-xs text-faint">{t('rotation.procedure')}</p>
 
+      <ServerAdmins />
+
       <NotificationsCard />
     </div>
+  );
+}
+
+/** Who administers the instance is a server-level fact; who installs what is not. */
+function ServerAdmins() {
+  const { t } = useTranslation();
+  const admins = useQuery<AdminUser[]>({
+    queryKey: ['users', 'server-admins'],
+    queryFn: () => endpoints.users({ serverAdmin: 'true' }),
+  });
+
+  return (
+    <Card title={t('rotation.admins')}>
+      {admins.isPending ? (
+        <EmptyState>
+          <Spinner />
+        </EmptyState>
+      ) : admins.data && admins.data.length > 0 ? (
+        <Table
+          head={[t('users.user'), t('users.lastLogin'), t('enrollments.status'), '']}
+        >
+          {admins.data.map((admin) => (
+            <Row key={admin.id}>
+              <Cell>
+                <span className="font-medium">{admin.identifier}</span>
+                {admin.email ? <span className="ml-2 text-xs text-faint">{admin.email}</span> : null}
+              </Cell>
+              <Cell className="text-muted">
+                {formatRelative(admin.lastLoginAt) ?? t('users.never')}
+              </Cell>
+              <Cell>
+                {admin.status === 'suspended' ? (
+                  <Badge tone="danger">{t('status.suspended')}</Badge>
+                ) : (
+                  <Badge tone="success">{t('status.active')}</Badge>
+                )}
+              </Cell>
+              <Cell className="text-right">
+                {admin.totpEnrolled ? null : <Badge tone="warning">{t('users.noTotp')}</Badge>}
+              </Cell>
+            </Row>
+          ))}
+        </Table>
+      ) : (
+        <EmptyState>{t('rotation.noAdmins')}</EmptyState>
+      )}
+    </Card>
   );
 }
 
