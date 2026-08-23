@@ -1,14 +1,16 @@
 {
-  "name": "descriptor-wrong-key",
+  "name": "descriptor-tampered-version",
   "kind": "descriptor",
-  "why": "Signed by a key the client does not trust.",
+  "why": "A server pushing a different version than was signed.",
   "publicKey": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc",
   "input": {
     "descriptor": {
-      "schema": "visnyk.release/1",
+      "schema": "visnyk.release/2",
       "productSlug": "demo-product-000001",
+      "component": "desktop",
+      "versioning": "semver",
       "channel": "stable",
-      "version": "1.4.2",
+      "version": "9.9.9",
       "releasedAt": "2026-08-01T00:00:00.000Z",
       "artifacts": [
         {
@@ -19,11 +21,11 @@
         }
       ]
     },
-    "signature": "KRgU3KqO6GbA4I2Wa4hS8FUTdBmQVLohK39QZlZtWoQUXWtrUrmtq41lL_jCh0V0KoC3Uvl7YKmdqoFLDe06DA",
-    "keyId": "bI-GB9vocHemKimQ"
+    "signature": "aa0URefTiO6NyEros7Syzx1QGhO4XZ0rHBnGmwzQa_PKNWs3Wm5AeKCiALUeeH8IFW4vYB3A9YSvulbHQGWqAw",
+    "keyId": "ELpoLIrRNROXHotW"
   },
   "expect": {
     "result": "reject",
-    "code": "release.unknown_signing_key"
+    "code": "release.signature_invalid"
   }
 }

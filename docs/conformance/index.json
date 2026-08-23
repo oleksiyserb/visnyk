@@ -66,72 +66,77 @@
       "kind": "descriptor"
     },
     {
-      "file": "011-descriptor-tampered-version.json",
+      "file": "011-descriptor-unsupported-schema.json",
+      "name": "descriptor-unsupported-schema",
+      "kind": "descriptor"
+    },
+    {
+      "file": "012-descriptor-tampered-version.json",
       "name": "descriptor-tampered-version",
       "kind": "descriptor"
     },
     {
-      "file": "012-descriptor-tampered-hash.json",
+      "file": "013-descriptor-tampered-hash.json",
       "name": "descriptor-tampered-hash",
       "kind": "descriptor"
     },
     {
-      "file": "013-descriptor-wrong-key.json",
+      "file": "014-descriptor-wrong-key.json",
       "name": "descriptor-wrong-key",
       "kind": "descriptor"
     },
     {
-      "file": "014-descriptor-forged-key-id.json",
+      "file": "015-descriptor-forged-key-id.json",
       "name": "descriptor-forged-key-id",
       "kind": "descriptor"
     },
     {
-      "file": "015-manifest-valid.json",
+      "file": "016-manifest-valid.json",
       "name": "manifest-valid",
       "kind": "manifest"
     },
     {
-      "file": "016-manifest-unknown-key-id.json",
+      "file": "017-manifest-unknown-key-id.json",
       "name": "manifest-unknown-key-id",
       "kind": "manifest"
     },
     {
-      "file": "017-manifest-tampered-release.json",
+      "file": "018-manifest-tampered-release.json",
       "name": "manifest-tampered-release",
       "kind": "manifest"
     },
     {
-      "file": "018-manifest-foreign-product.json",
+      "file": "019-manifest-foreign-product.json",
       "name": "manifest-foreign-product",
       "kind": "manifest"
     },
     {
-      "file": "019-manifest-rollback-serial.json",
+      "file": "020-manifest-rollback-serial.json",
       "name": "manifest-rollback-serial",
       "kind": "manifest"
     },
     {
-      "file": "020-manifest-equal-serial.json",
+      "file": "021-manifest-equal-serial.json",
       "name": "manifest-equal-serial",
       "kind": "manifest"
     },
     {
-      "file": "021-manifest-expired.json",
+      "file": "022-manifest-expired.json",
       "name": "manifest-expired",
       "kind": "manifest"
     },
     {
-      "file": "022-manifest-wrong-server-key.json",
+      "file": "023-manifest-wrong-server-key.json",
       "name": "manifest-wrong-server-key",
       "kind": "manifest"
     },
     {
-      "file": "023-manifest-server-key-overlap.json",
+      "file": "024-manifest-server-key-overlap.json",
       "name": "manifest-server-key-overlap",
       "kind": "manifest"
     },
     {
-      "file": "024-semver-ordering.json",
+      "file": "025-semver-ordering.json",
       "name": "semver-ordering",
       "kind": "semver"
     }

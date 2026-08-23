@@ -1,12 +1,20 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Readable } from 'node:stream';
-import { parseVersion, type SignedReleaseDescriptor, type Target } from '@visnyk/schemas';
+import {
+  parseVersion,
+  sortKey,
+  versionKey,
+  type ReleaseDescriptor,
+  type SignedReleaseDescriptor,
+  type Target,
+} from '@visnyk/schemas';
 import { verifyDescriptor } from '@visnyk/manifest';
 import { ApiException } from '../common/api-exception.js';
 import { DATABASE, type Database } from '../db/client.js';
 import {
   artifacts,
+  components,
   productSigningKeys,
   products,
   releases,
@@ -131,31 +139,41 @@ export class PublishService {
     const verified = verifyDescriptor(signed, key.publicKey);
     if (!verified.ok) throw ApiException.badRequest(verified.code, verified.details);
 
+    const component = await this.componentFor(productId, descriptor);
+    const uniqueKey = versionKey(descriptor.versioning, descriptor.version);
+
+    // Uniqueness is on the key, not the string: 2026.08.23 and 2026-08-23 are one build
+    // written two ways, and the server cannot rewrite what CI signed.
     const [clash] = await this.db
       .select({ id: releases.id })
       .from(releases)
-      .where(and(eq(releases.productId, productId), eq(releases.version, descriptor.version)))
+      .where(and(eq(releases.componentId, component.id), eq(releases.versionKey, uniqueKey)))
       .limit(1);
     if (clash) throw ApiException.conflict('release.version_exists', { version: descriptor.version });
 
     const staged = await this.stageArtifacts(productId, descriptor, uploads);
-    const parsed = parseVersion(descriptor.version);
+    const sort = sortKey(descriptor.versioning, descriptor.version);
+    const prerelease =
+      descriptor.versioning === 'semver' ? parseVersion(descriptor.version).prerelease.join('.') : '';
 
     return this.db.transaction(async (tx) => {
       const [release] = await tx
         .insert(releases)
         .values({
           productId,
+          componentId: component.id,
           version: descriptor.version,
+          versionKey: uniqueKey,
           channel: descriptor.channel,
           status: 'published',
           descriptor,
           signature: signed.signature,
           keyId: signed.keyId,
-          sortMajor: parsed.major,
-          sortMinor: parsed.minor,
-          sortPatch: parsed.patch,
-          sortPrerelease: parsed.prerelease.join('.'),
+          sortMajor: sort.major,
+          sortMinor: sort.minor,
+          sortPatch: sort.patch,
+          sortBuild: sort.build,
+          sortPrerelease: prerelease,
           publishedAt: sql`now()`,
           ...(publisherId ? { publishedByPublisher: publisherId } : {}),
           ...(userId ? { publishedByUser: userId } : {}),
@@ -185,6 +203,34 @@ export class PublishService {
 
       return { id: release!.id, version: descriptor.version, channel: descriptor.channel };
     });
+  }
+
+  /**
+   * The Component the descriptor names, which must already exist. Publishing does not
+   * create one: a typo in --component would otherwise quietly open a second version line
+   * that nobody is watching.
+   */
+  private async componentFor(productId: string, descriptor: ReleaseDescriptor) {
+    const [row] = await this.db
+      .select({ id: components.id, versioning: components.versioning })
+      .from(components)
+      .where(and(eq(components.productId, productId), eq(components.name, descriptor.component)))
+      .limit(1);
+    if (!row) {
+      throw ApiException.badRequest('release.unknown_component', {
+        component: descriptor.component,
+      });
+    }
+    if (row.versioning !== descriptor.versioning) {
+      // The descriptor says how to read its own version; the Component says how this line
+      // is numbered. A disagreement means one of them is about to be misread.
+      throw ApiException.badRequest('release.versioning_mismatch', {
+        component: descriptor.component,
+        expected: row.versioning,
+        received: descriptor.versioning,
+      });
+    }
+    return row;
   }
 
   private async stageArtifacts(

@@ -53,9 +53,11 @@ def run_descriptor(vector: dict) -> None:
     public_key = vector["publicKey"]
     wanted = vector["expect"]
 
-    from visnyk_client import key_id_of
+    from visnyk_client import RELEASE_DESCRIPTOR_SCHEMA, key_id_of
 
-    if key_id_of(public_key) != signed["keyId"]:
+    if signed["descriptor"].get("schema") != RELEASE_DESCRIPTOR_SCHEMA:
+        outcome, code = "reject", "schema.unsupported"
+    elif key_id_of(public_key) != signed["keyId"]:
         outcome, code = "reject", "release.unknown_signing_key"
     elif not verify_signature(signed["descriptor"], signed["signature"], public_key):
         outcome, code = "reject", "release.signature_invalid"

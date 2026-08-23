@@ -1,18 +1,18 @@
 {
-  "name": "manifest-wrong-server-key",
+  "name": "manifest-foreign-product",
   "kind": "manifest",
-  "why": "The envelope signed by someone other than the server.",
+  "why": "A release from another product spliced in, correctly signed by the same key.",
   "now": "2026-08-22T12:00:00.000Z",
   "releaseKeys": {
     "ELpoLIrRNROXHotW": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc"
   },
   "serverKeys": {
-    "bI-GB9vocHemKimQ": "F8t5-ytBIPKx7GXkGY1uCLKOgT_rAeSkAIObheGAgM4"
+    "EyW4UMKHGRbq4gPw": "oJql9HpnWYAv-VX43C0qFKXJnSO-l_hkEn_5ODRVpPA"
   },
   "lastAcceptedSerial": null,
   "input": {
     "manifest": {
-      "schema": "visnyk.manifest/1",
+      "schema": "visnyk.manifest/2",
       "productSlug": "demo-product-000001",
       "productName": "Demo Product",
       "serial": 42,
@@ -24,8 +24,10 @@
       "releases": [
         {
           "descriptor": {
-            "schema": "visnyk.release/1",
-            "productSlug": "demo-product-000001",
+            "schema": "visnyk.release/2",
+            "productSlug": "other-product-000002",
+            "component": "desktop",
+            "versioning": "semver",
             "channel": "stable",
             "version": "1.4.2",
             "releasedAt": "2026-08-01T00:00:00.000Z",
@@ -38,7 +40,7 @@
               }
             ]
           },
-          "signature": "XZE6-bYh0AfNrpBMgWIz0hzNNDVUqOq1atYHNsnOdKqC3iubOM2gqe3mBN2JoPu9CQ_7jRpJNc1nUL1oGMe_Aw",
+          "signature": "eABWKlByGLVCGVQQPfck4e8ldn7X0yE40RSM6WgRTVobUVM_3kzVX7ulAfumkiLh-6ec46amBuMd_LAxI02TBQ",
           "keyId": "ELpoLIrRNROXHotW",
           "downloads": {
             "windows-x64": {
@@ -49,11 +51,11 @@
         }
       ]
     },
-    "signature": "AFS54x8nVDd7tkW2VqAJ5YaUic6gaYMEC4YitQBscIV1qkW25R_uRpER8WuFsC-QDG0Z3GKrjxg2Cp0UuEA9Dg",
+    "signature": "X4o6Gu6-14AKQTXS1qKRvUX4vpu6LDN-_iCk-6c26qoWEhLt124YAOaI_ZJaM9HFh9EYfHZnAbLbXSD8CjooAw",
     "keyId": "EyW4UMKHGRbq4gPw"
   },
   "expect": {
     "result": "reject",
-    "code": "release.unknown_signing_key"
+    "code": "release.descriptor_mismatch"
   }
 }

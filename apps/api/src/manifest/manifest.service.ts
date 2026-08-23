@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, lte, sql } from 'drizzle-orm';
 import {
   MANIFEST_SCHEMA,
   entitledChannels,
@@ -16,8 +16,11 @@ import { DATABASE, type Database } from '../db/client.js';
 import { artifacts, products, releases } from '../db/schema/index.js';
 import { buildDownloadUrl } from '../storage/download-url.js';
 
-/** Enough history that a target missing from the newest build is still reachable. */
-const RELEASES_PER_CHANNEL = 5;
+/**
+ * Per Component, per Channel. Enough history that a Target missing from the newest build
+ * is still reachable, without the array growing with the number of Components.
+ */
+const RELEASES_PER_COMPONENT = 3;
 
 export interface ManifestRequest {
   productId: string;
@@ -101,13 +104,23 @@ export class ManifestService {
     return signManifest(manifest, this.config.VISNYK_MANIFEST_KEY);
   }
 
-  private recentReleases(productId: string, channel: Channel) {
-    return this.db
+  /**
+   * The newest Releases of every Component on one Channel. Ranked in SQL rather than
+   * fetched and trimmed in Node: a Product with many Components would otherwise have the
+   * older ones pushed out of the page by whichever Component happened to publish most.
+   */
+  private async recentReleases(productId: string, channel: Channel) {
+    const ranked = this.db
       .select({
         id: releases.id,
         descriptor: releases.descriptor,
         signature: releases.signature,
         keyId: releases.keyId,
+        rank: sql<number>`row_number() over (
+          partition by ${releases.componentId}
+          order by ${releases.sortMajor} desc, ${releases.sortMinor} desc,
+                   ${releases.sortPatch} desc, ${releases.sortBuild} desc
+        )`.as('rank'),
       })
       .from(releases)
       .where(
@@ -117,8 +130,17 @@ export class ManifestService {
           eq(releases.status, 'published'),
         ),
       )
-      .orderBy(desc(releases.sortMajor), desc(releases.sortMinor), desc(releases.sortPatch))
-      .limit(RELEASES_PER_CHANNEL);
+      .as('ranked');
+
+    return this.db
+      .select({
+        id: ranked.id,
+        descriptor: ranked.descriptor,
+        signature: ranked.signature,
+        keyId: ranked.keyId,
+      })
+      .from(ranked)
+      .where(lte(ranked.rank, RELEASES_PER_COMPONENT));
   }
 
   private artifactsFor(releaseIds: string[]) {

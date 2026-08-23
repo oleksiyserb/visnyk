@@ -10,6 +10,7 @@ export const enrollmentStatusEnum = pgEnum('enrollment_status', [
   'revoked',
 ]);
 export const releaseStatusEnum = pgEnum('release_status', ['draft', 'published', 'yanked']);
+export const versionSchemeEnum = pgEnum('version_scheme', ['semver', 'date']);
 export const installationStatusEnum = pgEnum('installation_status', ['active', 'revoked']);
 export const actorTypeEnum = pgEnum('actor_type', [
   'user',

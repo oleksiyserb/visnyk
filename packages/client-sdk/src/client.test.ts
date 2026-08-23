@@ -18,6 +18,8 @@ function manifest(over: Partial<Manifest> = {}): Manifest {
   const descriptor: ReleaseDescriptor = {
     schema: RELEASE_DESCRIPTOR_SCHEMA,
     productSlug: SLUG,
+    component: 'desktop',
+    versioning: 'semver',
     channel: 'stable',
     version: '1.5.0',
     releasedAt: '2026-08-01T00:00:00.000Z',

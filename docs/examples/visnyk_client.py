@@ -27,6 +27,19 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 CLOCK_SKEW_SECONDS = 300
 
+# The schema versions this build implements. A document naming anything else is refused
+# rather than read with these rules -- see ADR-0011. Without this check a client built
+# before Components reads a manifest holding three of them, takes them for alternatives
+# of one thing, and offers ESP32 firmware to a desktop installer.
+MANIFEST_SCHEMA = "visnyk.manifest/2"
+RELEASE_DESCRIPTOR_SCHEMA = "visnyk.release/2"
+
+
+def require_schema(document: dict[str, Any], expected: str) -> None:
+    found = document.get("schema")
+    if found != expected:
+        raise VisnykError("schema.unsupported", {"expected": expected, "found": found})
+
 
 class VisnykError(Exception):
     def __init__(self, code: str, details: Any = None) -> None:
@@ -114,6 +127,10 @@ def verify_manifest(
     """
     manifest = signed["manifest"]
 
+    # 0. the schema, before anything else. Reading a document with the wrong rules is
+    #    worse than refusing it, and the signature says nothing about which rules apply.
+    require_schema(manifest, MANIFEST_SCHEMA)
+
     # 1. the server's own signature over the envelope. A set, not one key, so the
     #    server's key can rotate through an overlap — see ADR-0009.
     if server_keys:
@@ -140,6 +157,7 @@ def verify_manifest(
         if public_key is None:
             skipped.append(item["descriptor"]["version"])
             continue  # a rotation this build has not seen yet
+        require_schema(item["descriptor"], RELEASE_DESCRIPTOR_SCHEMA)
         if not verify_signature(item["descriptor"], item["signature"], public_key):
             raise VisnykError("release.signature_invalid")
         if item["descriptor"]["productSlug"] != manifest["productSlug"]:
