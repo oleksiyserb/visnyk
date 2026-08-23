@@ -39,6 +39,19 @@
   --radius-sm: 3px;
   --radius-md: 5px;
   --radius-lg: 8px;
+
+  /*
+   * The built-in curves are too weak to read as deliberate. These override Tailwind's
+   * own `ease-out`/`ease-in-out`, so every transition in the app inherits the stronger
+   * shape without a single utility class changing.
+   */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --default-transition-timing-function: var(--ease-out);
+  --default-transition-duration: 140ms;
+
+  /* A spinner that turns faster makes the same wait feel shorter. */
+  --animate-spin: spin 0.6s linear infinite;
 }
 
 @layer base {
@@ -108,7 +121,9 @@
     background: var(--vk-surface);
     color: var(--vk-text);
     font-weight: 500;
-    transition: background-color 0.12s, border-color 0.12s;
+    transition:
+      background-color 140ms var(--ease-out),
+      border-color 140ms var(--ease-out);
   }
 
   .vk-disclosure:hover {
@@ -137,17 +152,161 @@
     border-right: 2px solid currentColor;
     border-bottom: 2px solid currentColor;
     rotate: var(--vk-marker-angle);
-    transition: rotate 0.15s ease;
+    transition: rotate 150ms var(--ease-out);
   }
 
   .vk-card {
     background: var(--vk-surface);
     border: 1px solid var(--vk-border);
     border-radius: var(--radius-lg);
+    box-shadow: var(--vk-shadow);
   }
 
   .vk-scroll {
     scrollbar-width: thin;
     scrollbar-color: var(--vk-border-strong) transparent;
+  }
+
+  /*
+   * Instant, physical acknowledgement that the interface heard the press. Colour rides
+   * along in the same rule: a `transition-colors` utility beside this would sit in a
+   * later layer and quietly reset the shorthand, dropping the transform.
+   */
+  .vk-press {
+    transition:
+      transform 160ms var(--ease-out),
+      color 140ms var(--ease-out),
+      background-color 140ms var(--ease-out),
+      border-color 140ms var(--ease-out);
+  }
+
+  .vk-press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  /*
+   * A modal that snaps into existence reads as a glitch. It scales from 0.96 rather than
+   * from nothing, keeps its centre origin because it is anchored to no trigger, and
+   * leaves faster than it arrives. `allow-discrete` is what keeps it in the top layer
+   * long enough for the exit to be seen.
+   */
+  .vk-dialog {
+    box-shadow: var(--vk-shadow-overlay);
+    opacity: 1;
+    transform: scale(1);
+    transition:
+      opacity 200ms var(--ease-out),
+      transform 200ms var(--ease-out),
+      display 200ms allow-discrete,
+      overlay 200ms allow-discrete;
+  }
+
+  .vk-dialog:not([open]) {
+    opacity: 0;
+    transform: scale(0.96);
+    transition-duration: 140ms;
+  }
+
+  @starting-style {
+    .vk-dialog[open] {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+
+  .vk-dialog::backdrop {
+    background: rgb(0 0 0 / 0.45);
+    opacity: 1;
+    transition:
+      opacity 200ms var(--ease-out),
+      display 200ms allow-discrete,
+      overlay 200ms allow-discrete;
+  }
+
+  .vk-dialog:not([open])::backdrop {
+    opacity: 0;
+  }
+
+  @starting-style {
+    .vk-dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /*
+   * Something that was not there a moment ago should arrive rather than blink into place.
+   */
+  .vk-enter {
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      opacity 180ms var(--ease-out),
+      transform 180ms var(--ease-out);
+  }
+
+  @starting-style {
+    .vk-enter {
+      opacity: 0;
+      transform: translateY(-2px);
+    }
+  }
+
+  /*
+   * Grows a panel open from nothing. `0fr` on a grid row is the only way to animate to a
+   * height nobody knows in advance, and the movement is what makes the disclosure
+   * obvious to someone who did not notice the row was expandable.
+   */
+  .vk-reveal {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition:
+      grid-template-rows 200ms var(--ease-out),
+      opacity 200ms var(--ease-out);
+  }
+
+  .vk-reveal > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  @starting-style {
+    .vk-reveal {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+  }
+
+  /*
+   * Reduced motion means gentler, not none. Opacity and colour still carry meaning here;
+   * only the movement goes.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .vk-press:active:not(:disabled),
+    .vk-dialog,
+    .vk-dialog:not([open]) {
+      transform: none;
+    }
+
+    @starting-style {
+      .vk-dialog[open] {
+        transform: none;
+      }
+    }
+
+    .vk-enter {
+      transform: none;
+    }
+
+    @starting-style {
+      .vk-enter {
+        transform: none;
+      }
+    }
+
+    .vk-reveal,
+    .vk-disclosure::before {
+      transition: none;
+    }
   }
 }

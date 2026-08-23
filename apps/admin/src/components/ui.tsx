@@ -35,8 +35,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       ref={ref}
       className={cx(
-        'inline-flex items-center justify-center gap-1.5 rounded-[--radius-md] border font-medium',
-        'transition-colors disabled:cursor-not-allowed disabled:opacity-45',
+        'vk-press inline-flex items-center justify-center gap-1.5 rounded-[--radius-md] border font-medium',
+        'disabled:cursor-not-allowed disabled:opacity-45',
         size === 'sm' ? 'h-6 px-2 text-xs' : 'h-8 px-3 text-sm',
         VARIANTS[variant],
         className,
@@ -55,7 +55,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
         ref={ref}
         className={cx(
           'h-8 w-full rounded-[--radius-md] border border-line bg-surface px-2 text-sm text-ink',
-          'placeholder:text-faint disabled:opacity-50',
+          'transition-colors placeholder:text-faint hover:border-line-strong disabled:opacity-50',
           className,
         )}
         {...rest}
@@ -71,6 +71,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
         ref={ref}
         className={cx(
           'h-8 w-full rounded-[--radius-md] border border-line bg-surface px-2 text-sm text-ink',
+          'transition-colors hover:border-line-strong',
           className,
         )}
         {...rest}
@@ -174,7 +175,7 @@ export function TagList({
                   type="button"
                   aria-label={`remove ${value}`}
                   onClick={() => onChange(values.filter((v) => v !== value))}
-                  className="rounded-[--radius-sm] px-1 text-faint hover:text-danger"
+                  className="vk-press rounded-[--radius-sm] px-1 text-faint hover:text-danger"
                 >
                   ×
                 </button>
@@ -230,7 +231,10 @@ export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: R
 
 export function Callout({ tone = 'danger', children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <div className={cx('rounded-[--radius-md] border px-3 py-2 text-sm', TONES[tone])} role="alert">
+    <div
+      className={cx('vk-enter rounded-[--radius-md] border px-3 py-2 text-sm', TONES[tone])}
+      role="alert"
+    >
       {children}
     </div>
   );
@@ -324,7 +328,7 @@ export function Dialog({
         event.preventDefault();
         onClose();
       }}
-      className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-[--radius-lg] border border-line bg-surface p-0 text-ink backdrop:bg-black/45"
+      className="vk-dialog m-auto w-[min(30rem,calc(100vw-2rem))] rounded-[--radius-lg] border border-line bg-surface p-0 text-ink"
     >
       <header className="border-b border-line px-4 py-2.5">
         <h2 className="text-sm font-medium">{title}</h2>
