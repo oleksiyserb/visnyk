@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { Channel } from './channel.js';
 
 /** The catalogue is fixed by design — see ADR-0005. */
-export const ENROLLMENT_FIELDS = ['email', 'fullName', 'company', 'phone'] as const;
+export const ENROLLMENT_FIELDS = ['email', 'company', 'phone'] as const;
 export const EnrollmentField = z.enum(ENROLLMENT_FIELDS);
 export type EnrollmentField = z.infer<typeof EnrollmentField>;
 
@@ -52,7 +52,6 @@ export const DEFAULT_ENROLLMENT_POLICY: EnrollmentPolicy = EnrollmentPolicy.pars
 
 export const CollectedFields = z.object({
   email: z.email().max(254).optional(),
-  fullName: z.string().min(1).max(120).optional(),
   company: z.string().min(1).max(120).optional(),
   phone: z.string().min(3).max(32).regex(/^[+0-9 ()-]+$/).optional(),
 });

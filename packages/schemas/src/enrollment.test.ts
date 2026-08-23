@@ -26,19 +26,19 @@ describe('EnrollmentPolicy', () => {
 
 describe('validateAgainstPolicy', () => {
   it('drops fields the Product did not ask for', () => {
-    const result = validateAgainstPolicy(policy({ collectFields: ['fullName'] }), {
-      fullName: 'Ada Lovelace',
+    const result = validateAgainstPolicy(policy({ collectFields: ['company'] }), {
+      company: 'Analytical Engines',
       phone: '+380000000000',
     });
-    expect(result).toEqual({ ok: true, value: { fullName: 'Ada Lovelace' } });
+    expect(result).toEqual({ ok: true, value: { company: 'Analytical Engines' } });
   });
 
   it('reports every missing required field at once', () => {
     const p = policy({
-      collectFields: ['email', 'fullName', 'company'],
+      collectFields: ['email', 'phone', 'company'],
       requiredFields: ['email', 'company'],
     });
-    expect(validateAgainstPolicy(p, { fullName: 'Ada' })).toEqual({
+    expect(validateAgainstPolicy(p, { phone: '+380000000000' })).toEqual({
       ok: false,
       missing: ['email', 'company'],
     });

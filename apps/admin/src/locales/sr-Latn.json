@@ -221,7 +221,6 @@
     "required": "Obavezno",
     "field": {
       "email": "E-mail",
-      "fullName": "Ime i prezime",
       "company": "Kompanija",
       "phone": "Telefon"
     },
