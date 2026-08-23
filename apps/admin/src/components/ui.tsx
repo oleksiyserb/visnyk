@@ -11,6 +11,14 @@ import {
 
 const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ');
 
+/**
+ * Which of two width utilities wins is decided by their order in the stylesheet, not by
+ * the order they are written -- `w-full` is emitted after `w-auto`, so a caller asking for
+ * `w-auto` got full width anyway. The default is dropped when the caller brings its own.
+ */
+const defaultWidth = (className: string | undefined) =>
+  className && /(?:^|\s)w-/.test(className) ? '' : 'w-full';
+
 // --- Button ---------------------------------------------------------------
 
 type Variant = 'primary' | 'default' | 'ghost' | 'danger';
@@ -54,7 +62,8 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
       <input
         ref={ref}
         className={cx(
-          'h-8 w-full rounded-[--radius-md] border border-line bg-surface px-2 text-sm text-ink',
+          'h-8 rounded-[--radius-md] border border-line bg-surface px-2 text-sm text-ink',
+          defaultWidth(className),
           'transition-colors placeholder:text-faint hover:border-line-strong disabled:opacity-50',
           className,
         )}
@@ -70,7 +79,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
       <select
         ref={ref}
         className={cx(
-          'h-8 w-full rounded-[--radius-md] border border-line bg-surface px-2 text-sm text-ink',
+          'h-8 rounded-[--radius-md] border border-line bg-surface px-2 text-sm text-ink',
+          defaultWidth(className),
           'transition-colors hover:border-line-strong',
           className,
         )}
@@ -255,7 +265,15 @@ export function Spinner() {
 
 // --- Layout ---------------------------------------------------------------
 
-export function Card({ title, actions, children }: { title?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+export function Card({
+  title,
+  actions,
+  children,
+}: {
+  title?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section className="vk-card overflow-hidden">
       {title || actions ? (

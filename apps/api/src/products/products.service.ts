@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, isNull, sql } from 'drizzle-orm';
 import {
   DEFAULT_ENROLLMENT_POLICY,
   EnrollmentPolicy,
@@ -107,9 +107,34 @@ export class ProductsService {
     return row ?? null;
   }
 
+  /**
+   * Ordered by publication rather than by version: a Product with several Components has
+   * no single version line, and comparing a build date against a semver is not a question.
+   */
+  private readonly latestPublished = {
+    currentVersion: sql<string | null>`(
+      select "releases"."version" from "releases"
+      where "releases"."product_id" = "products"."id"
+        and "releases"."status" = 'published'
+        and "releases"."yanked_at" is null
+        and "releases"."channel" = 'stable'
+      order by "releases"."published_at" desc
+      limit 1
+    )`,
+    currentPublishedAt: sql<string | null>`(
+      select "releases"."published_at" from "releases"
+      where "releases"."product_id" = "products"."id"
+        and "releases"."status" = 'published'
+        and "releases"."yanked_at" is null
+        and "releases"."channel" = 'stable'
+      order by "releases"."published_at" desc
+      limit 1
+    )`,
+  };
+
   listAll() {
     return this.db
-      .select()
+      .select({ ...getTableColumns(products), ...this.latestPublished })
       .from(products)
       .where(isNull(products.archivedAt))
       .orderBy(desc(products.createdAt));
@@ -117,12 +142,11 @@ export class ProductsService {
 
   listAdministeredBy(userId: string) {
     return this.db
-      .select({ products })
+      .select({ ...getTableColumns(products), ...this.latestPublished })
       .from(productAdmins)
       .innerJoin(products, eq(products.id, productAdmins.productId))
       .where(and(eq(productAdmins.userId, userId), isNull(products.archivedAt)))
-      .orderBy(desc(products.createdAt))
-      .then((rows) => rows.map((r) => r.products));
+      .orderBy(desc(products.createdAt));
   }
 
   async update(
@@ -206,7 +230,12 @@ export class ProductsService {
       .where(eq(productSigningKeys.productId, productId));
   }
 
-  async addSigningKey(productId: string, publicKey: string, label: string | undefined, addedBy: string) {
+  async addSigningKey(
+    productId: string,
+    publicKey: string,
+    label: string | undefined,
+    addedBy: string,
+  ) {
     const keyId = keyIdOf(publicKey);
     const [row] = await this.db
       .insert(productSigningKeys)
@@ -221,9 +250,7 @@ export class ProductsService {
     await this.db
       .update(productSigningKeys)
       .set({ retiredAt: sql`now()` })
-      .where(
-        and(eq(productSigningKeys.productId, productId), eq(productSigningKeys.keyId, keyId)),
-      );
+      .where(and(eq(productSigningKeys.productId, productId), eq(productSigningKeys.keyId, keyId)));
   }
 
   /** Everything a developer needs to wire a client, gathered in one place. */

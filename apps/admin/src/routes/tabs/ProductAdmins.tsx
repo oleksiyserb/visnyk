@@ -5,12 +5,12 @@ import { endpoints, type ProductAdmin, type UserPage } from '../../lib/api.js';
 import { messageFor } from '../../lib/errors.js';
 import { useDebounced } from '../../lib/useDebounced.js';
 import { useElevation } from '../../components/Elevation.jsx';
+import { Collection } from '../../components/Collection.jsx';
 import {
   Button,
   Callout,
   Card,
   Cell,
-  EmptyState,
   Input,
   Row,
   Spinner,
@@ -98,31 +98,31 @@ export function ProductAdmins({ slug }: { slug: string }) {
         </div>
       ) : null}
 
-      {admins.isPending ? (
-        <EmptyState>
-          <Spinner />
-        </EmptyState>
-      ) : shown.length > 0 ? (
-        <Table head={[t('users.user'), '']}>
-          {shown.map((admin) => (
-            <Row key={admin.userId}>
-              <Cell>
-                <span className="font-medium">{admin.identifier}</span>
-                {admin.email ? <span className="ml-2 text-xs text-faint">{admin.email}</span> : null}
-              </Cell>
-              <Cell className="text-right">
-                <Button size="sm" variant="danger" onClick={() => remove.mutate(admin.userId)}>
-                  {t('settings.remove')}
-                </Button>
-              </Cell>
-            </Row>
-          ))}
-        </Table>
-      ) : (
-        <EmptyState>
-          {needle ? t('settings.noAdminMatches') : t('settings.adminsEmpty')}
-        </EmptyState>
-      )}
+      <Collection
+        query={admins}
+        empty={needle ? t('settings.noAdminMatches') : t('settings.adminsEmpty')}
+        isEmpty={shown.length === 0}
+      >
+        {() => (
+          <Table head={[t('users.user'), '']}>
+            {shown.map((admin) => (
+              <Row key={admin.userId}>
+                <Cell>
+                  <span className="font-medium">{admin.identifier}</span>
+                  {admin.email ? (
+                    <span className="ml-2 text-xs text-faint">{admin.email}</span>
+                  ) : null}
+                </Cell>
+                <Cell className="text-right">
+                  <Button size="sm" variant="danger" onClick={() => remove.mutate(admin.userId)}>
+                    {t('settings.remove')}
+                  </Button>
+                </Cell>
+              </Row>
+            ))}
+          </Table>
+        )}
+      </Collection>
 
       <div className="flex flex-col gap-2 border-t border-line p-3">
         <label className="text-xs font-medium text-muted" htmlFor={`add-admin-${slug}`}>

@@ -6,6 +6,7 @@ import {
   Outlet,
   redirect,
 } from '@tanstack/react-router';
+import { RouteError } from './components/RouteError.jsx';
 import { AppLayout } from './routes/layout.jsx';
 import { LoginPage } from './routes/login.jsx';
 import { PRODUCT_TABS, type ProductTab } from './routes/productTabs.js';
@@ -90,7 +91,12 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 
-export const router = createRouter({ routeTree, defaultPreload: 'intent' });
+export const router = createRouter({
+  routeTree,
+  defaultPreload: 'intent',
+  // Per route, so a screen that throws is replaced inside the layout rather than instead of it.
+  defaultErrorComponent: RouteError,
+});
 
 declare module '@tanstack/react-router' {
   interface Register {

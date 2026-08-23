@@ -28,7 +28,14 @@ export default tseslint.config(
     // Plain Node scripts: typescript-eslint turns no-undef off for TS, not for these.
     files: ['**/*.mjs', '**/*.config.js'],
     languageOptions: {
-      globals: { Buffer: 'readonly', process: 'readonly', console: 'readonly', URL: 'readonly' },
+      globals: {
+        Buffer: 'readonly',
+        process: 'readonly',
+        console: 'readonly',
+        URL: 'readonly',
+        setInterval: 'readonly',
+        clearInterval: 'readonly',
+      },
     },
   },
   {

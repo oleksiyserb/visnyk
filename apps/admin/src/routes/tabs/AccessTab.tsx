@@ -7,17 +7,15 @@ import { messageFor } from '../../lib/errors.js';
 import { useDebounced } from '../../lib/useDebounced.js';
 import { useElevation } from '../../components/Elevation.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
+import { Collection } from '../../components/Collection.jsx';
 import {
-  Badge,
   Button,
   Callout,
   Card,
   Cell,
-  EmptyState,
   Input,
   Row,
   Select,
-  Spinner,
   Table,
 } from '../../components/ui.jsx';
 
@@ -31,13 +29,20 @@ export function AccessTab({ slug }: { slug: string }) {
   const [access, setAccess] = useState<NonNullable<EnrollmentFilter['access']>>('');
   const [status, setStatus] = useState<NonNullable<EnrollmentFilter['status']>>('');
   const [channel, setChannelFilter] = useState<NonNullable<EnrollmentFilter['channel']>>('');
+  const [target, setTarget] = useState('');
   const q = useDebounced(search);
-  const filter: EnrollmentFilter = { q, access, status, channel };
+  const filter: EnrollmentFilter = { q, access, status, channel, target };
 
   const enrollments = useQuery<Enrollment[]>({
-    queryKey: ['enrollments', slug, q, access, status, channel],
+    queryKey: ['enrollments', slug, q, access, status, channel, target],
     queryFn: () => endpoints.enrollments(slug, filter),
     placeholderData: (previous) => previous,
+  });
+
+  // Only the platforms somebody is actually running, so the filter offers nothing empty.
+  const targets = useQuery<string[]>({
+    queryKey: ['enrollment-targets', slug],
+    queryFn: () => endpoints.enrollmentTargets(slug),
   });
 
   // The count is asked of the server unfiltered, so narrowing the list cannot hide it.
@@ -75,12 +80,30 @@ export function AccessTab({ slug }: { slug: string }) {
   });
 
   const pending = waiting.data?.length ?? 0;
-  const filtered = Boolean(q || access || status || channel);
+  const filtered = Boolean(q || access || status || channel || target);
+
+  const clear = () => {
+    setSearch('');
+    setAccess('');
+    setStatus('');
+    setChannelFilter('');
+    setTarget('');
+  };
 
   return (
     <Card
       title={t('product.enrollments')}
-      actions={pending > 0 ? <Badge tone="warning">{t('enrollments.pendingCount', { count: pending })}</Badge> : null}
+      actions={
+        pending > 0 ? (
+          <Button
+            size="sm"
+            variant={status === 'pending' ? 'primary' : 'default'}
+            onClick={() => setStatus(status === 'pending' ? '' : 'pending')}
+          >
+            {t('enrollments.pendingCount', { count: pending })}
+          </Button>
+        ) : null
+      }
     >
       <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
         <Input
@@ -122,9 +145,29 @@ export function AccessTab({ slug }: { slug: string }) {
           <option value="stable">{t('status.stable')}</option>
           <option value="beta">{t('status.beta')}</option>
         </Select>
+        {targets.data && targets.data.length > 1 ? (
+          <Select
+            value={target}
+            aria-label={t('enrollments.target')}
+            onChange={(e) => setTarget(e.target.value)}
+            className="w-auto"
+          >
+            <option value="">{t('enrollments.targetAny')}</option>
+            {targets.data.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </Select>
+        ) : null}
         <span className="tabular text-xs text-faint">
           {t('enrollments.shown', { count: enrollments.data?.length ?? 0 })}
         </span>
+        {filtered ? (
+          <Button size="sm" variant="ghost" onClick={clear}>
+            {t('enrollments.clear')}
+          </Button>
+        ) : null}
       </div>
 
       {error ? (
@@ -133,77 +176,84 @@ export function AccessTab({ slug }: { slug: string }) {
         </div>
       ) : null}
 
-      {enrollments.isPending ? (
-        <EmptyState>
-          <Spinner />
-        </EmptyState>
-      ) : enrollments.data && enrollments.data.length > 0 ? (
-        <Table
-          head={[
-            t('enrollments.member'),
-            t('enrollments.status'),
-            t('enrollments.channel'),
-            t('enrollments.requested'),
-            '',
-          ]}
-        >
-          {enrollments.data.map((enrollment) => (
-            <Row key={enrollment.id}>
-              <Cell>
-                <span className="font-medium">{enrollment.identifier}</span>
-                {enrollment.email ? (
-                  <span className="ml-2 text-xs text-faint">{enrollment.email}</span>
-                ) : null}
-              </Cell>
-              <Cell>
-                <StatusBadge status={enrollment.status} />
-                {enrollment.revocationReason ? (
-                  <span className="ml-2 text-xs text-faint">{enrollment.revocationReason}</span>
-                ) : null}
-              </Cell>
-              <Cell>
-                <StatusBadge status={enrollment.channel} />
-              </Cell>
-              <Cell className="text-muted">{formatDate(enrollment.createdAt)}</Cell>
-              <Cell>
-                <div className="flex justify-end gap-1.5">
-                  {enrollment.status === 'approved' ? (
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        setChannel.mutate({
-                          id: enrollment.id,
-                          channel: enrollment.channel === 'beta' ? 'stable' : 'beta',
-                        })
-                      }
-                    >
-                      {enrollment.channel === 'beta'
-                        ? t('enrollments.revokeBeta')
-                        : t('enrollments.grantBeta')}
-                    </Button>
+      <Collection
+        query={enrollments}
+        empty={filtered ? t('enrollments.noMatches') : t('enrollments.empty')}
+      >
+        {(rows) => (
+          <Table
+            head={[
+              t('enrollments.member'),
+              t('enrollments.status'),
+              t('enrollments.channel'),
+              t('enrollments.requested'),
+              '',
+            ]}
+          >
+            {rows.map((enrollment) => (
+              <Row key={enrollment.id}>
+                <Cell>
+                  <span className="font-medium">{enrollment.identifier}</span>
+                  {enrollment.email ? (
+                    <span className="ml-2 text-xs text-faint">{enrollment.email}</span>
                   ) : null}
-                  {enrollment.status !== 'approved' ? (
-                    <Button size="sm" variant="primary" onClick={() => approve.mutate(enrollment.id)}>
-                      {t('enrollments.approve')}
-                    </Button>
-                  ) : (
-                    <Button size="sm" onClick={() => suspend.mutate(enrollment.id)}>
-                      {t('enrollments.suspend')}
-                    </Button>
-                  )}
-                  {enrollment.status !== 'revoked' ? (
-                    <Button size="sm" variant="danger" onClick={() => revoke.mutate(enrollment.id)}>
-                      {t('enrollments.revoke')}
-                    </Button>
+                </Cell>
+                <Cell>
+                  <StatusBadge status={enrollment.status} />
+                  {enrollment.revocationReason ? (
+                    <span className="ml-2 text-xs text-faint">{enrollment.revocationReason}</span>
                   ) : null}
-                </div>
-              </Cell>
-            </Row>
-          ))}
-        </Table>
-      ) : (
-        <EmptyState>{filtered ? t('enrollments.noMatches') : t('enrollments.empty')}</EmptyState>
-      )}
+                </Cell>
+                <Cell>
+                  <StatusBadge status={enrollment.channel} />
+                </Cell>
+                <Cell className="text-muted">{formatDate(enrollment.createdAt)}</Cell>
+                <Cell>
+                  <div className="flex justify-end gap-1.5">
+                    {enrollment.status === 'approved' ? (
+                      <Button
+                        size="sm"
+                        onClick={() =>
+                          setChannel.mutate({
+                            id: enrollment.id,
+                            channel: enrollment.channel === 'beta' ? 'stable' : 'beta',
+                          })
+                        }
+                      >
+                        {enrollment.channel === 'beta'
+                          ? t('enrollments.revokeBeta')
+                          : t('enrollments.grantBeta')}
+                      </Button>
+                    ) : null}
+                    {enrollment.status !== 'approved' ? (
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        onClick={() => approve.mutate(enrollment.id)}
+                      >
+                        {t('enrollments.approve')}
+                      </Button>
+                    ) : (
+                      <Button size="sm" onClick={() => suspend.mutate(enrollment.id)}>
+                        {t('enrollments.suspend')}
+                      </Button>
+                    )}
+                    {enrollment.status !== 'revoked' ? (
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => revoke.mutate(enrollment.id)}
+                      >
+                        {t('enrollments.revoke')}
+                      </Button>
+                    ) : null}
+                  </div>
+                </Cell>
+              </Row>
+            ))}
+          </Table>
+        )}
+      </Collection>
     </Card>
   );
 }

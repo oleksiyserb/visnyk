@@ -3,12 +3,12 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { endpoints, type AuditEntry, type AuditPage } from '../lib/api.js';
 import { formatDate } from '../lib/format.js';
+import { Collection } from '../components/Collection.jsx';
 import {
   Badge,
   Button,
   Card,
   Cell,
-  EmptyState,
   Row,
   Select,
   Spinner,
@@ -45,7 +45,8 @@ export function AuditPage() {
     getNextPageParam: (last) => last.nextBefore ?? undefined,
   });
 
-  const entries = log.data?.pages.flatMap((page) => page.entries) ?? [];
+  // `?? []` twice: an answer that is not the shape we expect must not become a row.
+  const entries = log.data?.pages.flatMap((page) => page.entries ?? []) ?? [];
 
   return (
     <div className="flex flex-col gap-3">
@@ -64,28 +65,24 @@ export function AuditPage() {
           </div>
         }
       >
-        {log.isPending ? (
-          <EmptyState>
-            <Spinner />
-          </EmptyState>
-        ) : entries.length === 0 ? (
-          <EmptyState>{t('audit.empty')}</EmptyState>
-        ) : (
-          <Table
-            head={[
-              t('audit.when'),
-              t('audit.actor'),
-              t('audit.action'),
-              t('audit.product'),
-              t('audit.target'),
-              t('audit.details'),
-            ]}
-          >
-            {entries.map((entry) => (
-              <AuditRow key={entry.id} entry={entry} />
-            ))}
-          </Table>
-        )}
+        <Collection query={log} empty={t('audit.empty')} isEmpty={entries.length === 0}>
+          {() => (
+            <Table
+              head={[
+                t('audit.when'),
+                t('audit.actor'),
+                t('audit.action'),
+                t('audit.product'),
+                t('audit.target'),
+                t('audit.details'),
+              ]}
+            >
+              {entries.map((entry) => (
+                <AuditRow key={entry.id} entry={entry} />
+              ))}
+            </Table>
+          )}
+        </Collection>
       </Card>
 
       {log.hasNextPage ? (

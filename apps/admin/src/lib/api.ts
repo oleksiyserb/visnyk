@@ -93,6 +93,9 @@ export interface Product {
   description: string | null;
   audience: Audience;
   manifestSerial: number;
+  /** Newest published stable release, or null while nothing has shipped. */
+  currentVersion: string | null;
+  currentPublishedAt: string | null;
   archivedAt: string | null;
   createdAt: string;
   enrollmentPolicy: {
@@ -167,6 +170,8 @@ export type EnrollmentFilter = {
   /** Whether the person can install right now, which a suspended account never can. */
   access?: 'granted' | 'denied' | '' | undefined;
   channel?: Channel | '' | undefined;
+  /** A platform somebody actually runs, matched against their Installations. */
+  target?: string | undefined;
 };
 
 export interface Installation {
@@ -333,8 +338,7 @@ export const endpoints = {
   product: (slug: string) => api.get<Product>(p(slug)),
   createProduct: (body: { name: string; audience: Audience; description?: string }) =>
     api.post<Product>('/admin/products', body),
-  updateProduct: (slug: string, body: Record<string, unknown>) =>
-    api.patch<Product>(p(slug), body),
+  updateProduct: (slug: string, body: Record<string, unknown>) => api.patch<Product>(p(slug), body),
 
   releases: (slug: string, component?: string) =>
     api.get<Release[]>(`${p(slug)}/releases${query({ component })}`),
@@ -353,6 +357,7 @@ export const endpoints = {
 
   enrollments: (slug: string, filter: EnrollmentFilter = {}) =>
     api.get<Enrollment[]>(`${p(slug)}/enrollments${query(filter)}`),
+  enrollmentTargets: (slug: string) => api.get<string[]>(`${p(slug)}/enrollments/targets`),
   approveEnrollment: (slug: string, id: string) =>
     api.post<void>(`${p(slug)}/enrollments/${id}/approve`),
   suspendEnrollment: (slug: string, id: string, reason?: string) =>
@@ -372,8 +377,7 @@ export const endpoints = {
   signingKeys: (slug: string) => api.get<SigningKey[]>(`${p(slug)}/keys`),
   addSigningKey: (slug: string, publicKey: string, label?: string) =>
     api.post<{ keyId: string }>(`${p(slug)}/keys`, { publicKey, label }),
-  retireSigningKey: (slug: string, keyId: string) =>
-    api.delete<void>(`${p(slug)}/keys/${keyId}`),
+  retireSigningKey: (slug: string, keyId: string) => api.delete<void>(`${p(slug)}/keys/${keyId}`),
 
   productAdmins: (slug: string) => api.get<ProductAdmin[]>(`${p(slug)}/admins`),
   addProductAdmin: (slug: string, userId: string) =>
@@ -387,8 +391,7 @@ export const endpoints = {
     api.post<void>(`/admin/users/${userId}/status`, { status }),
   setServerAdmin: (userId: string, isServerAdmin: boolean) =>
     api.post<void>(`/admin/users/${userId}/server-admin`, { isServerAdmin }),
-  revokeUserSessions: (userId: string) =>
-    api.post<void>(`/admin/users/${userId}/revoke-sessions`),
+  revokeUserSessions: (userId: string) => api.post<void>(`/admin/users/${userId}/revoke-sessions`),
   resetUserTotp: (userId: string) => api.post<void>(`/admin/users/${userId}/reset-totp`),
 
   rotation: () => api.get<RotationReadiness>('/admin/rotation'),
@@ -403,6 +406,5 @@ export const endpoints = {
   publishers: (slug: string) => api.get<Publisher[]>(`${p(slug)}/publishers`),
   createPublisher: (slug: string, name: string) =>
     api.post<{ id: string; name: string; token: string }>(`${p(slug)}/publishers`, { name }),
-  revokePublisher: (slug: string, id: string) =>
-    api.delete<void>(`${p(slug)}/publishers/${id}`),
+  revokePublisher: (slug: string, id: string) => api.delete<void>(`${p(slug)}/publishers/${id}`),
 };
