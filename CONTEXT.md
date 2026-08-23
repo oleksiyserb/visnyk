@@ -25,6 +25,13 @@ Releases, so one can be fixed without moving the others. A Product with a single
 Component behaves as if Components did not exist.
 _Avoid_: Module, Package, Sub-product, Part
 
+**Version Scheme**:
+How one Component's versions are written and ordered — `semver` for
+`1.4.2`, or `date` for a build date such as `2026.08.23`, counted within the day as
+`2026.08.23.2`. Declared on the Component; Releases of different Components are never
+compared, so the schemes never meet.
+_Avoid_: Versioning strategy, Format
+
 **Target**:
 A platform, architecture or part number one Component is built for, such as `windows-x64`,
 `macos-arm64`, `linux-x64`, `esp32-s3`. Which *build* of a Component, never which
@@ -37,7 +44,8 @@ belongs to exactly one Channel.
 _Avoid_: Track, Ring, Branch, Stage
 
 **Release**:
-One version of one Component on one Channel, identified by a semantic version.
+One version of one Component on one Channel, identified by a version written in that
+Component's Version Scheme.
 _Avoid_: Version, Build, Update
 
 **Artifact**:
