@@ -53,7 +53,7 @@ export function AppLayout() {
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-10 border-b border-line bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex h-11 max-w-6xl items-center gap-4 px-4">
+        <div className="vk-container flex h-11 items-center gap-4 px-4">
           <Link to="/products" className="text-sm font-semibold tracking-tight">
             {t('app.name')}
           </Link>
@@ -98,7 +98,7 @@ export function AppLayout() {
           </Button>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-5">
+      <main className="vk-container px-4 py-5">
         <Outlet />
       </main>
     </div>

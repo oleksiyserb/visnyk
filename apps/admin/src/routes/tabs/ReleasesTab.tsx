@@ -85,11 +85,9 @@ export function ReleasesTab({ slug }: { slug: string }) {
                     setExpanded(expanded === release.version ? null : release.version)
                   }
                   aria-expanded={expanded === release.version}
-                  className="flex items-center gap-1.5 font-medium text-ink hover:text-accent"
+                  className="vk-disclosure text-sm"
+                  title={t('releases.expand')}
                 >
-                  <span className="text-xs text-faint">
-                    {expanded === release.version ? '▾' : '▸'}
-                  </span>
                   {release.version}
                 </button>
               </Cell>
