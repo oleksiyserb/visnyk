@@ -122,7 +122,11 @@ export function ReleasesTab({ slug }: { slug: string }) {
               ? [
                   <tr key={`${release.id}-files`} className="border-b border-line">
                     <td colSpan={6} className="p-0">
-                      <ArtifactList slug={slug} version={release.version} />
+                      <div className="vk-reveal">
+                        <div>
+                          <ArtifactList slug={slug} version={release.version} />
+                        </div>
+                      </div>
                     </td>
                   </tr>,
                 ]

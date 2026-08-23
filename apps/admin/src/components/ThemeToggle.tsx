@@ -22,7 +22,7 @@ export function ThemeToggle() {
           title={t(`nav.theme${option[0]!.toUpperCase()}${option.slice(1)}`)}
           onClick={() => setMode(option)}
           className={
-            'size-6 rounded-[--radius-sm] text-xs transition-colors ' +
+            'vk-press size-6 rounded-[--radius-sm] text-xs ' +
             (mode === option ? 'bg-accent-soft text-accent' : 'text-faint hover:text-ink')
           }
         >
