@@ -2,7 +2,6 @@ import { mkdtemp, rm, writeFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { eq } from 'drizzle-orm';
 import { generateKeyPair } from '@visnyk/manifest';
 import type { Config } from '../config.js';
 import { artifacts } from '../db/schema/index.js';
