@@ -18,18 +18,34 @@ Whether a Product is distributed to company staff (`internal`) or to outside cus
 (`external`). A property of the Product, not of the server.
 _Avoid_: Visibility, Scope
 
+**Component**:
+A separately versioned thing inside a Product — the desktop application, the ESP32
+firmware, the STM32 firmware. Each Component has its own version line and its own
+Releases, so one can be fixed without moving the others. A Product with a single
+Component behaves as if Components did not exist.
+_Avoid_: Module, Package, Sub-product, Part
+
+**Version Scheme**:
+How one Component's versions are written and ordered — `semver` for
+`1.4.2`, or `date` for a build date such as `2026.08.23`, counted within the day as
+`2026.08.23.2`. Declared on the Component; Releases of different Components are never
+compared, so the schemes never meet.
+_Avoid_: Versioning strategy, Format
+
 **Target**:
-A platform and architecture a Release can be built for, such as `windows-x64`,
-`macos-arm64`, `linux-x64`, `esp32`, `stm32f411`.
+A platform, architecture or part number one Component is built for, such as `windows-x64`,
+`macos-arm64`, `linux-x64`, `esp32-s3`. Which *build* of a Component, never which
+Component — those are separate axes.
 _Avoid_: Platform, Arch, OS
 
 **Channel**:
-A named stream of Releases within a Product, such as `stable` or `beta`. A Release
+A named stream of Releases within a Component, such as `stable` or `beta`. A Release
 belongs to exactly one Channel.
 _Avoid_: Track, Ring, Branch, Stage
 
 **Release**:
-One version of a Product on one Channel, identified by a semantic version.
+One version of one Component on one Channel, identified by a version written in that
+Component's Version Scheme.
 _Avoid_: Version, Build, Update
 
 **Artifact**:
@@ -38,13 +54,15 @@ and content hash.
 _Avoid_: Binary, File, Asset, Build
 
 **Release Descriptor**:
-The canonical document listing a Release's version, channel and Artifact hashes. It is
+The canonical document listing a Release's Component, version, channel and Artifact
+hashes. It is
 signed at build time and is the root of trust — Visnyk stores it but cannot author it.
 _Avoid_: Metadata, Release JSON
 
 **Manifest**:
-The signed document Visnyk serves to one requester, describing the Releases available
-to that requester right now. Derived per request; never stored.
+The signed document Visnyk serves to one requester, describing the newest Release of
+every Component available to that requester right now. Derived per request; never
+stored.
 _Avoid_: Appcast, Feed, Update JSON, Index
 
 ### Access
@@ -72,7 +90,8 @@ _Avoid_: Membership, Subscription, Access, Grant, Seat
 
 **Installation**:
 One running copy of a Product — a desktop install, a gateway, or a microcontroller —
-reporting the version it currently runs. A Member may have several.
+reporting the version it currently runs of each Component it manages. A Member may have
+several.
 _Avoid_: Device, Machine, Client, Node, Seat
 
 **Publisher**:
