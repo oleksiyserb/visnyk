@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { randomBytes } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -20,6 +21,10 @@ const USAGE = `visnyk-sign — build and sign a Release Descriptor
       Generate an Ed25519 signing key. Store the private key as a CI secret and
       register the public key on the Product.
 
+  secret
+      Generate the server's symmetric secret (VISNYK_SECRET_KEY). Unlike a signing
+      key nobody pins this, so it can be replaced whenever.
+
   sign --product <slug> --version <semver> [--channel stable|beta]
        --artifact <target>=<path> [--artifact ...]
        [--notes-file <path>] [--released-at <iso>] [--out <path>]
@@ -39,6 +44,12 @@ async function keygen(): Promise<void> {
   process.stdout.write(
     `VISNYK_SIGNING_KEY=${privateKey}\nPUBLIC_KEY=${publicKey}\nKEY_ID=${keyId}\n`,
   );
+}
+
+function secret(): void {
+  // 256 bits, the same strength as every other credential the server issues.
+  process.stderr.write('Set this as VISNYK_SECRET_KEY. It is shown once.\n\n');
+  process.stdout.write(`VISNYK_SECRET_KEY=${randomBytes(32).toString('base64url')}\n`);
 }
 
 async function sign(argv: string[]): Promise<void> {
@@ -151,6 +162,9 @@ try {
   switch (command) {
     case 'keygen':
       await keygen();
+      break;
+    case 'secret':
+      secret();
       break;
     case 'sign':
       await sign(rest);

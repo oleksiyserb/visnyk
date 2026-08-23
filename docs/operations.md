@@ -89,10 +89,27 @@ curl -H "Authorization: Bearer $INSTALLATION_TOKEN" \
 Step 4 is the one people skip and the one that matters. Row counts prove the dump loaded;
 only fetching a manifest and downloading an artifact proves the instance actually works.
 
-Note what a restore does **not** bring back: sessions are in the database and survive, but
-`VISNYK_MANIFEST_KEY` is in `.env` and is not part of any snapshot. Restore onto an
-instance with a different manifest key and every client rejects the manifest, correctly,
-as signed by someone else. Back the key up separately and somewhere else.
+Note what a restore does **not** bring back. Sessions are in the database and survive, but
+both secrets live in `.env` and are in no snapshot:
+
+- **`VISNYK_MANIFEST_KEY`** — restore onto an instance with a different one and every
+  client rejects every manifest, correctly, as signed by someone else. This is the one
+  that must be backed up separately and somewhere else.
+- **`VISNYK_SECRET_KEY`** — losing it costs live download links and in-flight logins,
+  both of which expire in about five minutes anyway. Generate a new one and move on.
+
+## The two secrets
+
+| | What it is | Replacing it |
+|---|---|---|
+| `VISNYK_MANIFEST_KEY` | Ed25519 seed signing every manifest. Clients pin its public half. | Needs the staged procedure below |
+| `VISNYK_SECRET_KEY` | Symmetric secret for download links and login challenges. Nobody pins it. | Restart; costs about five minutes of stale links |
+
+Generate them with `pnpm keygen` and `pnpm secret`.
+
+They were one value until [ADR-0010](./adr/0010-separate-published-and-internal-secrets.md).
+Keeping them apart is what lets a manifest rotation happen without disturbing anything
+else.
 
 ## Rotating the server's manifest key
 
@@ -110,7 +127,7 @@ signatures.
 1. **Generate the new key** and keep it beside the old one, unused for now:
 
    ```bash
-   node packages/manifest/dist/cli.js keygen
+   pnpm keygen
    ```
 
 2. **Ship a client build that pins both.** The server still signs with the old key, so
@@ -135,20 +152,12 @@ signatures.
 
 ### What else the switch disturbs
 
-`VISNYK_MANIFEST_KEY` is the root secret for four things, not one. Each derives its own
-key with a distinct label, so they cannot be played off against each other — but they all
-change together when the root does:
+Nothing. That is deliberate, and it used to be otherwise.
 
-| Derived from it | What rotation does |
-|---|---|
-| Manifest signatures | the point of the exercise |
-| Download URL signatures | live links stop working; TTL is 5 minutes |
-| Login challenges | anyone between password and 2FA code retries; TTL is 5 minutes |
-| The decoy password hash | nothing observable |
-
-So a rotation briefly interrupts in-flight downloads and half-finished logins. Both windows
-are minutes long, but rotate outside a release window rather than during one, and do not be
-surprised when a download started thirty seconds earlier fails.
+`VISNYK_MANIFEST_KEY` once doubled as the root for download-link and login-challenge
+signatures, so every rotation quietly broke both. Those now hang off `VISNYK_SECRET_KEY`
+instead ([ADR-0010](./adr/0010-separate-published-and-internal-secrets.md)), and a manifest
+rotation leaves live links and half-finished logins alone.
 
 ### If you rotate too early
 
