@@ -46,7 +46,16 @@
     border-color: var(--vk-border);
   }
 
+  /*
+   * Everything downstream is sized in rem, so this one rule scales the whole console.
+   *
+   * The formula mixes rem with vw on purpose. A font size in raw vw ignores browser zoom
+   * and the reader's own font-size setting, which turns "the text is small" into "the
+   * text is small and I cannot fix it". Keeping a rem term means zoom and OS text size
+   * still work, and the vw term only adds to them.
+   */
   html {
+    font-size: clamp(1rem, 0.9rem + 0.35vw, 1.375rem);
     font-feature-settings: 'cv05' 1;
     -webkit-text-size-adjust: 100%;
   }
@@ -78,6 +87,59 @@
 }
 
 @layer components {
+  /*
+   * Grows with the root size, so a large display gets a wider console rather than the
+   * same narrow column with the same small text in the middle of it.
+   */
+  .vk-container {
+    width: 100%;
+    max-width: min(88rem, 94vw);
+    margin-inline: auto;
+  }
+
+  /* An expandable row has to look expandable. The marker turns as the row opens. */
+  .vk-disclosure {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    border: 1px solid var(--vk-border);
+    border-radius: var(--radius-sm);
+    padding: 0.1em 0.5em 0.1em 0.35em;
+    background: var(--vk-surface);
+    color: var(--vk-text);
+    font-weight: 500;
+    transition: background-color 0.12s, border-color 0.12s;
+  }
+
+  .vk-disclosure:hover {
+    background: var(--vk-accent-soft);
+    border-color: var(--vk-accent);
+    color: var(--vk-accent);
+  }
+
+  /*
+   * The angle is a custom property on the button, not a rule on the pseudo-element.
+   * A pseudo-element cannot be inspected or asserted on directly, and a property the
+   * element carries can be — which matters for something whose only job is to be noticed.
+   */
+  .vk-disclosure {
+    --vk-marker-angle: -45deg;
+  }
+
+  .vk-disclosure[aria-expanded='true'] {
+    --vk-marker-angle: 45deg;
+  }
+
+  .vk-disclosure::before {
+    content: '';
+    width: 0.45em;
+    height: 0.45em;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    rotate: var(--vk-marker-angle);
+    transition: rotate 0.15s ease;
+  }
+
   .vk-card {
     background: var(--vk-surface);
     border: 1px solid var(--vk-border);

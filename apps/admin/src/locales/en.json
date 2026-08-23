@@ -78,7 +78,7 @@
     "download": "Download",
     "downloads": "Downloads",
     "noArtifacts": "This release has no files.",
-    "expand": "Show files",
+    "expand": "Show the files in this release",
     "collapse": "Hide files",
     "notes": "Release notes"
   },

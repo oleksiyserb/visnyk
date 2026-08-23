@@ -254,7 +254,7 @@ export function SettingsTab({ slug }: { slug: string }) {
       </Card>
 
       <div className="fixed inset-x-0 bottom-0 border-t border-line bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-end gap-3 px-4 py-2">
+        <div className="vk-container flex items-center justify-end gap-3 px-4 py-2">
           {problems.length > 0 ? (
             <span className="mr-auto text-xs text-danger">{problems[0]}</span>
           ) : saved ? (
