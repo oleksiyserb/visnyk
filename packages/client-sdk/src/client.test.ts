@@ -79,6 +79,7 @@ function clientFor({ state, manifest: served, offline }: Scenario) {
     releaseKeys: { [release.keyId]: release.publicKey },
     serverKeys: { [server.keyId]: server.publicKey },
     storage,
+    component: 'desktop',
     target: 'windows-x64',
     currentVersion: '1.4.0',
     fetch: fetchImpl,
@@ -122,7 +123,8 @@ describe('checkForUpdate', () => {
       releaseKeys: { [release.keyId]: release.publicKey },
       serverKeys: { [server.keyId]: server.publicKey },
       storage,
-      target: 'windows-x64',
+      component: 'desktop',
+    target: 'windows-x64',
       currentVersion: '1.4.0',
       fetch: (async () =>
         new Response(JSON.stringify(signManifest(manifest(), impostor.privateKey)), {
@@ -175,7 +177,8 @@ describe('download', () => {
       productSlug: SLUG,
       releaseKeys: { [release.keyId]: release.publicKey },
       storage: memoryStorage(),
-      target: 'windows-x64',
+      component: 'desktop',
+    target: 'windows-x64',
       currentVersion: '1.4.0',
       fetch: (async () =>
         new Response(body, { status: 200 })) as unknown as typeof globalThis.fetch,

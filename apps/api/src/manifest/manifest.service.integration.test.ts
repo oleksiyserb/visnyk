@@ -116,6 +116,7 @@ describe('ManifestService.build', () => {
     if (!verified.ok) return;
 
     const chosen = pickUpdate(verified.value.manifest, {
+      component: 'default',
       currentVersion: '1.4.0',
       target: 'windows-x64',
       subscribedChannel: 'beta',
@@ -154,6 +155,7 @@ describe('ManifestService.build', () => {
 
     expect(
       pickUpdate(verified.value.manifest, {
+        component: 'default',
         currentVersion: '0.9.0',
         target: 'esp32',
         subscribedChannel: 'stable',
