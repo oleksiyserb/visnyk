@@ -219,7 +219,6 @@
     "required": "Required",
     "field": {
       "email": "Email",
-      "fullName": "Full name",
       "company": "Company",
       "phone": "Phone"
     },
