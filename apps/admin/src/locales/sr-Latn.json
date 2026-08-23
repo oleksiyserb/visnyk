@@ -82,7 +82,10 @@
     "noArtifacts": "Ovo izdanje nema datoteka.",
     "expand": "Prikaži datoteke ovog izdanja",
     "collapse": "Sakrij datoteke",
-    "notes": "Beleške o izdanju"
+    "notes": "Beleške o izdanju",
+    "component": "Komponenta",
+    "allComponents": "Sve komponente",
+    "componentHint": "Svaka komponenta ima svoju liniju verzija."
   },
   "enrollments": {
     "empty": "Niko još nije zatražio pristup.",
@@ -351,5 +354,20 @@
     "latest": "najnovija",
     "noDownloads": "Još ništa nije preuzeto.",
     "noInstallations": "Nijedna instalacija još nije javila verziju."
+  },
+  "components": {
+    "title": "Komponente",
+    "name": "Komponenta",
+    "versioning": "Verzije",
+    "semver": "Semantičke",
+    "date": "Datum bilda",
+    "semverExample": "1.4.2",
+    "dateExample": "2026.08.23",
+    "empty": "Još nema komponenti. Dok ih nema, nema gde da se objavljuje.",
+    "newName": "Naziv",
+    "nameHint": "Malim slovima — tako će ga CI proslediti u --component.",
+    "newLabel": "Oznaka",
+    "add": "Dodaj komponentu",
+    "hint": "Svaka komponenta ima svoju liniju verzija, pa se firmver može ispraviti bez pomeranja aplikacije. Šema se ne može promeniti kada izdanja već postoje."
   }
 }

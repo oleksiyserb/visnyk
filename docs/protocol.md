@@ -165,7 +165,7 @@ unknown, never as ready.
 ```json
 {
   "manifest": {
-    "schema": "visnyk.manifest/1",
+    "schema": "visnyk.manifest/2",
     "productSlug": "atlas-desktop-01c2e3e3f5",
     "productName": "Atlas Desktop",
     "serial": 42,
@@ -175,8 +175,10 @@ unknown, never as ready.
     "releases": [
       {
         "descriptor": {
-          "schema": "visnyk.release/1",
+          "schema": "visnyk.release/2",
           "productSlug": "atlas-desktop-01c2e3e3f5",
+          "component": "desktop",
+          "versioning": "semver",
           "channel": "stable",
           "version": "1.4.2",
           "releasedAt": "2026-08-01T00:00:00.000Z",
@@ -205,19 +207,25 @@ signed. `downloads` sits beside it because URLs are per-request and cannot be si
 
 Run these in order. Any failure means: do not install anything from this response.
 
-1. **Server signature.** Look `keyId` up in your pinned **set** of server keys. Not
+1. **Schema.** If `manifest.schema` is not the version this build implements → reject
+   (`schema.unsupported`). Do this before looking at the signature: a valid signature over
+   a document written to other rules is still a document you cannot read. A client from
+   before Components would take the entries in a manifest for alternatives of one thing
+   and offer firmware to a desktop installer. Vector `descriptor-unsupported-schema`
+   covers this with a correctly signed `visnyk.release/1` document.
+2. **Server signature.** Look `keyId` up in your pinned **set** of server keys. Not
    present → reject (`release.unknown_signing_key`). Otherwise verify `signature` over
    `canonical(manifest)` → on failure reject (`release.signature_invalid`).
 
    Pin a set, not one key. It costs nothing while there is one entry, and it is the only
    thing that lets the server's key ever be replaced — see
    [ADR-0009](./adr/0009-server-key-rotation-by-client-key-set.md).
-2. **Expiry.** If `expiresAt` + clock skew < now → reject (`auth.token_expired`). Allow
+3. **Expiry.** If `expiresAt` + clock skew < now → reject (`auth.token_expired`). Allow
    about 300 s of skew.
-3. **Rollback.** If `serial` < the highest serial you have ever accepted → reject. Persist
+4. **Rollback.** If `serial` < the highest serial you have ever accepted → reject. Persist
    that number across restarts, or this check does nothing. An equal serial is fine: a
    manifest is reissued on every request.
-4. **Each release.**
+5. **Each release.**
    - `keyId` not among your pinned keys → **skip this entry and continue**. This is a key
      rotation your build has not seen; it must not be fatal.
    - `keyId` known but signature over `canonical(descriptor)` fails → **reject the whole

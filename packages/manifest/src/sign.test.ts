@@ -6,6 +6,8 @@ import { signDescriptor, verifyDescriptor } from './sign.js';
 const descriptor = (over: Partial<ReleaseDescriptor> = {}): ReleaseDescriptor => ({
   schema: RELEASE_DESCRIPTOR_SCHEMA,
   productSlug: 'atlas-desktop-7f3a91',
+  component: 'desktop',
+  versioning: 'semver',
   channel: 'stable',
   version: '1.4.2',
   releasedAt: '2026-08-22T10:00:00.000Z',

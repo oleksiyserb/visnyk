@@ -1,6 +1,8 @@
 import { createHash, sign as nodeSign, verify as nodeVerify } from 'node:crypto';
 import {
+  MANIFEST_SCHEMA,
   Manifest,
+  RELEASE_DESCRIPTOR_SCHEMA,
   ReleaseDescriptor,
   SignedManifest,
   SignedReleaseDescriptor,
@@ -13,10 +15,37 @@ export type VerifyResult<T> =
   | { ok: true; value: T }
   | { ok: false; code: ErrorCode; details?: Record<string, unknown> };
 
+/**
+ * Read before anything else, and before the signature. A document naming a schema this
+ * build does not implement must be refused, not read with the rules of an older one --
+ * that is what stops a client offering firmware to a desktop installer. See ADR-0011.
+ *
+ * Reported separately from a validation failure so an operator can tell "your client is
+ * too old" from "this document is malformed".
+ */
+function schemaCheck(
+  document: unknown,
+  field: 'descriptor' | 'manifest',
+  expected: string,
+): VerifyResult<never> | null {
+  const envelope = document as Record<string, { schema?: unknown } | undefined>;
+  const found = envelope?.[field]?.schema;
+  if (typeof found === 'string' && found !== expected) {
+    return failure('schema.unsupported', { expected, found });
+  }
+  return null;
+}
+
 const failure = (code: ErrorCode, details?: Record<string, unknown>): VerifyResult<never> =>
   details ? { ok: false, code, details } : { ok: false, code };
 
-function signCanonical(value: unknown, seed: string): string {
+/**
+ * The primitive under both signers. Exported for tooling that must sign a document the
+ * current schemas refuse to construct -- the conformance vectors need a validly signed
+ * document naming an older schema, to prove verifiers reject it on the schema rather
+ * than stumbling into a signature failure.
+ */
+export function signCanonical(value: unknown, seed: string): string {
   return nodeSign(null, canonicalBytes(value), privateKeyFrom(seed)).toString('base64url');
 }
 
@@ -43,6 +72,9 @@ export function verifyDescriptor(
   signed: SignedReleaseDescriptor,
   publicKey: string,
 ): VerifyResult<ReleaseDescriptor> {
+  const unsupported = schemaCheck(signed, 'descriptor', RELEASE_DESCRIPTOR_SCHEMA);
+  if (unsupported) return unsupported;
+
   const parsed = SignedReleaseDescriptor.safeParse(signed);
   if (!parsed.success) return failure('validation.failed', { issues: parsed.error.issues });
   if (keyIdOf(publicKey) !== parsed.data.keyId) {
@@ -68,6 +100,9 @@ export function verifyManifestSignature(
   signed: SignedManifest,
   keys: Readonly<Record<string, string>> | string,
 ): VerifyResult<Manifest> {
+  const unsupported = schemaCheck(signed, 'manifest', MANIFEST_SCHEMA);
+  if (unsupported) return unsupported;
+
   const parsed = SignedManifest.safeParse(signed);
   if (!parsed.success) return failure('validation.failed', { issues: parsed.error.issues });
 

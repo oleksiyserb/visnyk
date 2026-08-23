@@ -3,7 +3,7 @@ import { Channel } from './channel.js';
 import { Ed25519Signature, ProductSlug, Target, Timestamp } from './primitives.js';
 import { KeyId, ReleaseDescriptor } from './release.js';
 
-export const MANIFEST_SCHEMA = 'visnyk.manifest/1' as const;
+export const MANIFEST_SCHEMA = 'visnyk.manifest/2' as const;
 
 export const Download = z.object({
   url: z.url(),
@@ -30,6 +30,10 @@ export const Manifest = z.object({
   issuedAt: Timestamp,
   expiresAt: Timestamp,
   entitledChannels: z.array(Channel).min(1),
+  /**
+   * The newest Release of every Component the requester may have, one entry per Component
+   * per entitled Channel. A client keeps the entries for the Components it manages.
+   */
   releases: z.array(ManifestRelease).max(32),
 });
 

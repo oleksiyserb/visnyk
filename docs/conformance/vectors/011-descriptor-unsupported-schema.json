@@ -1,14 +1,14 @@
 {
-  "name": "descriptor-tampered-version",
+  "name": "descriptor-unsupported-schema",
   "kind": "descriptor",
-  "why": "A server pushing a different version than was signed.",
+  "why": "A document from an older schema version, correctly signed. It must be refused on the schema, not read with the rules of the current one. A verifier that checks the signature first and the schema never would accept it.",
   "publicKey": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc",
   "input": {
     "descriptor": {
       "schema": "visnyk.release/1",
       "productSlug": "demo-product-000001",
       "channel": "stable",
-      "version": "9.9.9",
+      "version": "1.4.2",
       "releasedAt": "2026-08-01T00:00:00.000Z",
       "artifacts": [
         {
@@ -24,6 +24,6 @@
   },
   "expect": {
     "result": "reject",
-    "code": "release.signature_invalid"
+    "code": "schema.unsupported"
   }
 }

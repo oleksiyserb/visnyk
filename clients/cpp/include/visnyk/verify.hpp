@@ -13,6 +13,15 @@
 
 namespace visnyk {
 
+/**
+ * The schema versions this build implements. A document naming anything else is refused
+ * rather than read with these rules: a client built before Components would take the
+ * entries in a manifest for alternatives of one thing and offer firmware to a desktop
+ * installer. See ADR-0011.
+ */
+inline constexpr const char* MANIFEST_SCHEMA = "visnyk.manifest/2";
+inline constexpr const char* RELEASE_DESCRIPTOR_SCHEMA = "visnyk.release/2";
+
 struct TrustAnchors {
   /** Release signing keys compiled into this binary, by key id. */
   std::map<std::string, std::string> releaseKeys;

@@ -82,7 +82,10 @@
     "noArtifacts": "This release has no files.",
     "expand": "Show the files in this release",
     "collapse": "Hide files",
-    "notes": "Release notes"
+    "notes": "Release notes",
+    "component": "Component",
+    "allComponents": "All components",
+    "componentHint": "Each component has its own version line."
   },
   "enrollments": {
     "empty": "Nobody has asked for access yet.",
@@ -343,5 +346,20 @@
     "latest": "newest",
     "noDownloads": "Nothing has been downloaded yet.",
     "noInstallations": "No installation has reported a version yet."
+  },
+  "components": {
+    "title": "Components",
+    "name": "Component",
+    "versioning": "Versions",
+    "semver": "Semantic",
+    "date": "Build date",
+    "semverExample": "1.4.2",
+    "dateExample": "2026.08.23",
+    "empty": "No component yet. Nothing can be published until there is one.",
+    "newName": "Name",
+    "nameHint": "Lowercase, as CI will pass it to --component.",
+    "newLabel": "Label",
+    "add": "Add component",
+    "hint": "Each component has its own version line, so firmware can be fixed without moving the application. The scheme cannot be changed once releases exist."
   }
 }

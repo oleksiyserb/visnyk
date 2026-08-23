@@ -16,6 +16,7 @@ import {
   Switch,
   TagList,
 } from '../../components/ui.jsx';
+import { ComponentsCard } from './ComponentsCard.jsx';
 import { ProductAdmins } from './ProductAdmins.jsx';
 
 interface Draft {
@@ -202,6 +203,8 @@ export function SettingsTab({ slug }: { slug: string }) {
           </div>
         </div>
       </Card>
+
+      <ComponentsCard slug={slug} />
 
       <ProductAdmins slug={slug} />
 

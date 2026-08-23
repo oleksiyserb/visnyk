@@ -19,6 +19,8 @@ function entry(version: string, channel: 'stable' | 'beta', targets = ['windows-
   const descriptor: ReleaseDescriptor = {
     schema: RELEASE_DESCRIPTOR_SCHEMA,
     productSlug: SLUG,
+    component: 'desktop',
+    versioning: 'semver',
     channel,
     version,
     releasedAt: '2026-08-01T00:00:00.000Z',
@@ -103,6 +105,8 @@ describe('verifySignedManifest', () => {
       {
         schema: RELEASE_DESCRIPTOR_SCHEMA,
         productSlug: SLUG,
+        component: 'desktop',
+        versioning: 'semver',
         channel: 'stable',
         version: '2.0.0',
         releasedAt: '2026-08-20T00:00:00.000Z',
@@ -137,6 +141,8 @@ describe('verifySignedManifest', () => {
       {
         schema: RELEASE_DESCRIPTOR_SCHEMA,
         productSlug: 'other-product-000001',
+        component: 'desktop',
+        versioning: 'semver',
         channel: 'stable',
         version: '5.0.0',
         releasedAt: '2026-08-20T00:00:00.000Z',

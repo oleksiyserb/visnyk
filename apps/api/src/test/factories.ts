@@ -1,16 +1,21 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { and, eq } from 'drizzle-orm';
 import {
   DEFAULT_ENROLLMENT_POLICY,
   RELEASE_DESCRIPTOR_SCHEMA,
   parseVersion,
+  sortKey,
+  versionKey,
   type Channel,
   type EnrollmentStatus,
   type ReleaseDescriptor,
+  type VersionScheme,
 } from '@visnyk/schemas';
 import { signDescriptor } from '@visnyk/manifest';
 import { issueToken } from '../auth/tokens.js';
 import {
   artifacts,
+  components,
   enrollments,
   installations,
   productAdmins,
@@ -126,6 +131,30 @@ export interface MakeReleaseOptions {
   targets?: string[];
   signingSeed: string;
   productSlug: string;
+  /** Defaults to a `default` semver Component, created on demand. */
+  component?: string;
+  versioning?: VersionScheme;
+}
+
+/** Finds or creates one, so a case that does not care about Components need not say so. */
+export async function makeComponent(
+  db: TestDatabase,
+  productId: string,
+  name = 'default',
+  versioning: VersionScheme = 'semver',
+): Promise<{ id: string }> {
+  const [existing] = await db
+    .select({ id: components.id })
+    .from(components)
+    .where(and(eq(components.productId, productId), eq(components.name, name)))
+    .limit(1);
+  if (existing) return existing;
+
+  const [row] = await db
+    .insert(components)
+    .values({ productId, name, versioning })
+    .returning({ id: components.id });
+  return row!;
 }
 
 export async function makeRelease(
@@ -134,9 +163,13 @@ export async function makeRelease(
   options: MakeReleaseOptions,
 ): Promise<{ id: string; descriptor: ReleaseDescriptor }> {
   const targets = options.targets ?? ['windows-x64'];
+  const versioning = options.versioning ?? 'semver';
+  const component = await makeComponent(db, productId, options.component ?? 'default', versioning);
   const descriptor: ReleaseDescriptor = {
     schema: RELEASE_DESCRIPTOR_SCHEMA,
     productSlug: options.productSlug,
+    component: options.component ?? 'default',
+    versioning,
     channel: options.channel ?? 'stable',
     version: options.version,
     releasedAt: new Date().toISOString(),
@@ -148,22 +181,26 @@ export async function makeRelease(
     })),
   };
   const signed = signDescriptor(descriptor, options.signingSeed);
-  const parsed = parseVersion(options.version);
+  const sort = sortKey(versioning, options.version);
+  const prerelease = versioning === 'semver' ? parseVersion(options.version).prerelease.join('.') : '';
 
   const [release] = await db
     .insert(releases)
     .values({
       productId,
+      componentId: component.id,
       version: options.version,
+      versionKey: versionKey(versioning, options.version),
       channel: descriptor.channel,
       status: options.status ?? 'published',
       descriptor: signed.descriptor,
       signature: signed.signature,
       keyId: signed.keyId,
-      sortMajor: parsed.major,
-      sortMinor: parsed.minor,
-      sortPatch: parsed.patch,
-      sortPrerelease: parsed.prerelease.join('.'),
+      sortMajor: sort.major,
+      sortMinor: sort.minor,
+      sortPatch: sort.patch,
+      sortBuild: sort.build,
+      sortPrerelease: prerelease,
       publishedAt: new Date(),
     })
     .returning({ id: releases.id });

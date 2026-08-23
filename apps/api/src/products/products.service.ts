@@ -12,6 +12,7 @@ import { issueToken } from '../auth/tokens.js';
 import { ApiException } from '../common/api-exception.js';
 import { DATABASE, type Database } from '../db/client.js';
 import {
+  components,
   productAdmins,
   productSigningKeys,
   products,
@@ -44,18 +45,61 @@ export interface CreateProductInput {
 export class ProductsService {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
+  /**
+   * A Product is created with one Component, because publishing needs one and a Product
+   * that cannot be published to is not a Product. A single-Component Product behaves as
+   * if Components did not exist, which is the point of ADR-0011.
+   */
   async create(input: CreateProductInput) {
-    const [row] = await this.db
-      .insert(products)
-      .values({
-        slug: buildSlug(input.name),
-        name: input.name,
-        ...(input.description ? { description: input.description } : {}),
-        audience: input.audience,
-        enrollmentPolicy: input.enrollmentPolicy ?? DEFAULT_ENROLLMENT_POLICY,
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(products)
+        .values({
+          slug: buildSlug(input.name),
+          name: input.name,
+          ...(input.description ? { description: input.description } : {}),
+          audience: input.audience,
+          enrollmentPolicy: input.enrollmentPolicy ?? DEFAULT_ENROLLMENT_POLICY,
+        })
+        .returning();
+      await tx.insert(components).values({ productId: row!.id, name: 'default', label: 'Default' });
+      return row!;
+    });
+  }
+
+  listComponents(productId: string) {
+    return this.db
+      .select({
+        id: components.id,
+        name: components.name,
+        label: components.label,
+        versioning: components.versioning,
+        createdAt: components.createdAt,
+        releaseCount: sql<number>`(
+          select count(*)::int from "releases" where "releases"."component_id" = "components"."id"
+        )`,
       })
-      .returning();
-    return row!;
+      .from(components)
+      .where(eq(components.productId, productId))
+      .orderBy(components.name);
+  }
+
+  async addComponent(
+    productId: string,
+    input: { name: string; label?: string | undefined; versioning: 'semver' | 'date' },
+  ) {
+    const [row] = await this.db
+      .insert(components)
+      .values({
+        productId,
+        name: input.name,
+        ...(input.label ? { label: input.label } : {}),
+        versioning: input.versioning,
+      })
+      .onConflictDoNothing()
+      .returning({ id: components.id });
+    if (!row) throw ApiException.conflict('release.component_exists', { name: input.name });
+    return row;
   }
 
   async findById(productId: string) {

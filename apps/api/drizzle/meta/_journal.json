@@ -36,6 +36,13 @@
       "when": 1787488848726,
       "tag": "0004_daily-download-rollup",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1787490890784,
+      "tag": "0005_components",
+      "breakpoints": true
     }
   ]
 }

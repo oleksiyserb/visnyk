@@ -12,6 +12,7 @@ import {
   canonicalize,
   keyIdOf,
   publicKeyOf,
+  signCanonical,
   signDescriptor,
   signManifest,
 } from '../../packages/manifest/dist/index.js';
@@ -36,8 +37,10 @@ const NOW = '2026-08-22T12:00:00.000Z';
 const sha = (c) => c.repeat(64);
 
 const descriptor = (over = {}) => ({
-  schema: 'visnyk.release/1',
+  schema: 'visnyk.release/2',
   productSlug: SLUG,
+  component: 'desktop',
+  versioning: 'semver',
   channel: 'stable',
   version: '1.4.2',
   releasedAt: '2026-08-01T00:00:00.000Z',
@@ -58,7 +61,7 @@ const entry = (signed, targets = ['windows-x64']) => ({
 });
 
 const manifest = (over = {}) => ({
-  schema: 'visnyk.manifest/1',
+  schema: 'visnyk.manifest/2',
   productSlug: SLUG,
   productName: 'Demo Product',
   serial: 42,
@@ -136,6 +139,24 @@ descriptorCase(
   signDescriptor(descriptor(), RELEASE),
   keys.release.publicKey,
   { result: 'accept' },
+);
+
+const legacyDescriptor = {
+  ...descriptor(),
+  schema: 'visnyk.release/1',
+};
+delete legacyDescriptor.component;
+delete legacyDescriptor.versioning;
+descriptorCase(
+  'descriptor-unsupported-schema',
+  'A document from an older schema version, correctly signed. It must be refused on the schema, not read with the rules of the current one. A verifier that checks the signature first and the schema never would accept it.',
+  {
+    descriptor: legacyDescriptor,
+    signature: signCanonical(legacyDescriptor, RELEASE),
+    keyId: keys.release.keyId,
+  },
+  keys.release.publicKey,
+  { result: 'reject', code: 'schema.unsupported' },
 );
 
 const tamperedVersion = clone(signDescriptor(descriptor(), RELEASE));

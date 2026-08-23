@@ -3,6 +3,12 @@
  * See docs/scope-v1.md.
  */
 export const ERROR_CODES = [
+  /**
+   * The document names a schema version this build does not implement. Refusing is the
+   * point: a client that reads a newer document with older rules misreads it. See
+   * ADR-0011.
+   */
+  'schema.unsupported',
   'auth.invalid_credentials',
   'auth.totp_required',
   'auth.totp_invalid',
@@ -22,6 +28,9 @@ export const ERROR_CODES = [
   'product.not_found',
   'route.not_found',
   'release.version_exists',
+  'release.unknown_component',
+  'release.component_exists',
+  'release.versioning_mismatch',
   'release.signing_key_exists',
   'release.signature_invalid',
   'release.unknown_signing_key',

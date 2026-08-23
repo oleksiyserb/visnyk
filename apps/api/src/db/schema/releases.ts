@@ -13,11 +13,36 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import type { ReleaseDescriptor } from '@visnyk/schemas';
-import { channelEnum, releaseStatusEnum, uploadStatusEnum } from './enums.js';
+import { channelEnum, releaseStatusEnum, uploadStatusEnum, versionSchemeEnum } from './enums.js';
 import { users } from './identity.js';
 import { products, publishers } from './products.js';
 
 const now = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+
+/**
+ * A separately versioned thing inside a Product. A Product with one Component behaves as
+ * it did before Components existed. See ADR-0011.
+ */
+export const components = pgTable(
+  'components',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    productId: uuid()
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    label: text(),
+    /** How this Component's versions are written and ordered. See ADR-0012. */
+    versioning: versionSchemeEnum().notNull().default('semver'),
+    createdAt: now(),
+  },
+  (t) => [uniqueIndex('components_product_name_key').on(t.productId, t.name)],
+);
+
+export const componentsRelations = relations(components, ({ one, many }) => ({
+  product: one(products, { fields: [components.productId], references: [products.id] }),
+  releases: many(releases),
+}));
 
 export const releases = pgTable(
   'releases',
@@ -26,7 +51,15 @@ export const releases = pgTable(
     productId: uuid()
       .notNull()
       .references(() => products.id, { onDelete: 'cascade' }),
+    componentId: uuid()
+      .notNull()
+      .references(() => components.id, { onDelete: 'cascade' }),
     version: text().notNull(),
+    /**
+     * One spelling per build, so `2026.08.23` and `2026-08-23` collide as the duplicate
+     * they are. The server cannot normalise `version` itself -- CI signed those bytes.
+     */
+    versionKey: text().notNull(),
     channel: channelEnum().notNull(),
     status: releaseStatusEnum().notNull().default('draft'),
     /** Stored verbatim: the bytes the signature covers must survive a round trip. */
@@ -37,6 +70,8 @@ export const releases = pgTable(
     sortMajor: integer().notNull(),
     sortMinor: integer().notNull(),
     sortPatch: integer().notNull(),
+    /** The build within a day for the date scheme; always 0 for semver. */
+    sortBuild: integer().notNull().default(0),
     /** Empty string sorts after any prerelease tag, matching semver precedence. */
     sortPrerelease: text().notNull().default(''),
     publishedAt: timestamp({ withTimezone: true }),
@@ -47,9 +82,9 @@ export const releases = pgTable(
     createdAt: now(),
   },
   (t) => [
-    uniqueIndex('releases_product_version_key').on(t.productId, t.version),
+    uniqueIndex('releases_component_version_key').on(t.componentId, t.versionKey),
     index('releases_published_idx')
-      .on(t.productId, t.channel, t.sortMajor, t.sortMinor, t.sortPatch)
+      .on(t.componentId, t.channel, t.sortMajor, t.sortMinor, t.sortPatch, t.sortBuild)
       .where(sql`${t.status} = 'published'`),
   ],
 );
@@ -102,6 +137,7 @@ export const uploadSessions = pgTable(
 
 export const releasesRelations = relations(releases, ({ one, many }) => ({
   product: one(products, { fields: [releases.productId], references: [products.id] }),
+  component: one(components, { fields: [releases.componentId], references: [components.id] }),
   artifacts: many(artifacts),
 }));
 

@@ -1,31 +1,34 @@
 {
-  "name": "manifest-expired",
+  "name": "manifest-server-key-overlap",
   "kind": "manifest",
-  "why": "Past its expiry, even though every signature is valid.",
+  "why": "A client pinning both the old and the new server key accepts a manifest signed by either. This is what makes rotation possible — see ADR-0009.",
   "now": "2026-08-22T12:00:00.000Z",
   "releaseKeys": {
     "ELpoLIrRNROXHotW": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc"
   },
   "serverKeys": {
-    "EyW4UMKHGRbq4gPw": "oJql9HpnWYAv-VX43C0qFKXJnSO-l_hkEn_5ODRVpPA"
+    "EyW4UMKHGRbq4gPw": "oJql9HpnWYAv-VX43C0qFKXJnSO-l_hkEn_5ODRVpPA",
+    "bI-GB9vocHemKimQ": "F8t5-ytBIPKx7GXkGY1uCLKOgT_rAeSkAIObheGAgM4"
   },
   "lastAcceptedSerial": null,
   "input": {
     "manifest": {
-      "schema": "visnyk.manifest/1",
+      "schema": "visnyk.manifest/2",
       "productSlug": "demo-product-000001",
       "productName": "Demo Product",
       "serial": 42,
-      "issuedAt": "2026-08-01T00:00:00.000Z",
-      "expiresAt": "2026-08-02T00:00:00.000Z",
+      "issuedAt": "2026-08-22T11:55:00.000Z",
+      "expiresAt": "2026-08-22T23:55:00.000Z",
       "entitledChannels": [
         "stable"
       ],
       "releases": [
         {
           "descriptor": {
-            "schema": "visnyk.release/1",
+            "schema": "visnyk.release/2",
             "productSlug": "demo-product-000001",
+            "component": "desktop",
+            "versioning": "semver",
             "channel": "stable",
             "version": "1.4.2",
             "releasedAt": "2026-08-01T00:00:00.000Z",
@@ -38,7 +41,7 @@
               }
             ]
           },
-          "signature": "XZE6-bYh0AfNrpBMgWIz0hzNNDVUqOq1atYHNsnOdKqC3iubOM2gqe3mBN2JoPu9CQ_7jRpJNc1nUL1oGMe_Aw",
+          "signature": "aa0URefTiO6NyEros7Syzx1QGhO4XZ0rHBnGmwzQa_PKNWs3Wm5AeKCiALUeeH8IFW4vYB3A9YSvulbHQGWqAw",
           "keyId": "ELpoLIrRNROXHotW",
           "downloads": {
             "windows-x64": {
@@ -49,11 +52,14 @@
         }
       ]
     },
-    "signature": "QzS7juPJi_fueEBnwWQrXqzEB6Jp2vFmmQiCMMcktfmjxKGNQJ9w3JJMBy8Tgvm-0Sy3HmU8c0luLWpRgBjxAg",
+    "signature": "oRMRZL6bXYH8c9OXrRKZjhTCQz2Z_WaazRniHbCXHLgg4uAWG9RuRklhTLUlyMNlYpv4d8AyM06ntKwU8w_bAA",
     "keyId": "EyW4UMKHGRbq4gPw"
   },
   "expect": {
-    "result": "reject",
-    "code": "auth.token_expired"
+    "result": "accept",
+    "releases": [
+      "1.4.2"
+    ],
+    "skipped": []
   }
 }

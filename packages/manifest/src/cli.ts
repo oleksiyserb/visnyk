@@ -5,6 +5,8 @@ import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
   Channel,
+  isValidVersion,
+  VersionScheme,
   RELEASE_DESCRIPTOR_SCHEMA,
   SignedReleaseDescriptor,
   type DescriptorArtifact,
@@ -25,7 +27,8 @@ const USAGE = `visnyk-sign — build and sign a Release Descriptor
       Generate the server's symmetric secret (VISNYK_SECRET_KEY). Unlike a signing
       key nobody pins this, so it can be replaced whenever.
 
-  sign --product <slug> --version <semver> [--channel stable|beta]
+  sign --product <slug> --component <name> --version <version>
+       [--versioning semver|date] [--channel stable|beta]
        --artifact <target>=<path> [--artifact ...]
        [--notes-file <path>] [--released-at <iso>] [--out <path>]
       Reads the private key from VISNYK_SIGNING_KEY.
@@ -57,7 +60,9 @@ async function sign(argv: string[]): Promise<void> {
     args: argv,
     options: {
       product: { type: 'string' },
+      component: { type: 'string' },
       version: { type: 'string' },
+      versioning: { type: 'string', default: 'semver' },
       channel: { type: 'string', default: 'stable' },
       artifact: { type: 'string', multiple: true, default: [] },
       'notes-file': { type: 'string' },
@@ -69,7 +74,13 @@ async function sign(argv: string[]): Promise<void> {
   const seed = process.env['VISNYK_SIGNING_KEY'];
   if (!seed) throw new Error('VISNYK_SIGNING_KEY is not set');
   if (!values.product) throw new Error('--product is required');
+  if (!values.component) throw new Error('--component is required');
   if (!values.version) throw new Error('--version is required');
+
+  const versioning = VersionScheme.parse(values.versioning);
+  if (!isValidVersion(versioning, values.version)) {
+    throw new Error(`"${values.version}" is not a valid ${versioning} version`);
+  }
   if (values.artifact.length === 0) throw new Error('at least one --artifact is required');
 
   const artifacts: DescriptorArtifact[] = [];
@@ -89,6 +100,8 @@ async function sign(argv: string[]): Promise<void> {
   const descriptor: ReleaseDescriptor = {
     schema: RELEASE_DESCRIPTOR_SCHEMA,
     productSlug: values.product,
+    component: values.component,
+    versioning,
     channel: Channel.parse(values.channel),
     version: values.version,
     releasedAt: values['released-at'] ?? new Date().toISOString(),
