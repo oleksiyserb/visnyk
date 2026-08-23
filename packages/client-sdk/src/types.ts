@@ -31,6 +31,8 @@ export interface ClientOptions {
    */
   serverKeys?: Readonly<Record<string, string>>;
   storage: ClientStorage;
+  /** Which thing this build is. A manifest carries every Component of the Product. */
+  component: string;
   target: string;
   currentVersion: string;
   fetch?: typeof globalThis.fetch;

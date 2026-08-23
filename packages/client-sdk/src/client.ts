@@ -101,6 +101,7 @@ export class VisnykClient {
     }
 
     const chosen = pickUpdate(manifest, {
+      component: this.options.component,
       currentVersion: this.options.currentVersion,
       target: this.options.target,
       subscribedChannel: state.channel ?? 'stable',
