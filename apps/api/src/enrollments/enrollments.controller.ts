@@ -27,7 +27,9 @@ import { ProductGuard } from '../auth/product.guard.js';
 import { zod } from '../common/zod.pipe.js';
 import { EnrollmentsService } from './enrollments.service.js';
 
-const ListQuery = z.object({
+/** Exported so the wire contract can be tested: zod drops a key it does not know, so a
+ * misspelling here disables a filter without failing anything. */
+export const ListQuery = z.object({
   status: z.enum(ENROLLMENT_STATUSES).optional(),
   access: z.enum(['granted', 'denied']).optional(),
   channel: z.enum(CHANNELS).optional(),
