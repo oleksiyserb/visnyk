@@ -279,7 +279,8 @@
     "you": "you",
     "filterAll": "All",
     "filterActive": "Active",
-    "filterSuspended": "Suspended"
+    "filterSuspended": "Suspended",
+    "loadMore": "Load more"
   },
   "audit": {
     "title": "Audit log",

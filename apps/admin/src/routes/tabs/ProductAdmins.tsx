@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { endpoints, type AdminUser, type ProductAdmin } from '../../lib/api.js';
+import { endpoints, type ProductAdmin, type UserPage } from '../../lib/api.js';
 import { messageFor } from '../../lib/errors.js';
 import { useDebounced } from '../../lib/useDebounced.js';
 import { useElevation } from '../../components/Elevation.jsx';
@@ -40,7 +40,7 @@ export function ProductAdmins({ slug }: { slug: string }) {
    * Only ever asked once somebody types. Fetching the whole user table to fill a picker
    * was the previous behaviour, and it happened on every visit to this tab.
    */
-  const candidates = useQuery<AdminUser[]>({
+  const candidates = useQuery<UserPage>({
     queryKey: ['user-search', q],
     queryFn: () => endpoints.users({ q, status: 'active' }),
     enabled: me.data?.isServerAdmin === true && q.trim().length > 0,
@@ -75,7 +75,7 @@ export function ProductAdmins({ slug }: { slug: string }) {
   );
 
   const alreadyAdmin = new Set((admins.data ?? []).map((a) => a.userId));
-  const matches = (candidates.data ?? []).filter((user) => !alreadyAdmin.has(user.id));
+  const matches = (candidates.data?.users ?? []).filter((user) => !alreadyAdmin.has(user.id));
 
   return (
     <Card
