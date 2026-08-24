@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { endpoints, type UserPage } from '../lib/api.js';
@@ -13,6 +13,8 @@ import {
   Callout,
   Card,
   Cell,
+  Dialog,
+  Field,
   Input,
   Row,
   Select,
@@ -29,6 +31,7 @@ export function UsersPage() {
 
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const q = useDebounced(search);
@@ -79,7 +82,10 @@ export function UsersPage() {
       <Card
         title={t('users.title')}
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="primary" onClick={() => setCreating(true)}>
+              {t('users.create')}
+            </Button>
             <div className="w-64">
               <Input
                 placeholder={t('users.search')}
@@ -187,6 +193,8 @@ export function UsersPage() {
         </Collection>
       </Card>
 
+      <CreatePersonDialog open={creating} onClose={() => setCreating(false)} />
+
       {users.hasNextPage ? (
         <div className="flex justify-center">
           <Button onClick={() => void users.fetchNextPage()} disabled={users.isFetchingNextPage}>
@@ -196,5 +204,85 @@ export function UsersPage() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * An admin may open an account rather than waiting to be asked. It grants nothing: the
+ * person still enrols, or is enrolled, before they can install anything.
+ */
+function CreatePersonDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const guard = useElevation();
+  const [identifier, setIdentifier] = useState('');
+  const [email, setEmail] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const create = useMutation({
+    mutationFn: () =>
+      guard(() =>
+        endpoints.createUser({
+          identifier: identifier.trim(),
+          ...(email.trim() ? { email: email.trim() } : {}),
+          ...(fullName.trim() ? { fullName: fullName.trim() } : {}),
+        }),
+      ),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['users'] });
+      setIdentifier('');
+      setEmail('');
+      setFullName('');
+      onClose();
+    },
+    onError: (cause) => setError(messageFor(cause, t)),
+  });
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    create.mutate();
+  };
+
+  return (
+    <Dialog open={open} title={t('users.createTitle')} onClose={onClose}>
+      <form onSubmit={submit} className="flex flex-col gap-3">
+        {error ? <Callout>{error}</Callout> : null}
+        <Field label={t('users.identifier')} htmlFor="new-identifier">
+          <Input
+            id="new-identifier"
+            required
+            minLength={2}
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+          />
+        </Field>
+        <Field label={t('users.fullName')} htmlFor="new-full-name">
+          <Input
+            id="new-full-name"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+          />
+        </Field>
+        <Field label={t('enrollments.email')} hint={t('users.createHint')} htmlFor="new-email">
+          <Input
+            id="new-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </Field>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button type="submit" variant="primary" disabled={create.isPending}>
+            {create.isPending ? <Spinner /> : null}
+            {t('users.create')}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }

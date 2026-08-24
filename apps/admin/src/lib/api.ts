@@ -400,8 +400,17 @@ export const endpoints = {
   removeProductAdmin: (slug: string, userId: string) =>
     api.delete<void>(`${p(slug)}/admins/${userId}`),
 
-  users: (params: { q?: string; status?: string; serverAdmin?: 'true'; before?: string } = {}) =>
-    api.get<UserPage>(`/admin/users${query(params)}`),
+  users: (
+    params: {
+      q?: string;
+      status?: string;
+      serverAdmin?: 'true';
+      role?: 'any' | 'server' | 'product';
+      before?: string;
+    } = {},
+  ) => api.get<UserPage>(`/admin/users${query(params)}`),
+  createUser: (body: { identifier: string; email?: string; fullName?: string }) =>
+    api.post<{ id: string; identifier: string }>('/admin/users', body),
   setUserStatus: (userId: string, status: 'active' | 'suspended') =>
     api.post<void>(`/admin/users/${userId}/status`, { status }),
   setServerAdmin: (userId: string, isServerAdmin: boolean) =>

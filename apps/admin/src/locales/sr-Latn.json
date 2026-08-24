@@ -304,7 +304,12 @@
     "filterAll": "Svi",
     "filterActive": "Aktivni",
     "filterSuspended": "Suspendovani",
-    "loadMore": "Učitaj još"
+    "loadMore": "Učitaj još",
+    "createTitle": "Otvori nalog",
+    "create": "Dodaj osobu",
+    "createHint": "Otvara nalog. Još nema nikakav kredencijal dok se ne prijavi ili mu ga ne postavite, ni pristup dok mu ga neko ne odobri.",
+    "identifier": "Prijava",
+    "fullName": "Puno ime"
   },
   "audit": {
     "title": "Dnevnik revizije",
@@ -340,9 +345,10 @@
     "procedure": "Instalacija koja ništa ne javlja nije dokaz bezbednosti — to je klijent prestar da bi se izjasnio. Cela procedura je u docs/operations.md.",
     "pageTitle": "Server",
     "inspect": "Instalacije",
-    "admins": "Administratori servera",
-    "noAdmins": "Ovim serverom niko ne administrira.",
-    "blockersHint": "Ovi proizvodi i dalje imaju instalacije koje bi prestale da prihvataju manifeste ako se ključ servera sada promeni. Brojevi kažu koliko, nikada ko."
+    "admins": "Ko ima ulogu",
+    "noAdmins": "Niko na ovom serveru nema ulogu.",
+    "blockersHint": "Ovi proizvodi i dalje imaju instalacije koje bi prestale da prihvataju manifeste ako se ključ servera sada promeni. Brojevi kažu koliko, nikada ko.",
+    "adminsHint": "Administratori servera i administratori proizvoda. Član koji samo dobija softver se ovde ne pojavljuje — do Visnyka stiže kroz aplikaciju koju je dobio."
   },
   "notifications": {
     "title": "E-mailovi o zahtevima za pristup",
