@@ -8,6 +8,7 @@ import { useElevation } from '../../components/Elevation.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { ArtifactList } from './ArtifactList.jsx';
 import { Collection } from '../../components/Collection.jsx';
+import { CurrentBuilds } from './CurrentBuilds.jsx';
 import {
   Button,
   Callout,
@@ -56,109 +57,113 @@ export function ReleasesTab({ slug }: { slug: string }) {
   });
 
   return (
-    <Card title={t('product.releases')}>
-      {error ? (
-        <div className="p-3">
-          <Callout>{error}</Callout>
-        </div>
-      ) : null}
+    <div className="flex flex-col gap-4">
+      <CurrentBuilds slug={slug} />
 
-      <Collection query={releases} empty={t('releases.empty')}>
-        {(rows) => (
-          <Table
-            head={[
-              t('releases.version'),
-              t('releases.channel'),
-              t('releases.status'),
-              t('releases.signedBy'),
-              t('releases.published'),
-              '',
-            ]}
-          >
-            {rows.flatMap((release) => [
-              <Row key={release.id}>
-                <Cell>
-                  <button
-                    onClick={() =>
-                      setExpanded(expanded === release.version ? null : release.version)
-                    }
-                    aria-expanded={expanded === release.version}
-                    className="vk-disclosure text-sm"
-                    title={t('releases.expand')}
-                  >
-                    {release.version}
-                  </button>
-                </Cell>
-                <Cell>
-                  <StatusBadge status={release.channel} />
-                </Cell>
-                <Cell>
-                  <StatusBadge status={release.status} />
-                  {release.yankReason ? (
-                    <span className="ml-2 text-xs text-faint">{release.yankReason}</span>
-                  ) : null}
-                </Cell>
-                <Cell>
-                  <code className="font-mono text-xs text-muted">{release.keyId}</code>
-                </Cell>
-                <Cell className="text-muted">
-                  {formatDate(release.publishedAt) ?? t('common.none')}
-                </Cell>
-                <Cell className="text-right">
-                  {release.status === 'yanked' ? (
-                    <Button size="sm" onClick={() => unyank.mutate(release)}>
-                      {t('releases.unyank')}
-                    </Button>
-                  ) : (
-                    <Button size="sm" variant="danger" onClick={() => setYanking(release)}>
-                      {t('releases.yank')}
-                    </Button>
-                  )}
-                </Cell>
-              </Row>,
-              ...(expanded === release.version
-                ? [
-                    <tr key={`${release.id}-files`} className="border-b border-line">
-                      <td colSpan={6} className="p-0">
-                        <div className="vk-reveal">
-                          <div>
-                            <ArtifactList slug={slug} version={release.version} />
-                          </div>
-                        </div>
-                      </td>
-                    </tr>,
-                  ]
-                : []),
-            ])}
-          </Table>
-        )}
-      </Collection>
-
-      <Dialog
-        open={yanking !== null}
-        title={t('releases.yankTitle', { version: yanking?.version ?? '' })}
-        onClose={() => setYanking(null)}
-      >
-        <div className="flex flex-col gap-3">
-          <p className="text-xs text-muted">{t('releases.yankHelp')}</p>
-          <Field label={t('releases.reason')} htmlFor="yank-reason">
-            <Input id="yank-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
-          </Field>
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setYanking(null)}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              variant="danger"
-              disabled={yank.isPending}
-              onClick={() => yanking && yank.mutate(yanking)}
-            >
-              {yank.isPending ? <Spinner /> : null}
-              {t('releases.yank')}
-            </Button>
+      <Card title={t('product.releases')}>
+        {error ? (
+          <div className="p-3">
+            <Callout>{error}</Callout>
           </div>
-        </div>
-      </Dialog>
-    </Card>
+        ) : null}
+
+        <Collection query={releases} empty={t('releases.empty')}>
+          {(rows) => (
+            <Table
+              head={[
+                t('releases.version'),
+                t('releases.channel'),
+                t('releases.status'),
+                t('releases.signedBy'),
+                t('releases.published'),
+                '',
+              ]}
+            >
+              {rows.flatMap((release) => [
+                <Row key={release.id}>
+                  <Cell>
+                    <button
+                      onClick={() =>
+                        setExpanded(expanded === release.version ? null : release.version)
+                      }
+                      aria-expanded={expanded === release.version}
+                      className="vk-disclosure text-sm"
+                      title={t('releases.expand')}
+                    >
+                      {release.version}
+                    </button>
+                  </Cell>
+                  <Cell>
+                    <StatusBadge status={release.channel} />
+                  </Cell>
+                  <Cell>
+                    <StatusBadge status={release.status} />
+                    {release.yankReason ? (
+                      <span className="ml-2 text-xs text-faint">{release.yankReason}</span>
+                    ) : null}
+                  </Cell>
+                  <Cell>
+                    <code className="font-mono text-xs text-muted">{release.keyId}</code>
+                  </Cell>
+                  <Cell className="text-muted">
+                    {formatDate(release.publishedAt) ?? t('common.none')}
+                  </Cell>
+                  <Cell className="text-right">
+                    {release.status === 'yanked' ? (
+                      <Button size="sm" onClick={() => unyank.mutate(release)}>
+                        {t('releases.unyank')}
+                      </Button>
+                    ) : (
+                      <Button size="sm" variant="danger" onClick={() => setYanking(release)}>
+                        {t('releases.yank')}
+                      </Button>
+                    )}
+                  </Cell>
+                </Row>,
+                ...(expanded === release.version
+                  ? [
+                      <tr key={`${release.id}-files`} className="border-b border-line">
+                        <td colSpan={6} className="p-0">
+                          <div className="vk-reveal">
+                            <div>
+                              <ArtifactList slug={slug} version={release.version} />
+                            </div>
+                          </div>
+                        </td>
+                      </tr>,
+                    ]
+                  : []),
+              ])}
+            </Table>
+          )}
+        </Collection>
+
+        <Dialog
+          open={yanking !== null}
+          title={t('releases.yankTitle', { version: yanking?.version ?? '' })}
+          onClose={() => setYanking(null)}
+        >
+          <div className="flex flex-col gap-3">
+            <p className="text-xs text-muted">{t('releases.yankHelp')}</p>
+            <Field label={t('releases.reason')} htmlFor="yank-reason">
+              <Input id="yank-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+            </Field>
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setYanking(null)}>
+                {t('common.cancel')}
+              </Button>
+              <Button
+                variant="danger"
+                disabled={yank.isPending}
+                onClick={() => yanking && yank.mutate(yanking)}
+              >
+                {yank.isPending ? <Spinner /> : null}
+                {t('releases.yank')}
+              </Button>
+            </div>
+          </div>
+        </Dialog>
+      </Card>
+    </div>
   );
 }
