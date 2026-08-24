@@ -12,7 +12,6 @@ export interface SnippetContext {
   productSlug: string;
   releaseKeys: Record<string, string>;
   serverKeys: Record<string, string>;
-  component: string;
 }
 
 interface ClientSnippets {
@@ -39,7 +38,6 @@ function typescript(context: SnippetContext): ClientSnippets {
       'const client = new VisnykClient({',
       `  server: '${context.serverUrl}',`,
       `  productSlug: '${context.productSlug}',`,
-      `  component: '${context.component}',`,
       release
         ? `  releaseKeys: { '${release[0]}': '${release[1]}' },`
         : '  releaseKeys: { /* register a signing key first */ },',
@@ -87,7 +85,6 @@ function python(context: SnippetContext): ClientSnippets {
       'client = VisnykClient(',
       `    server="${context.serverUrl}",`,
       `    product_slug="${context.productSlug}",`,
-      `    component="${context.component}",`,
       release
         ? `    release_keys={"${release[0]}": "${release[1]}"},`
         : '    release_keys={},  # register a signing key first',
@@ -165,7 +162,7 @@ function cpp(context: SnippetContext): ClientSnippets {
       '}',
       '',
       'visnyk::UpdateQuery query;',
-      `query.component = "${context.component}";`,
+      `query.productSlug = "${context.productSlug}";`,
       'query.target = "windows-x64";',
       'query.currentVersion = APP_VERSION;',
       'query.subscribedChannel = "stable";',

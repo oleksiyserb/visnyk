@@ -2,42 +2,39 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { ApiException } from '../common/api-exception.js';
 import { DATABASE, type Database } from '../db/client.js';
-import { artifacts, components, products, releases } from '../db/schema/index.js';
+import { artifacts, products, releases } from '../db/schema/index.js';
 
 @Injectable()
 export class ReleasesService {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  list(productId: string, componentName?: string) {
-    return this.db
-      .select({
-        id: releases.id,
-        component: components.name,
-        versioning: components.versioning,
-        version: releases.version,
-        channel: releases.channel,
-        status: releases.status,
-        keyId: releases.keyId,
-        publishedAt: releases.publishedAt,
-        yankedAt: releases.yankedAt,
-        yankReason: releases.yankReason,
-        createdAt: releases.createdAt,
-      })
-      .from(releases)
-      .innerJoin(components, eq(components.id, releases.componentId))
-      .where(
-        componentName
-          ? and(eq(releases.productId, productId), eq(components.name, componentName))
-          : eq(releases.productId, productId),
-      )
-      // Component first, so the list reads as version lines rather than one mixed stream.
-      .orderBy(
-        components.name,
-        desc(releases.sortMajor),
-        desc(releases.sortMinor),
-        desc(releases.sortPatch),
-        desc(releases.sortBuild),
-      );
+  list(productId: string) {
+    return (
+      this.db
+        .select({
+          id: releases.id,
+          versioning: products.versioning,
+          version: releases.version,
+          channel: releases.channel,
+          status: releases.status,
+          keyId: releases.keyId,
+          publishedAt: releases.publishedAt,
+          yankedAt: releases.yankedAt,
+          yankReason: releases.yankReason,
+          createdAt: releases.createdAt,
+        })
+        .from(releases)
+        .innerJoin(products, eq(products.id, releases.productId))
+        .where(eq(releases.productId, productId))
+        // Empty sorts last in descending order, which puts a release above its prereleases.
+        .orderBy(
+          desc(releases.sortMajor),
+          desc(releases.sortMinor),
+          desc(releases.sortPatch),
+          desc(sql`${releases.sortPrerelease} = ''`),
+          desc(releases.sortPrerelease),
+        )
+    );
   }
 
   async detail(productId: string, version: string) {

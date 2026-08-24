@@ -1,5 +1,8 @@
 # A Product ships several Components, each with its own version line
 
+> **Superseded by [ADR-0013](0013-firmware-is-a-product-without-members.md).** Components
+> are gone: a Firmware is a Product without Members, and an Application carries it.
+
 A Product was one version line. Its Release carried one artifact per Target, so a desktop
 application and the ESP32 firmware it flashes travelled under the same version number and
 shipped together. Fixing the firmware meant publishing a new version of the application

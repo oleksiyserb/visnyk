@@ -114,11 +114,19 @@ bool parseTimestamp(const std::string& text, std::int64_t& out) {
 namespace {
 
 // A document naming a schema this build does not implement is refused, never read with
-// the rules of the one it does. Without this a client built before Components takes the
-// three entries in a manifest for alternatives of one thing and offers ESP32 firmware to
-// a desktop installer. See ADR-0011.
+// the rules of the one it does. Without this a client built before Firmware became a
+// Product takes the entries in a manifest for alternatives of one thing and offers ESP32
+// firmware to a desktop installer. See ADR-0013.
 bool schemaMatches(const Json& document, const char* expected) {
   return document["schema"].asString() == expected;
+}
+
+/** Whether the manifest declares this Product as Firmware it carries. See ADR-0013. */
+bool carries(const Json& manifest, const std::string& slug) {
+  for (const Json& entry : manifest["carries"].asArray()) {
+    if (entry.asString() == slug) return true;
+  }
+  return false;
 }
 
 }  // namespace
@@ -209,7 +217,10 @@ ManifestResult verifyManifest(const Json& signedManifest, const TrustAnchors& an
     if (!verifyOver(entry["descriptor"], entry["signature"].asString(), releaseKey, crypto)) {
       return reject("release.signature_invalid");
     }
-    if (entry["descriptor"]["productSlug"].asString() != productSlug) {
+    // This Product, or a Firmware it declares it carries. A valid signature is not enough
+    // on its own: an undeclared release has no business in this document. See ADR-0013.
+    const std::string entrySlug = entry["descriptor"]["productSlug"].asString();
+    if (entrySlug != productSlug && !carries(manifest, entrySlug)) {
       return reject("release.descriptor_mismatch");
     }
     kept.push_back(entry);
@@ -230,7 +241,7 @@ Json pickUpdate(const Json& manifest, const UpdateQuery& query) {
     const Json& descriptor = entry["descriptor"];
     // Entries for other Components are not older versions of this one; they are other
     // things entirely, and comparing their versions would be meaningless.
-    if (descriptor["component"].asString() != query.component) continue;
+    if (descriptor["productSlug"].asString() != query.productSlug) continue;
     const std::string channel = descriptor["channel"].asString();
     if (query.subscribedChannel != "beta" && channel != "stable") continue;
     if (!entry["downloads"].contains(query.target)) continue;

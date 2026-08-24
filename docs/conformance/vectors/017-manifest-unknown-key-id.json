@@ -12,7 +12,7 @@
   "lastAcceptedSerial": null,
   "input": {
     "manifest": {
-      "schema": "visnyk.manifest/2",
+      "schema": "visnyk.manifest/3",
       "productSlug": "demo-product-000001",
       "productName": "Demo Product",
       "serial": 42,
@@ -21,12 +21,12 @@
       "entitledChannels": [
         "stable"
       ],
+      "carries": [],
       "releases": [
         {
           "descriptor": {
-            "schema": "visnyk.release/2",
+            "schema": "visnyk.release/3",
             "productSlug": "demo-product-000001",
-            "component": "desktop",
             "versioning": "semver",
             "channel": "stable",
             "version": "1.4.2",
@@ -40,7 +40,7 @@
               }
             ]
           },
-          "signature": "aa0URefTiO6NyEros7Syzx1QGhO4XZ0rHBnGmwzQa_PKNWs3Wm5AeKCiALUeeH8IFW4vYB3A9YSvulbHQGWqAw",
+          "signature": "0J_tc79-JJdYupVYjUnrue9Y9JvWvZwio0QwRwH2ZpnlKCZ-QzrvAI7qsrv2dy_vKKVJ8GWBlL5WhZ3SUwx5CQ",
           "keyId": "ELpoLIrRNROXHotW",
           "downloads": {
             "windows-x64": {
@@ -51,9 +51,8 @@
         },
         {
           "descriptor": {
-            "schema": "visnyk.release/2",
+            "schema": "visnyk.release/3",
             "productSlug": "demo-product-000001",
-            "component": "desktop",
             "versioning": "semver",
             "channel": "stable",
             "version": "2.0.0",
@@ -67,7 +66,7 @@
               }
             ]
           },
-          "signature": "mxp78Gb8tDjAmVfdyUmMEakZCUFT7RtIpgvKHrQHcSX7ySR0BTetMlCpINR451D0hAlfZUbjJdfrI7PJ2xWGBQ",
+          "signature": "niIfG4Rh2FjsaZ3d7Zp5mGpLI4hP1Z8wE3MujFmFKbwqN84z6ObZf-rhpAzLUrB3R6XODaxtotIg7q08QjXdDA",
           "keyId": "bI-GB9vocHemKimQ",
           "downloads": {
             "windows-x64": {
@@ -78,7 +77,7 @@
         }
       ]
     },
-    "signature": "_yJNYLjLJwszomCMXPcJlHo1jBzJgBjhQ2qoNqqGM96tZQDkL7CZ37ZiezztqKmnjahXztgs1iLN4g9Xm6cSDQ",
+    "signature": "ImqvhvlW6-mVAjVcXm0p31pLojAR9rYhFHXBxRzrT9XepSGwtDD4Jyn3mLcKHz4d2gg2ZvJz5eoPa_AbNKG2BA",
     "keyId": "EyW4UMKHGRbq4gPw"
   },
   "expect": {

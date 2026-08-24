@@ -27,7 +27,7 @@ const USAGE = `visnyk-sign — build and sign a Release Descriptor
       Generate the server's symmetric secret (VISNYK_SECRET_KEY). Unlike a signing
       key nobody pins this, so it can be replaced whenever.
 
-  sign --product <slug> --component <name> --version <version>
+  sign --product <slug> --version <version>
        [--versioning semver|date] [--channel stable|beta]
        --artifact <target>=<path> [--artifact ...]
        [--notes-file <path>] [--released-at <iso>] [--out <path>]
@@ -60,7 +60,6 @@ async function sign(argv: string[]): Promise<void> {
     args: argv,
     options: {
       product: { type: 'string' },
-      component: { type: 'string' },
       version: { type: 'string' },
       versioning: { type: 'string', default: 'semver' },
       channel: { type: 'string', default: 'stable' },
@@ -74,7 +73,6 @@ async function sign(argv: string[]): Promise<void> {
   const seed = process.env['VISNYK_SIGNING_KEY'];
   if (!seed) throw new Error('VISNYK_SIGNING_KEY is not set');
   if (!values.product) throw new Error('--product is required');
-  if (!values.component) throw new Error('--component is required');
   if (!values.version) throw new Error('--version is required');
 
   const versioning = VersionScheme.parse(values.versioning);
@@ -93,14 +91,11 @@ async function sign(argv: string[]): Promise<void> {
     artifacts.push({ target, filename: basename(path), sizeBytes, sha256 });
   }
 
-  const notes = values['notes-file']
-    ? await readFile(values['notes-file'], 'utf8')
-    : undefined;
+  const notes = values['notes-file'] ? await readFile(values['notes-file'], 'utf8') : undefined;
 
   const descriptor: ReleaseDescriptor = {
     schema: RELEASE_DESCRIPTOR_SCHEMA,
     productSlug: values.product,
-    component: values.component,
     versioning,
     channel: Channel.parse(values.channel),
     version: values.version,

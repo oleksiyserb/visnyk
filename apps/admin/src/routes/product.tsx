@@ -34,6 +34,13 @@ export function ProductPage() {
     queryFn: () => endpoints.product(slug),
   });
 
+  // A Firmware has no Members and no Installations of its own, so the two tabs that would
+  // report on them are not hidden detail -- there is nothing behind them. See ADR-0013.
+  const isFirmware = product.data?.kind === 'firmware';
+  const tabs = PRODUCT_TABS.filter(
+    (name) => !isFirmware || (name !== 'enrollments' && name !== 'installations'),
+  );
+
   return (
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -42,6 +49,7 @@ export function ProductPage() {
         </h1>
         {product.data ? (
           <>
+            {isFirmware ? <Badge tone="accent">{t('products.kindFirmware')}</Badge> : null}
             <Badge tone={product.data.audience === 'external' ? 'warning' : 'neutral'}>
               {product.data.audience}
             </Badge>
@@ -51,7 +59,7 @@ export function ProductPage() {
       </header>
 
       <nav className="flex gap-1 border-b border-line" role="tablist">
-        {PRODUCT_TABS.map((name) => (
+        {tabs.map((name) => (
           <Link
             key={name}
             to="/products/$slug"
@@ -72,8 +80,8 @@ export function ProductPage() {
       </nav>
 
       {tab === 'releases' ? <ReleasesTab slug={slug} /> : null}
-      {tab === 'enrollments' ? <AccessTab slug={slug} /> : null}
-      {tab === 'installations' ? <InstallationsTab slug={slug} /> : null}
+      {tab === 'enrollments' && !isFirmware ? <AccessTab slug={slug} /> : null}
+      {tab === 'installations' && !isFirmware ? <InstallationsTab slug={slug} /> : null}
       {tab === 'stats' ? <StatsTab slug={slug} /> : null}
       {tab === 'access' ? <KeysTab slug={slug} /> : null}
       {tab === 'integration' ? <IntegrationTab slug={slug} /> : null}

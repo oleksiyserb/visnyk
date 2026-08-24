@@ -1,7 +1,7 @@
 {
-  "name": "manifest-expired",
+  "name": "manifest-rollback-serial",
   "kind": "manifest",
-  "why": "Past its expiry, even though every signature is valid.",
+  "why": "A replayed older manifest. Without a persisted serial this check silently does nothing.",
   "now": "2026-08-22T12:00:00.000Z",
   "releaseKeys": {
     "ELpoLIrRNROXHotW": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc"
@@ -9,24 +9,24 @@
   "serverKeys": {
     "EyW4UMKHGRbq4gPw": "oJql9HpnWYAv-VX43C0qFKXJnSO-l_hkEn_5ODRVpPA"
   },
-  "lastAcceptedSerial": null,
+  "lastAcceptedSerial": 42,
   "input": {
     "manifest": {
-      "schema": "visnyk.manifest/2",
+      "schema": "visnyk.manifest/3",
       "productSlug": "demo-product-000001",
       "productName": "Demo Product",
-      "serial": 42,
-      "issuedAt": "2026-08-01T00:00:00.000Z",
-      "expiresAt": "2026-08-02T00:00:00.000Z",
+      "serial": 41,
+      "issuedAt": "2026-08-22T11:55:00.000Z",
+      "expiresAt": "2026-08-22T23:55:00.000Z",
       "entitledChannels": [
         "stable"
       ],
+      "carries": [],
       "releases": [
         {
           "descriptor": {
-            "schema": "visnyk.release/2",
+            "schema": "visnyk.release/3",
             "productSlug": "demo-product-000001",
-            "component": "desktop",
             "versioning": "semver",
             "channel": "stable",
             "version": "1.4.2",
@@ -40,7 +40,7 @@
               }
             ]
           },
-          "signature": "aa0URefTiO6NyEros7Syzx1QGhO4XZ0rHBnGmwzQa_PKNWs3Wm5AeKCiALUeeH8IFW4vYB3A9YSvulbHQGWqAw",
+          "signature": "0J_tc79-JJdYupVYjUnrue9Y9JvWvZwio0QwRwH2ZpnlKCZ-QzrvAI7qsrv2dy_vKKVJ8GWBlL5WhZ3SUwx5CQ",
           "keyId": "ELpoLIrRNROXHotW",
           "downloads": {
             "windows-x64": {
@@ -51,11 +51,11 @@
         }
       ]
     },
-    "signature": "jx6XIOV0GyofqOL5cg6p09Fz6erkOOk0L1FnS7jC3Ra_mYULCAp1H5Xe51sQcOyAVsprzYjqPmldYyNeXoaHCQ",
+    "signature": "kD5RvFuvTOK9wnsCFa3eEsDD_-oVgrg-oCmq85QRBNbXJwUkqEZ3XqvVKBKnESSZ_WNFklpPq7MTy1Uc621tCg",
     "keyId": "EyW4UMKHGRbq4gPw"
   },
   "expect": {
     "result": "reject",
-    "code": "auth.token_expired"
+    "code": "release.descriptor_mismatch"
   }
 }

@@ -11,6 +11,7 @@ import { signDescriptor, signManifest } from './sign.js';
 import { pickUpdate, verifySignedManifest, type TrustAnchors } from './verify.js';
 
 const SLUG = 'atlas-desktop-7f3a91';
+const FIRMWARE = 'sensor-firmware-91b2c4';
 const NOW = new Date('2026-08-22T12:00:00.000Z');
 const release = generateKeyPair();
 const server = generateKeyPair();
@@ -19,13 +20,12 @@ function entry(
   version: string,
   channel: 'stable' | 'beta',
   targets = ['windows-x64'],
-  component = 'desktop',
+  productSlug = SLUG,
   versioning: 'semver' | 'date' = 'semver',
 ): ManifestRelease {
   const descriptor: ReleaseDescriptor = {
     schema: RELEASE_DESCRIPTOR_SCHEMA,
-    productSlug: SLUG,
-    component,
+    productSlug,
     versioning,
     channel,
     version,
@@ -41,7 +41,13 @@ function entry(
   return {
     ...signed,
     downloads: Object.fromEntries(
-      targets.map((t) => [t, { url: `https://v.example/d/${SLUG}/${version}/${t}`, expiresAt: '2026-08-22T12:05:00.000Z' }]),
+      targets.map((t) => [
+        t,
+        {
+          url: `https://v.example/d/${SLUG}/${version}/${t}`,
+          expiresAt: '2026-08-22T12:05:00.000Z',
+        },
+      ]),
     ),
   };
 }
@@ -55,6 +61,7 @@ function manifest(over: Partial<Manifest> = {}): Manifest {
     issuedAt: '2026-08-22T11:55:00.000Z',
     expiresAt: '2026-08-22T23:55:00.000Z',
     entitledChannels: ['stable'],
+    carries: [],
     releases: [entry('1.4.2', 'stable')],
     ...over,
   };
@@ -111,12 +118,13 @@ describe('verifySignedManifest', () => {
       {
         schema: RELEASE_DESCRIPTOR_SCHEMA,
         productSlug: SLUG,
-        component: 'desktop',
         versioning: 'semver',
         channel: 'stable',
         version: '2.0.0',
         releasedAt: '2026-08-20T00:00:00.000Z',
-        artifacts: [{ target: 'windows-x64', filename: 'n.exe', sizeBytes: 1, sha256: 'd'.repeat(64) }],
+        artifacts: [
+          { target: 'windows-x64', filename: 'n.exe', sizeBytes: 1, sha256: 'd'.repeat(64) },
+        ],
       },
       rotated.privateKey,
     );
@@ -147,12 +155,13 @@ describe('verifySignedManifest', () => {
       {
         schema: RELEASE_DESCRIPTOR_SCHEMA,
         productSlug: 'other-product-000001',
-        component: 'desktop',
         versioning: 'semver',
         channel: 'stable',
         version: '5.0.0',
         releasedAt: '2026-08-20T00:00:00.000Z',
-        artifacts: [{ target: 'windows-x64', filename: 'x.exe', sizeBytes: 1, sha256: 'e'.repeat(64) }],
+        artifacts: [
+          { target: 'windows-x64', filename: 'x.exe', sizeBytes: 1, sha256: 'e'.repeat(64) },
+        ],
       },
       release.privateKey,
     );
@@ -178,57 +187,84 @@ describe('pickUpdate', () => {
   });
 
   it('offers a stable subscriber only stable releases', () => {
-    const found = pickUpdate(m, { component: 'desktop', currentVersion: '1.4.0', target: 'windows-x64', subscribedChannel: 'stable' });
+    const found = pickUpdate(m, {
+      productSlug: SLUG,
+      currentVersion: '1.4.0',
+      target: 'windows-x64',
+      subscribedChannel: 'stable',
+    });
     expect(found?.descriptor.version).toBe('1.4.2');
   });
 
   it('offers a beta subscriber the newest of either channel', () => {
-    const found = pickUpdate(m, { component: 'desktop', currentVersion: '1.4.0', target: 'windows-x64', subscribedChannel: 'beta' });
+    const found = pickUpdate(m, {
+      productSlug: SLUG,
+      currentVersion: '1.4.0',
+      target: 'windows-x64',
+      subscribedChannel: 'beta',
+    });
     expect(found?.descriptor.version).toBe('1.5.0');
   });
 
   it('ignores releases that have no artifact for this target', () => {
-    const found = pickUpdate(m, { component: 'desktop', currentVersion: '1.4.0', target: 'linux-x64', subscribedChannel: 'stable' });
+    const found = pickUpdate(m, {
+      productSlug: SLUG,
+      currentVersion: '1.4.0',
+      target: 'linux-x64',
+      subscribedChannel: 'stable',
+    });
     expect(found?.descriptor.version).toBe('1.4.9');
   });
 
   it('returns nothing when the installed version is already current', () => {
     expect(
-      pickUpdate(m, { component: 'desktop', currentVersion: '1.4.2', target: 'windows-x64', subscribedChannel: 'stable' }),
+      pickUpdate(m, {
+        productSlug: SLUG,
+        currentVersion: '1.4.2',
+        target: 'windows-x64',
+        subscribedChannel: 'stable',
+      }),
     ).toBeNull();
   });
 
   it('never offers a downgrade', () => {
     expect(
-      pickUpdate(m, { component: 'desktop', currentVersion: '2.0.0', target: 'windows-x64', subscribedChannel: 'beta' }),
+      pickUpdate(m, {
+        productSlug: SLUG,
+        currentVersion: '2.0.0',
+        target: 'windows-x64',
+        subscribedChannel: 'beta',
+      }),
     ).toBeNull();
   });
 });
 
-describe('pickUpdate across components', () => {
+describe('pickUpdate across carried firmware', () => {
   const mixed = manifest({
     entitledChannels: ['stable'],
+    carries: [FIRMWARE],
     releases: [
       entry('1.4.2', 'stable'),
-      entry('2026.08.23', 'stable', ['esp32-s3'], 'esp32', 'date'),
-      entry('2026.08.23.2', 'stable', ['esp32-s3'], 'esp32', 'date'),
+      entry('2026.08.23', 'stable', ['esp32-s3'], FIRMWARE, 'date'),
+      entry('2026.08.24', 'stable', ['esp32-s3'], FIRMWARE, 'date'),
     ],
   });
 
-  it('never offers one component as an update to another', () => {
-    // Two Components on the *same* target, which is the only case where the component
-    // filter does any work: when they differ, the target check already separates them,
-    // and a test built that way passes with the filter deleted.
+  it('never offers a firmware as an update to the application', () => {
+    // Both on the *same* target, which is the only case where the Product filter does any
+    // work: when the targets differ, the target check already separates them, and a test
+    // built that way passes with the filter deleted.
     const sameTarget = manifest({
       entitledChannels: ['stable'],
+      carries: [FIRMWARE],
       releases: [
-        entry('1.4.2', 'stable', ['windows-x64'], 'desktop'),
-        entry('9.9.9', 'stable', ['windows-x64'], 'updater'),
+        entry('1.4.2', 'stable', ['windows-x64'], SLUG),
+        entry('9.9.9', 'stable', ['windows-x64'], FIRMWARE),
       ],
     });
 
     const found = pickUpdate(sameTarget, {
-      component: 'desktop',
+      productSlug: SLUG,
       currentVersion: '1.4.0',
       target: 'windows-x64',
       subscribedChannel: 'stable',
@@ -239,18 +275,19 @@ describe('pickUpdate across components', () => {
   });
 
   it('does not compare a build date against a semantic version', () => {
-    // Both on one target, different schemes. Without the component filter the comparison
-    // is reached at all, and comparing 2026.08.23 as a semver is meaningless at best.
+    // Both on one target, different schemes. Without the Product filter the comparison is
+    // reached at all, and reading 2026.08.23 as a semver is meaningless at best.
     const clash = manifest({
       entitledChannels: ['stable'],
+      carries: [FIRMWARE],
       releases: [
-        entry('1.4.2', 'stable', ['esp32'], 'desktop'),
-        entry('2026.08.23', 'stable', ['esp32'], 'esp32', 'date'),
+        entry('1.4.2', 'stable', ['esp32'], SLUG),
+        entry('2026.08.23', 'stable', ['esp32'], FIRMWARE, 'date'),
       ],
     });
 
     const found = pickUpdate(clash, {
-      component: 'esp32',
+      productSlug: FIRMWARE,
       currentVersion: '2026.08.22',
       target: 'esp32',
       subscribedChannel: 'stable',
@@ -260,31 +297,48 @@ describe('pickUpdate across components', () => {
 
   it('orders build dates by their own rules', () => {
     const found = pickUpdate(mixed, {
-      component: 'esp32',
+      productSlug: FIRMWARE,
       currentVersion: '2026.08.22',
       target: 'esp32-s3',
       subscribedChannel: 'stable',
     });
-    expect(found?.descriptor.version).toBe('2026.08.23.2');
+    expect(found?.descriptor.version).toBe('2026.08.24');
   });
 
   it('offers nothing when the installed build date is already the newest', () => {
     const found = pickUpdate(mixed, {
-      component: 'esp32',
-      currentVersion: '2026.08.23.2',
+      productSlug: FIRMWARE,
+      currentVersion: '2026.08.24',
       target: 'esp32-s3',
       subscribedChannel: 'stable',
     });
     expect(found).toBeNull();
   });
 
-  it('is silent about a component the manifest does not carry', () => {
+  it('is silent about a firmware the manifest does not carry', () => {
     const found = pickUpdate(mixed, {
-      component: 'stm32',
+      productSlug: 'motor-firmware-000003',
       currentVersion: '2026.01.01',
       target: 'stm32f411',
       subscribedChannel: 'stable',
     });
     expect(found).toBeNull();
+  });
+
+  it('keeps a carried firmware entry that a bare product manifest would refuse', () => {
+    const signed = signManifest(mixed, server.privateKey);
+    const result = verifySignedManifest(signed, anchors());
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.value.manifest.releases).toHaveLength(3);
+  });
+
+  it('still refuses a firmware the manifest did not declare', () => {
+    const undeclared = manifest({
+      carries: [],
+      releases: [entry('2026.08.23', 'stable', ['esp32'], FIRMWARE, 'date')],
+    });
+    expect(
+      verifySignedManifest(signManifest(undeclared, server.privateKey), anchors()),
+    ).toMatchObject({ ok: false, code: 'release.descriptor_mismatch' });
   });
 });

@@ -93,6 +93,8 @@ export interface Product {
   description: string | null;
   audience: Audience;
   manifestSerial: number;
+  kind: ProductKind;
+  versioning: VersionScheme;
   /** Newest published stable release, or null while nothing has shipped. */
   currentVersion: string | null;
   currentPublishedAt: string | null;
@@ -112,19 +114,25 @@ export interface Product {
 
 export type VersionScheme = 'semver' | 'date';
 
-export interface Component {
+export type ProductKind = 'application' | 'firmware';
+
+/** A Firmware Product an Application carries. See ADR-0013. */
+export interface CarriedFirmware {
   id: string;
+  slug: string;
   name: string;
-  label: string | null;
   versioning: VersionScheme;
-  createdAt: string;
   releaseCount: number;
+}
+
+export interface Carrier {
+  id: string;
+  slug: string;
+  name: string;
 }
 
 export interface Release {
   id: string;
-  /** Which thing this is a version of, never which build of it. */
-  component: string;
   versioning: VersionScheme;
   version: string;
   channel: Channel;
@@ -336,15 +344,22 @@ export const endpoints = {
 
   products: () => api.get<Product[]>('/admin/products'),
   product: (slug: string) => api.get<Product>(p(slug)),
-  createProduct: (body: { name: string; audience: Audience; description?: string }) =>
-    api.post<Product>('/admin/products', body),
+  createProduct: (body: {
+    name: string;
+    audience: Audience;
+    kind: ProductKind;
+    versioning: VersionScheme;
+    description?: string;
+  }) => api.post<Product>('/admin/products', body),
   updateProduct: (slug: string, body: Record<string, unknown>) => api.patch<Product>(p(slug), body),
 
-  releases: (slug: string, component?: string) =>
-    api.get<Release[]>(`${p(slug)}/releases${query({ component })}`),
-  components: (slug: string) => api.get<Component[]>(`${p(slug)}/components`),
-  addComponent: (slug: string, body: { name: string; label?: string; versioning: VersionScheme }) =>
-    api.post<{ id: string }>(`${p(slug)}/components`, body),
+  releases: (slug: string) => api.get<Release[]>(`${p(slug)}/releases`),
+  carries: (slug: string) => api.get<CarriedFirmware[]>(`${p(slug)}/carries`),
+  carriedBy: (slug: string) => api.get<Carrier[]>(`${p(slug)}/carried-by`),
+  addFirmware: (slug: string, firmwareSlug: string) =>
+    api.post<{ id: string }>(`${p(slug)}/carries`, { slug: firmwareSlug }),
+  removeFirmware: (slug: string, firmwareId: string) =>
+    api.delete<void>(`${p(slug)}/carries/${firmwareId}`),
   release: (slug: string, version: string) =>
     api.get<ReleaseDetail>(`${p(slug)}/releases/${version}`),
   /** A plain link: the session cookie authenticates it, so no signed URL is needed. */

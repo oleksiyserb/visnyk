@@ -10,42 +10,52 @@ only what that requester is allowed to install.
 ### Distribution
 
 **Product**:
-A distributable thing the company ships, with its own versions, access rules and audience.
-_Avoid_: Project, App, Application
+A distributable thing the company ships, with its own version line, signing keys, CI
+credentials and manifest. Every Product is either an Application or a Firmware.
+_Avoid_: Project, App
 
 **Audience**:
 Whether a Product is distributed to company staff (`internal`) or to outside customers
 (`external`). A property of the Product, not of the server.
 _Avoid_: Visibility, Scope
 
-**Component**:
-A separately versioned thing inside a Product — the desktop application, the ESP32
-firmware, the STM32 firmware. Each Component has its own version line and its own
-Releases, so one can be fixed without moving the others. A Product with a single
-Component behaves as if Components did not exist.
-_Avoid_: Module, Package, Sub-product, Part
+**Application**:
+A Product a person installs. It has Members, Enrollments and per-person Channels, and it
+may carry Firmware.
+_Avoid_: App, Desktop app, Client
+
+**Firmware**:
+A Product a device is flashed with. It has its own repository, CI and signing keys like
+any Product, and **no Members** — it reaches people only through the Applications that
+carry it. One Firmware may be carried by several Applications.
+_Avoid_: Component, Module, Sub-product, Blob
+
+**Carries**:
+The relationship between an Application and a Firmware it ships. Entitlement to the
+Application is entitlement to everything it carries, for exactly as long.
+_Avoid_: Depends on, Includes, Bundle
 
 **Version Scheme**:
-How one Component's versions are written and ordered — `semver` for
-`1.4.2`, or `date` for a build date such as `2026.08.23`, counted within the day as
-`2026.08.23.2`. Declared on the Component; Releases of different Components are never
-compared, so the schemes never meet.
+How one Product's versions are written and ordered — `semver` for `1.4.2`, or `date` for a
+build date such as `2026.08.23`, with prereleases written as semver writes them
+(`2026.08.23-beta.1`). Declared on the Product; Releases of different Products are never
+compared, so the two schemes never meet.
 _Avoid_: Versioning strategy, Format
 
 **Target**:
-A platform, architecture or part number one Component is built for, such as `windows-x64`,
-`macos-arm64`, `linux-x64`, `esp32-s3`. Which *build* of a Component, never which
-Component — those are separate axes.
+A platform, architecture or part number one Product is built for, such as `windows-x64`,
+`macos-arm64`, `linux-x64`, `esp32-s3`. Which *build* of a Product, never which Product —
+those are separate axes.
 _Avoid_: Platform, Arch, OS
 
 **Channel**:
-A named stream of Releases within a Component, such as `stable` or `beta`. A Release
-belongs to exactly one Channel.
+A named stream of Releases within a Product, such as `stable` or `beta`. A Release belongs
+to exactly one Channel.
 _Avoid_: Track, Ring, Branch, Stage
 
 **Release**:
-One version of one Component on one Channel, identified by a version written in that
-Component's Version Scheme.
+One version of one Product on one Channel, identified by a version written in that
+Product's Version Scheme.
 _Avoid_: Version, Build, Update
 
 **Artifact**:
@@ -54,15 +64,15 @@ and content hash.
 _Avoid_: Binary, File, Asset, Build
 
 **Release Descriptor**:
-The canonical document listing a Release's Component, version, channel and Artifact
+The canonical document listing a Release's Product, version, channel and Artifact
 hashes. It is
 signed at build time and is the root of trust — Visnyk stores it but cannot author it.
 _Avoid_: Metadata, Release JSON
 
 **Manifest**:
-The signed document Visnyk serves to one requester, describing the newest Release of
-every Component available to that requester right now. Derived per request; never
-stored.
+The signed document Visnyk serves to one requester: the newest Release of the Product
+asked for, plus the newest Release of every Firmware it carries, each still signed by the
+CI that built it. Derived per request; never stored.
 _Avoid_: Appcast, Feed, Update JSON, Index
 
 ### Access
@@ -89,9 +99,8 @@ suspended and revoked here, never on the Member.
 _Avoid_: Membership, Subscription, Access, Grant, Seat
 
 **Installation**:
-One running copy of a Product — a desktop install, a gateway, or a microcontroller —
-reporting the version it currently runs of each Component it manages. A Member may have
-several.
+One running copy of an Application — a desktop install, a gateway, or a flashing tool —
+reporting the version it currently runs. A Member may have several.
 _Avoid_: Device, Machine, Client, Node, Seat
 
 **Publisher**:

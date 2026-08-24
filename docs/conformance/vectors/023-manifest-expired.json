@@ -1,7 +1,7 @@
 {
-  "name": "manifest-equal-serial",
+  "name": "manifest-expired",
   "kind": "manifest",
-  "why": "An equal serial is fine: a manifest is reissued on every request.",
+  "why": "Past its expiry, even though every signature is valid.",
   "now": "2026-08-22T12:00:00.000Z",
   "releaseKeys": {
     "ELpoLIrRNROXHotW": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc"
@@ -9,24 +9,24 @@
   "serverKeys": {
     "EyW4UMKHGRbq4gPw": "oJql9HpnWYAv-VX43C0qFKXJnSO-l_hkEn_5ODRVpPA"
   },
-  "lastAcceptedSerial": 42,
+  "lastAcceptedSerial": null,
   "input": {
     "manifest": {
-      "schema": "visnyk.manifest/2",
+      "schema": "visnyk.manifest/3",
       "productSlug": "demo-product-000001",
       "productName": "Demo Product",
       "serial": 42,
-      "issuedAt": "2026-08-22T11:55:00.000Z",
-      "expiresAt": "2026-08-22T23:55:00.000Z",
+      "issuedAt": "2026-08-01T00:00:00.000Z",
+      "expiresAt": "2026-08-02T00:00:00.000Z",
       "entitledChannels": [
         "stable"
       ],
+      "carries": [],
       "releases": [
         {
           "descriptor": {
-            "schema": "visnyk.release/2",
+            "schema": "visnyk.release/3",
             "productSlug": "demo-product-000001",
-            "component": "desktop",
             "versioning": "semver",
             "channel": "stable",
             "version": "1.4.2",
@@ -40,7 +40,7 @@
               }
             ]
           },
-          "signature": "aa0URefTiO6NyEros7Syzx1QGhO4XZ0rHBnGmwzQa_PKNWs3Wm5AeKCiALUeeH8IFW4vYB3A9YSvulbHQGWqAw",
+          "signature": "0J_tc79-JJdYupVYjUnrue9Y9JvWvZwio0QwRwH2ZpnlKCZ-QzrvAI7qsrv2dy_vKKVJ8GWBlL5WhZ3SUwx5CQ",
           "keyId": "ELpoLIrRNROXHotW",
           "downloads": {
             "windows-x64": {
@@ -51,14 +51,11 @@
         }
       ]
     },
-    "signature": "oRMRZL6bXYH8c9OXrRKZjhTCQz2Z_WaazRniHbCXHLgg4uAWG9RuRklhTLUlyMNlYpv4d8AyM06ntKwU8w_bAA",
+    "signature": "T6nH7ymGUtmNPI5M_Kle2xVkZ_Yr4eDMzRpEMGZZlp3avffmUZawfmwOCNVAriwcGbdhKSgxPFnSaB10ChoHAw",
     "keyId": "EyW4UMKHGRbq4gPw"
   },
   "expect": {
-    "result": "accept",
-    "releases": [
-      "1.4.2"
-    ],
-    "skipped": []
+    "result": "reject",
+    "code": "auth.token_expired"
   }
 }

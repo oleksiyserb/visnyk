@@ -35,7 +35,6 @@ jobs:
         run: |
           npx --yes @visnyk/manifest sign \
             --product "${{ vars.VISNYK_PRODUCT_SLUG }}" \
-            --component desktop \
             --version "${GITHUB_REF_NAME#v}" \
             --channel stable \
             --notes-file CHANGELOG.md \
@@ -50,7 +49,6 @@ jobs:
           npx --yes @visnyk/manifest publish \
             --server "${{ vars.VISNYK_SERVER }}" \
             --product "${{ vars.VISNYK_PRODUCT_SLUG }}" \
-            --component desktop \
             --release release.json \
             --artifact windows-x64=dist/Setup.exe \
             --artifact linux-x64=dist/app.AppImage

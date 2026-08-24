@@ -5,12 +5,11 @@ import {
   HttpCode,
   Param,
   Post,
-  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
 import { z } from 'zod';
-import { ComponentName, SemVer } from '@visnyk/schemas';
+import { SemVer } from '@visnyk/schemas';
 import { AuditService } from '../audit/audit.service.js';
 import { AuthGuard } from '../auth/auth.guard.js';
 import {
@@ -26,7 +25,6 @@ import { ProductGuard } from '../auth/product.guard.js';
 import { zod } from '../common/zod.pipe.js';
 import { ReleasesService } from './releases.service.js';
 
-const ListQuery = z.object({ component: ComponentName.optional() });
 const YankBody = z.object({ reason: z.string().min(1).max(500).optional() });
 
 @Controller('admin/products/:productSlug/releases')
@@ -40,11 +38,8 @@ export class ReleasesController {
   ) {}
 
   @Get()
-  list(
-    @CurrentProduct() product: { id: string },
-    @Query(zod(ListQuery)) query: z.infer<typeof ListQuery>,
-  ) {
-    return this.service.list(product.id, query.component);
+  list(@CurrentProduct() product: { id: string }) {
+    return this.service.list(product.id);
   }
 
   @Get(':version')

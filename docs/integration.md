@@ -43,16 +43,18 @@ Two typical shapes:
 
 ### 1.3 Decide what the Product ships
 
-A Product ships one or more **Components**, each with its own version line: the desktop
-application, the ESP32 firmware, the STM32 firmware. A new Product arrives with one called
-`default` — rename it or add more under **Settings → Components**.
+Every Product is one of two kinds. An **Application** is installed by a person and has
+Members. A **Firmware** is flashed onto a device, has no Members at all, and reaches people
+through the Applications that carry it.
 
-Each Component declares how its versions are written, `semver` or build `date`, and that
-cannot be changed once it has releases, because the existing ones were validated and
-ordered under it. See [ADR-0011](./adr/0011-components-carry-their-own-version-line.md).
+A firmware is therefore its own Product, with its own repository, its own CI job and its
+own signing key — and an Application declares the firmware it ships under **Settings →
+Firmware this ships**. Two Applications may carry the same Firmware.
 
-If the Product ships one thing, leave the single Component alone and nothing else in this
-guide changes.
+Each Product declares how its versions are written, `semver` or build `date`, and it takes
+nothing else. See [ADR-0013](./adr/0013-firmware-is-a-product-without-members.md).
+
+If you ship one desktop application and no firmware, nothing else in this guide changes.
 
 ### 1.4 Register the release signing key
 
@@ -93,62 +95,51 @@ the same with MCU targets.
 | Variable | `VISNYK_SERVER` | e.g. `https://updates.example.com` |
 | Variable | `VISNYK_PRODUCT_SLUG` | the Product's slug |
 
-### 2.2 One publish per Component
+### 2.2 One publish per Product
 
-A Product ships one or more **Components**, each with its own version line — the desktop
-application, the ESP32 firmware, the STM32 firmware. Publish each separately, so a firmware
-fix does not drag the application's version number along with it.
+An **Application** and the **Firmware** it flashes are separate Products, published
+separately, so a firmware fix does not drag the application's version number along with it.
 
 ```bash
 # The desktop application: one version, several platforms.
-npx @visnyk/manifest sign \
-  --product "$VISNYK_PRODUCT_SLUG" --component desktop \
-  --version 1.4.2 --channel stable \
-  --artifact windows-x64=dist/Setup.exe \
-  --artifact linux-x64=dist/app.AppImage \
-  --out release.json
+npx @visnyk/manifest sign   --product "$VISNYK_PRODUCT_SLUG"   --version 1.4.2 --channel stable   --artifact windows-x64=dist/Setup.exe   --artifact linux-x64=dist/app.AppImage   --out release.json
 
-npx @visnyk/manifest publish \
-  --server "$VISNYK_SERVER" --product "$VISNYK_PRODUCT_SLUG" \
-  --release release.json \
-  --artifact windows-x64=dist/Setup.exe \
-  --artifact linux-x64=dist/app.AppImage
+npx @visnyk/manifest publish   --server "$VISNYK_SERVER" --product "$VISNYK_PRODUCT_SLUG"   --release release.json   --artifact windows-x64=dist/Setup.exe   --artifact linux-x64=dist/app.AppImage
 ```
 
-The firmware is a different Component, published by its own job on its own schedule:
+The firmware is its own Product, published from its own repository by its own job, with its
+own slug and its own signing key:
 
 ```bash
-npx @visnyk/manifest sign \
-  --product "$VISNYK_PRODUCT_SLUG" --component esp32 \
-  --versioning date --version 2026.08.23 --channel stable \
-  --artifact esp32-s3=build/firmware.bin \
-  --out firmware.json
+npx @visnyk/manifest sign   --product "$VISNYK_FIRMWARE_SLUG"   --versioning date --version 2026.08.23 --channel stable   --artifact esp32-s3=build/firmware.bin   --out firmware.json
 ```
 
-**Component and Target are different axes.** The Component is *which thing* is shipped and
-carries the version; the Target is *which build* of it. One desktop Component has three
-targets; one firmware Component may have one, until a second board revision appears.
+Nobody enrols in that Product. Link it once under the application's **Settings → Firmware
+this ships**, and everyone entitled to the application receives it, for exactly as long as
+they are entitled to the application.
 
-The Component must already exist on the Product — create it under Settings. Publishing
-does not create one, because a typo in `--component` would otherwise open a second version
-line nobody is watching.
+**Product and Target are different axes.** The Product is *which thing* is shipped and
+carries the version; the Target is *which build* of it. One desktop Product has three
+targets; one firmware Product may have one, until a second board revision appears.
 
 Targets are free-form lowercase strings. `windows-x64` and `esp32-s3` are as valid as
 `stm32f411` — nothing in the schema needs changing to add a new one.
 
 ### 2.3 Versions numbered by build date
 
-A Component declares how its versions are written: `semver` (`1.4.2`) or `date`
-(`2026.08.23`, and `2026.08.23.2` for the second build that day). Firmware is often the
-latter, which cannot be expressed as SemVer at all — `08` is a leading zero, which SemVer
-forbids.
+A Product declares how its versions are written: `semver` (`1.4.2`) or `date`
+(`2026.08.23`). Firmware is often the latter, which cannot be expressed as SemVer at all —
+`08` is a leading zero, which SemVer forbids.
 
-Two spellings are accepted, `2026.08.23` and `2026-08-23`, and they are **the same
-release**: publishing the second when the first exists is a `release.version_exists`
-conflict, not a new build. Ordering compares the parsed numbers, so `2026.08.23.10` is
-newer than `2026.08.23.9` — which comparing text would get backwards.
+Prereleases are spelled the way SemVer spells them: `2026.08.23-beta.1`, ordered below the
+`2026.08.23` it precedes, with `rc.10` after `rc.9` because numeric identifiers compare as
+numbers. There is exactly one way to write a build date, so publishing the same one twice
+is a `release.version_exists` conflict rather than a new build.
 
-See [ADR-0012](./adr/0012-version-ordering-is-declared-per-component.md).
+A Product takes **only** the scheme it declared. A semver Product refuses `2026.08.23` and
+a date Product refuses `1.4.2`, both with `release.versioning_mismatch`.
+
+See [ADR-0013](./adr/0013-firmware-is-a-product-without-members.md).
 
 Visnyk refuses the publish if any of these fail:
 
@@ -158,9 +149,8 @@ Visnyk refuses the publish if any of these fail:
 | Signature actually verifies over the descriptor | `release.signature_invalid` |
 | Every uploaded byte hashes to what the descriptor claims | `artifact.hash_mismatch` |
 | Uploaded size matches the descriptor | `artifact.size_mismatch` |
-| This version does not already exist on this Component | `release.version_exists` |
-| The Component exists on this Product | `release.unknown_component` |
-| The descriptor's scheme matches the Component's | `release.versioning_mismatch` |
+| This version does not already exist on this Product | `release.version_exists` |
+| The version is written the way this Product numbers releases | `release.versioning_mismatch` |
 
 A valid signature is not enough on its own: uploading different bytes than the ones you
 signed is rejected.
@@ -170,8 +160,8 @@ signed is rejected.
 ## Part 3 — Developer: sign a user in from the app
 
 The snippets below are TypeScript. The console's **Integration** tab shows the same steps
-in **C++ / Qt** and **Python / Qt**, filled in with this Product's real slug, keys and
-component — pick the language there and copy from it rather than adapting these by hand.
+in **C++ / Qt** and **Python / Qt**, filled in with this Product's real slug and keys —
+pick the language there and copy from it rather than adapting these by hand.
 
 What each language actually gets:
 
@@ -285,9 +275,10 @@ Behind that one call, the SDK:
    a compromised server replaying an old, vulnerable release;
 4. rejects an expired manifest;
 5. verifies each release's **CI** signature against your pinned key;
-6. picks the newest release **for this Component and target** that the person is entitled
-   to. An app managing several Components asks once and reads the entry for each: the
-   manifest carries the newest release of every Component in one response.
+6. picks the newest release **for this Product and target** that the person is entitled to.
+   A flashing tool asks once and reads the entry for each firmware it manages: the manifest
+   carries the newest release of the application and of every firmware it ships, in one
+   response.
 
 A release signed by a key the app does not know is skipped, not fatal — that is how key
 rotation survives clients that have not updated yet. A release signed by a *known* key with
@@ -295,7 +286,7 @@ a bad signature rejects the whole manifest, because that is tampering.
 
 **Check `schema` before anything else, including the signature.** A client that skips this
 and meets a document from a newer protocol reads it with the wrong rules: entries it takes
-for alternatives of one thing are in fact separate Components, and it offers firmware to a
+for alternatives of one thing are in fact separate Products, and it offers firmware to a
 desktop installer. Refusing to update is a bad afternoon; flashing the wrong binary is a
 dead board. Fail with `schema.unsupported`. Conformance vector
 `descriptor-unsupported-schema` is a correctly signed document from the previous schema,

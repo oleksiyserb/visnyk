@@ -62,6 +62,8 @@ export function verifySignedManifest(
 
   const kept: ManifestRelease[] = [];
   const skipped: VerifiedManifest['skipped'] = [];
+  // What this manifest is allowed to be about: itself, and the Firmware it declares.
+  const carried = new Set([manifest.productSlug, ...manifest.carries]);
 
   for (const entry of manifest.releases) {
     const publicKey = anchors.releaseKeys[entry.keyId];
@@ -71,7 +73,7 @@ export function verifySignedManifest(
     }
     const result = verifyDescriptor(entry, publicKey);
     if (!result.ok) return result;
-    if (result.value.productSlug !== manifest.productSlug) {
+    if (!carried.has(result.value.productSlug)) {
       return {
         ok: false,
         code: 'release.descriptor_mismatch',
@@ -85,24 +87,28 @@ export function verifySignedManifest(
 }
 
 export interface UpdateQuery {
-  /** Which thing is being updated. A manifest carries every Component of the Product. */
-  component: string;
+  /**
+   * Which Product is being updated: the application itself, or one of the Firmware
+   * Products its manifest carries. See ADR-0013.
+   */
+  productSlug: string;
   currentVersion: string;
   target: string;
   subscribedChannel: Channel;
 }
 
 /**
- * The newest entitled Release of one Component that is strictly newer than what is
- * installed. Entries for other Components are not older versions of this one, and their
- * versions are not even comparable — a build date and a semver share no ordering.
+ * The newest entitled Release of one Product that is strictly newer than what is
+ * installed. Entries for the Firmware a manifest carries are not older versions of the
+ * application, and their versions are not even comparable — a build date and a semver
+ * share no ordering.
  */
 export function pickUpdate(manifest: Manifest, query: UpdateQuery): ManifestRelease | null {
   const allowed = new Set(entitledChannels(query.subscribedChannel));
 
   const mine = manifest.releases.filter(
     (r) =>
-      r.descriptor.component === query.component &&
+      r.descriptor.productSlug === query.productSlug &&
       allowed.has(r.descriptor.channel) &&
       r.downloads[query.target] !== undefined,
   );
