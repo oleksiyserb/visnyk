@@ -5,6 +5,8 @@ export const TOKEN_KINDS = {
   installation: 'vsnk_i',
   publisher: 'vsnk_ci',
   claim: 'vsnk_c',
+  device: 'vsnk_d',
+  provisioning: 'vsnk_p',
 } as const;
 
 export type TokenKind = keyof typeof TOKEN_KINDS;

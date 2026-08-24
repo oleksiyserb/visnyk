@@ -1,7 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, gt, isNull, lt, or, sql } from 'drizzle-orm';
 import { DATABASE, type Database } from '../db/client.js';
-import { enrollments, installations, publishers, sessions, users } from '../db/schema/index.js';
+import {
+  devices,
+  enrollments,
+  installations,
+  publishers,
+  sessions,
+  users,
+} from '../db/schema/index.js';
 import type { Principal } from './principal.js';
 import { hashToken, isWellFormed, tokenKindOf } from './tokens.js';
 
@@ -18,7 +25,10 @@ export class AuthService {
    */
   async resolve(token: string): Promise<Principal | null> {
     const kind = tokenKindOf(token);
-    if (kind === null || kind === 'claim' || !isWellFormed(token, kind)) return null;
+    // A claim secret and a provisioning key are arguments to one endpoint each, never
+    // bearer credentials -- resolving them here would make them one.
+    if (kind === null || kind === 'claim' || kind === 'provisioning') return null;
+    if (!isWellFormed(token, kind)) return null;
 
     const hash = hashToken(token);
     switch (kind) {
@@ -28,6 +38,8 @@ export class AuthService {
         return this.resolveInstallation(hash);
       case 'publisher':
         return this.resolvePublisher(hash);
+      case 'device':
+        return this.resolveDevice(hash);
     }
   }
 
@@ -91,6 +103,23 @@ export class AuthService {
     return { kind: 'installation', ...row };
   }
 
+  private async resolveDevice(hash: string): Promise<Principal | null> {
+    const [row] = await this.db
+      .select({
+        deviceId: devices.id,
+        productId: devices.productId,
+        hardwareId: devices.hardwareId,
+        channel: devices.channel,
+      })
+      .from(devices)
+      .where(and(eq(devices.tokenHash, hash), eq(devices.status, 'active')))
+      .limit(1);
+
+    if (!row) return null;
+    await this.touchDevice(row.deviceId);
+    return { kind: 'device', ...row };
+  }
+
   private async resolvePublisher(hash: string): Promise<Principal | null> {
     const [row] = await this.db
       .select({
@@ -135,6 +164,18 @@ export class AuthService {
       );
   }
 
+  private async touchDevice(id: string): Promise<void> {
+    await this.db
+      .update(devices)
+      .set({ lastSeenAt: sql`now()` })
+      .where(
+        and(
+          eq(devices.id, id),
+          or(isNull(devices.lastSeenAt), lt(devices.lastSeenAt, sql`now() - ${TOUCH_INTERVAL}`)),
+        ),
+      );
+  }
+
   private async touchPublisher(id: string): Promise<void> {
     await this.db
       .update(publishers)
@@ -142,7 +183,10 @@ export class AuthService {
       .where(
         and(
           eq(publishers.id, id),
-          or(isNull(publishers.lastUsedAt), lt(publishers.lastUsedAt, sql`now() - ${TOUCH_INTERVAL}`)),
+          or(
+            isNull(publishers.lastUsedAt),
+            lt(publishers.lastUsedAt, sql`now() - ${TOUCH_INTERVAL}`),
+          ),
         ),
       );
   }

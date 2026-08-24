@@ -19,7 +19,7 @@ import type { Principal, UserPrincipal } from '../auth/principal.js';
 import { ProductGuard } from '../auth/product.guard.js';
 import { ApiException } from '../common/api-exception.js';
 import { DATABASE, type Database } from '../db/client.js';
-import { enrollments, installations } from '../db/schema/index.js';
+import { devices, enrollments, installations } from '../db/schema/index.js';
 import { ManifestService } from './manifest.service.js';
 
 const KeyId = z.string().regex(/^[A-Za-z0-9_-]{16}$/);
@@ -65,7 +65,7 @@ export class ManifestController {
   ) {}
 
   @Get('manifest.json')
-  @AllowPrincipals('installation', 'user')
+  @AllowPrincipals('installation', 'user', 'device')
   @RequireProduct('member')
   async manifest(
     @CurrentPrincipal() principal: Principal,
@@ -87,7 +87,13 @@ export class ManifestController {
     if (principal.kind === 'installation') {
       channel = principal.channel;
       subjectId = principal.installationId;
-      await this.recordReported(principal.installationId, reported);
+      await this.recordReported(installations, principal.installationId, reported);
+    } else if (principal.kind === 'device') {
+      // A board that fetches for itself is a subject of this Product like any other,
+      // and reports the same three things so the fleet view is real. See ADR-0017.
+      channel = principal.channel;
+      subjectId = principal.deviceId;
+      await this.recordReported(devices, principal.deviceId, reported);
     } else {
       channel = await this.channelForUser(product.id, principal);
       subjectId = principal.userId;
@@ -114,8 +120,10 @@ export class ManifestController {
     return row?.channel ?? 'stable';
   }
 
+  /** Installations and Devices report the same three columns, so this serves both. */
   private async recordReported(
-    installationId: string,
+    table: typeof installations | typeof devices,
+    subjectId: string,
     reported: {
       version?: string | undefined;
       target?: string | undefined;
@@ -124,12 +132,12 @@ export class ManifestController {
   ): Promise<void> {
     if (!reported.version && !reported.target && !reported.serverKeys) return;
     await this.db
-      .update(installations)
+      .update(table)
       .set({
         ...(reported.version ? { currentVersion: reported.version } : {}),
         ...(reported.target ? { target: reported.target } : {}),
         ...(reported.serverKeys ? { trustedServerKeys: reported.serverKeys } : {}),
       })
-      .where(eq(installations.id, installationId));
+      .where(eq(table.id, subjectId));
   }
 }

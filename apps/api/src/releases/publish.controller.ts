@@ -23,6 +23,7 @@ import {
 } from '../auth/decorators.js';
 import type { Principal } from '../auth/principal.js';
 import { ProductGuard } from '../auth/product.guard.js';
+import { ApiException } from '../common/api-exception.js';
 import { zod } from '../common/zod.pipe.js';
 import { PublishService } from './publish.service.js';
 
@@ -49,6 +50,13 @@ const PublishBody = z.object({
 
 const OffsetQuery = z.object({ offset: z.coerce.number().int().nonnegative().default(0) });
 
+/** Only these two reach this controller; anything else is a guard that stopped working. */
+const uploader = (principal: Principal): { publisherId: string } | { userId: string } => {
+  if (principal.kind === 'publisher') return { publisherId: principal.publisherId };
+  if (principal.kind === 'user') return { userId: principal.userId };
+  throw ApiException.forbidden();
+};
+
 /**
  * Reached by CI with a `vsnk_ci_` credential, and by an admin doing a manual upload.
  * Both need `publish` authority on this Product and nothing more.
@@ -69,13 +77,7 @@ export class PublishController {
     @CurrentProduct() product: { id: string },
     @Body(zod(StartBody)) body: z.infer<typeof StartBody>,
   ) {
-    return this.service.startUpload(
-      product.id,
-      principal.kind === 'publisher'
-        ? { publisherId: principal.publisherId }
-        : { userId: principal.userId },
-      body,
-    );
+    return this.service.startUpload(product.id, uploader(principal), body);
   }
 
   @Put('uploads/:uploadId')

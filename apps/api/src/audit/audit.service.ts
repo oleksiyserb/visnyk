@@ -42,6 +42,8 @@ export class AuditService {
         return principal.publisherId;
       case 'installation':
         return principal.installationId;
+      case 'device':
+        return principal.deviceId;
     }
   }
 

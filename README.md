@@ -106,7 +106,11 @@ Routes are split by prefix so the admin surface can be taken private with one ng
 | `/admin/products/:slug/releases/*` | Product Admin | list, inspect, yank, unyank |
 | `/admin/products/:slug/enrollments/*` | Product Admin | approve, suspend, revoke, set channel |
 | `/admin/products/:slug/installations` | Product Admin | reported versions, revoke a machine |
-| `/d/:slug/manifest.json` | Installation, Member | signed manifest |
+| `/admin/products/:slug/devices` | Product Admin | the fleet; suspend, revoke, unlock a reflash |
+| `/admin/products/:slug/provisioning-keys` | Product Admin | the key compiled into a firmware image |
+| `/enroll/:slug/*` | anyone with the link | register, activate, sign in |
+| `/device/:slug/provision` | an unprovisioned board | a shared key, exchanged once for its own |
+| `/d/:slug/manifest.json` | Installation, Member, Device | signed manifest |
 | `/d/:slug/artifact/:id` | signed URL only | no bearer token; the URL is the credential |
 
 Destructive routes — retiring a key, revoking a publisher or an enrollment, yanking a

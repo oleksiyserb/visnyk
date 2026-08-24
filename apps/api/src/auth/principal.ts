@@ -1,6 +1,6 @@
 import type { Channel } from '@visnyk/schemas';
 
-export type PrincipalKind = 'user' | 'installation' | 'publisher';
+export type PrincipalKind = 'user' | 'installation' | 'publisher' | 'device';
 
 export interface UserPrincipal {
   kind: 'user';
@@ -28,7 +28,17 @@ export interface PublisherPrincipal {
   name: string;
 }
 
-export type Principal = UserPrincipal | InstallationPrincipal | PublisherPrincipal;
+/** One board that fetches for itself, with no application in the middle. See ADR-0017. */
+export interface DevicePrincipal {
+  kind: 'device';
+  deviceId: string;
+  productId: string;
+  hardwareId: string;
+  channel: Channel;
+}
+
+export type Principal =
+  UserPrincipal | InstallationPrincipal | PublisherPrincipal | DevicePrincipal;
 
 /** What a principal may do to one Product. Ordered: each level includes the ones below. */
 export const PRODUCT_AUTHORITY = ['none', 'member', 'publish', 'admin'] as const;
@@ -54,5 +64,7 @@ export function principalLabel(principal: Principal): string {
       return principal.name;
     case 'installation':
       return principal.installationId;
+    case 'device':
+      return principal.hardwareId;
   }
 }

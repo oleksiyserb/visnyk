@@ -100,8 +100,23 @@ _Avoid_: Membership, Subscription, Access, Grant, Seat
 
 **Installation**:
 One running copy of an Application — a desktop install, a gateway, or a flashing tool —
-reporting the version it currently runs. A Member may have several.
-_Avoid_: Device, Machine, Client, Node, Seat
+reporting the version it currently runs. A Member may have several. Always belongs to a
+Member; hardware that answers to nobody is a Device.
+_Avoid_: Machine, Client, Node, Seat
+
+**Device**:
+One board that reaches Visnyk over the network by itself, with no Application in the
+middle and no Member behind it — a camera that updates itself. Identified by what its
+part was born with, and holding a credential of its own, so one unit can be cut off
+without touching the fleet. Firmware pulled by a flashing tool is *not* this: that tool
+is an Installation.
+_Avoid_: Node, Thing, Endpoint, Unit, Sensor
+
+**Provisioning Key**:
+The credential shared by every unit of one Product's firmware image, which a Device
+exchanges once for a credential of its own. Not a credential itself: it cannot fetch a
+Manifest and cannot stand in for a Device.
+_Avoid_: Device token, Factory key, Bootstrap token, API key
 
 **Publisher**:
 A non-human identity permitted to publish Releases to exactly one Product. Used by CI.

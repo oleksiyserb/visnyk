@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { DatabaseModule } from './db/client.js';
+import { DevicesModule } from './devices/devices.module.js';
 import { EnrollmentsModule } from './enrollments/enrollments.module.js';
 import { HealthController } from './health/health.controller.js';
 import { ManifestModule } from './manifest/manifest.module.js';
@@ -20,6 +21,7 @@ import { UsersModule } from './users/users.module.js';
     ProductsModule,
     ReleasesModule,
     EnrollmentsModule,
+    DevicesModule,
     UsersModule,
     OpsModule,
     StatsModule,
