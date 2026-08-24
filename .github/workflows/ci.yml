@@ -42,8 +42,8 @@ jobs:
       # Without an identity config SeaweedFS accepts anything, so one is written here.
       - name: Start SeaweedFS
         run: |
-          mkdir -p /tmp/seaweed
-          cat > /tmp/seaweed/s3.json <<'JSON'
+          mkdir -p /tmp/seaweed-config
+          cat > /tmp/seaweed-config/s3.json <<'JSON'
           {
             "identities": [
               {
@@ -54,7 +54,9 @@ jobs:
             ]
           }
           JSON
-          docker run -d --name seaweedfs -p 8333:8333 -p 9333:9333 -v /tmp/seaweed:/data chrislusf/seaweedfs:latest server -s3 -s3.port=8333 -s3.config=/data/s3.json -dir=/data
+          # Only the config is bind-mounted: the data directory stays inside the container,
+          # because a bind-mounted /data is where the volume server fails to write.
+          docker run -d --name seaweedfs -p 8333:8333 -v /tmp/seaweed-config/s3.json:/etc/seaweedfs/s3.json:ro chrislusf/seaweedfs:latest server -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -dir=/data
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm -r build
