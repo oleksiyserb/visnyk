@@ -163,6 +163,16 @@ export interface Carrier {
 }
 
 /** What somebody on one Target would be offered right now, per Channel. */
+export interface AccountDetails {
+  identifier: string;
+  email: string | null;
+  fullName: string | null;
+  company: string | null;
+  phone: string | null;
+  totpEnrolled: boolean;
+  lastLoginAt: string | null;
+}
+
 export interface UploadStart {
   target: string;
   filename: string;
@@ -483,6 +493,14 @@ export const endpoints = {
       before?: string;
     } = {},
   ) => api.get<UserPage>(`/admin/users${query(params)}`),
+  account: () => api.get<AccountDetails>('/admin/account'),
+  updateAccount: (body: Record<string, string | null>) =>
+    api.patch<AccountDetails>('/admin/account', body),
+  changePassword: (current: string, next: string) =>
+    api.post<void>('/admin/account/password', { current, next }),
+  beginTotpChange: () => api.post<{ secret: string; otpauthUrl: string }>('/admin/account/totp'),
+  confirmTotpChange: (code: string) => api.post<void>('/admin/account/totp/confirm', { code }),
+
   createUser: (body: { identifier: string; email?: string; fullName?: string }) =>
     api.post<{ id: string; identifier: string }>('/admin/users', body),
   setUserStatus: (userId: string, status: 'active' | 'suspended') =>

@@ -191,7 +191,8 @@
     "screenTitle": "Цей екран не вдалося показати",
     "screenBody": "Щось на цьому екрані зламалось. Решта консолі працює, тож можна перейти далі й повернутись пізніше.",
     "product.not_firmware": "Застосунок може нести лише прошивку.",
-    "release.versioning_mismatch": "Ця версія записана не так, як цей продукт нумерує релізи."
+    "release.versioning_mismatch": "Ця версія записана не так, як цей продукт нумерує релізи.",
+    "auth.password_unchanged": "Це той самий пароль, що вже є."
   },
   "common": {
     "loading": "Завантаження…",
@@ -419,5 +420,29 @@
     "uploading": "Завантажуємо {{target}} — {{percent}}%",
     "publishing": "Публікуємо…",
     "submit": "Завантажити і опублікувати"
+  },
+  "account": {
+    "title": "Мій акаунт",
+    "details": "Дані",
+    "saved": "Збережено",
+    "identifierHint": "Логін, яким ти заходиш. Зміниш — зміниться і вхід.",
+    "lastLogin": "Останній вхід {{when}}.",
+    "password": "Пароль",
+    "currentPassword": "Поточний пароль",
+    "newPassword": "Новий пароль",
+    "repeatPassword": "Повтори",
+    "passwordHint": "Щонайменше 12 символів.",
+    "passwordMismatch": "Не збігаються.",
+    "changePassword": "Змінити пароль",
+    "passwordChanged": "Пароль змінено.",
+    "passwordEndsSessions": "Зміна пароля завершує всі інші сесії, а цю лишає відкритою.",
+    "authenticator": "Автентифікатор",
+    "enrolled": "Налаштовано",
+    "authenticatorHint": "Заміна — це для нового телефона. Поточний працює, доки новий не підтверджено.",
+    "replaceAuthenticator": "Замінити автентифікатор",
+    "confirmAuthenticator": "Підтвердити",
+    "email": "Пошта",
+    "company": "Компанія",
+    "phone": "Телефон"
   }
 }

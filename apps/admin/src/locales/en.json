@@ -187,7 +187,8 @@
     "screenTitle": "This screen could not be drawn",
     "screenBody": "Something in this screen failed. The rest of the console still works, so you can move on and come back.",
     "product.not_firmware": "Only firmware can be carried by an application.",
-    "release.versioning_mismatch": "That version is not written the way this product numbers its releases."
+    "release.versioning_mismatch": "That version is not written the way this product numbers its releases.",
+    "auth.password_unchanged": "That is the password you already have."
   },
   "common": {
     "loading": "Loading…",
@@ -403,5 +404,29 @@
     "uploading": "Uploading {{target}} — {{percent}}%",
     "publishing": "Publishing…",
     "submit": "Upload and publish"
+  },
+  "account": {
+    "title": "My account",
+    "details": "Details",
+    "saved": "Saved",
+    "identifierHint": "The login you sign in with. Changing it changes how you sign in.",
+    "lastLogin": "Last signed in {{when}}.",
+    "password": "Password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "repeatPassword": "Repeat it",
+    "passwordHint": "At least 12 characters.",
+    "passwordMismatch": "These do not match.",
+    "changePassword": "Change password",
+    "passwordChanged": "Password changed.",
+    "passwordEndsSessions": "Changing it signs out every other session, and leaves this one open.",
+    "authenticator": "Authenticator",
+    "enrolled": "Enrolled",
+    "authenticatorHint": "Replacing it is for a new phone. The current one keeps working until the new one is confirmed.",
+    "replaceAuthenticator": "Replace authenticator",
+    "confirmAuthenticator": "Confirm",
+    "email": "Email",
+    "company": "Company",
+    "phone": "Phone"
   }
 }

@@ -55,6 +55,12 @@ const usersRoute = createRoute({
   component: lazyPage(() => import('./routes/users.jsx'), 'UsersPage'),
 });
 
+const accountRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/account',
+  component: lazyPage(() => import('./routes/account.jsx'), 'AccountPage'),
+});
+
 const auditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/audit',
@@ -86,6 +92,7 @@ const routeTree = rootRoute.addChildren([
     productsRoute,
     productRoute,
     usersRoute,
+    accountRoute,
     auditRoute,
     rotationRoute,
   ]),

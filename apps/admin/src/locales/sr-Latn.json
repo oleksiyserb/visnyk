@@ -189,7 +189,8 @@
     "screenTitle": "Ovaj ekran nije mogao da se prikaže",
     "screenBody": "Nešto na ovom ekranu nije uspelo. Ostatak konzole radi, pa možete nastaviti i vratiti se kasnije.",
     "product.not_firmware": "Aplikacija može nositi samo firmver.",
-    "release.versioning_mismatch": "Ta verzija nije zapisana onako kako ovaj proizvod numeriše izdanja."
+    "release.versioning_mismatch": "Ta verzija nije zapisana onako kako ovaj proizvod numeriše izdanja.",
+    "auth.password_unchanged": "To je lozinka koju već imaš."
   },
   "common": {
     "loading": "Učitavanje…",
@@ -411,5 +412,29 @@
     "uploading": "Otpremamo {{target}} — {{percent}}%",
     "publishing": "Objavljujemo…",
     "submit": "Otpremi i objavi"
+  },
+  "account": {
+    "title": "Moj nalog",
+    "details": "Podaci",
+    "saved": "Sačuvano",
+    "identifierHint": "Prijava kojom se prijavljuješ. Promeniš li je, menja se i prijava.",
+    "lastLogin": "Poslednja prijava {{when}}.",
+    "password": "Lozinka",
+    "currentPassword": "Trenutna lozinka",
+    "newPassword": "Nova lozinka",
+    "repeatPassword": "Ponovi",
+    "passwordHint": "Najmanje 12 znakova.",
+    "passwordMismatch": "Ne poklapaju se.",
+    "changePassword": "Promeni lozinku",
+    "passwordChanged": "Lozinka je promenjena.",
+    "passwordEndsSessions": "Promena odjavljuje sve druge sesije, a ovu ostavlja otvorenu.",
+    "authenticator": "Autentifikator",
+    "enrolled": "Podešen",
+    "authenticatorHint": "Zamena je za novi telefon. Trenutni radi dok se novi ne potvrdi.",
+    "replaceAuthenticator": "Zameni autentifikator",
+    "confirmAuthenticator": "Potvrdi",
+    "email": "E-pošta",
+    "company": "Kompanija",
+    "phone": "Telefon"
   }
 }
