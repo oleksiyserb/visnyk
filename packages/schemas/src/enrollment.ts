@@ -32,6 +32,11 @@ const EmailDomain = z
 export const EnrollmentPolicy = z
   .object({
     allowSelfEnrollment: z.boolean().default(true),
+    /**
+     * Whether this Product offers single sign-on. Off by default: an external Product has
+     * no business pointing customers at the staff directory. See ADR-0015.
+     */
+    allowOidc: z.boolean().default(false),
     collectFields: z.array(EnrollmentField).default([]),
     requiredFields: z.array(EnrollmentField).default([]),
     requiresPassword: z.boolean().default(false),
@@ -48,6 +53,10 @@ export const EnrollmentPolicy = z
   .refine((p) => p.autoApproveEmailDomains.length === 0 || p.collectFields.includes('email'), {
     message: 'domain auto-approval needs email to be collected',
     path: ['autoApproveEmailDomains'],
+  })
+  .refine((p) => !p.allowOidc || p.collectFields.includes('email'), {
+    message: 'single sign-on identifies people by email, so email must be collected',
+    path: ['allowOidc'],
   })
   .refine((p) => !p.requiresPassword || p.collectFields.includes('email'), {
     message: 'password login needs email to be collected, so accounts can be recovered',

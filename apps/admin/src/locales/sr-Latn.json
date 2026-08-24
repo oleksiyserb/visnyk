@@ -190,7 +190,10 @@
     "screenBody": "Nešto na ovom ekranu nije uspelo. Ostatak konzole radi, pa možete nastaviti i vratiti se kasnije.",
     "product.not_firmware": "Aplikacija može nositi samo firmver.",
     "release.versioning_mismatch": "Ta verzija nije zapisana onako kako ovaj proizvod numeriše izdanja.",
-    "auth.password_unchanged": "To je lozinka koju već imaš."
+    "auth.password_unchanged": "To je lozinka koju već imaš.",
+    "oidc.not_configured": "Jedinstvena prijava nije dostupna za ovaj proizvod.",
+    "oidc.email_unverified": "Vaš provajder identiteta nije potvrdio tu adresu.",
+    "oidc.token_invalid": "Ta prijava nije mogla da se potvrdi."
   },
   "common": {
     "loading": "Učitavanje…",
@@ -260,7 +263,8 @@
     "adjusted": {
       "requiredWithoutCollect": "Polje ne može biti obavezno ako se ne prikuplja, pa je oznaka uklonjena.",
       "passwordNeedsEmail": "Prijava lozinkom je isključena: potreban je e-mail da bi nalozi mogli da se povrate.",
-      "domainsNeedEmail": "Automatsko odobravanje po domenu je obrisano: nema e-maila sa kojim bi se poredilo."
+      "domainsNeedEmail": "Automatsko odobravanje po domenu je obrisano: nema e-maila sa kojim bi se poredilo.",
+      "oidcNeedsEmail": "Jedinstvena prijava je isključena, jer prepoznaje ljude po e-pošti."
     },
     "admins": "Administratori proizvoda",
     "adminsHint": "Oni upravljaju samo ovim proizvodom: izdanjima, pristupom i CI kredencijalima. Do ostalog ne mogu da dopru.",
@@ -276,7 +280,10 @@
     "keepTyping_one": "Još {{count}} poklapanje. Suzite pretragu.",
     "keepTyping_few": "Još {{count}} poklapanja. Suzite pretragu.",
     "keepTyping_other": "Još {{count}} poklapanja. Suzite pretragu.",
-    "serial": "Serijski broj manifesta {{serial}}. Raste svaki put kada se manifest ovog proizvoda promeni, a klijent odbija svaki broj manji od onog koji je već prihvatio."
+    "serial": "Serijski broj manifesta {{serial}}. Raste svaki put kada se manifest ovog proizvoda promeni, a klijent odbija svaki broj manji od onog koji je već prihvatio.",
+    "allowOidc": "Jedinstvena prijava",
+    "allowOidcHint": "Ljudi se prijavljuju preko kompanijskog provajdera umesto da kucaju adresu. Odobrenje i dalje prati ovu politiku — provajder kaže ko su, ne šta smeju.",
+    "allowOidcNeedsEmail": "Jedinstvena prijava prepoznaje ljude po e-pošti, pa se e-pošta mora prvo prikupljati."
   },
   "users": {
     "title": "Korisnici",

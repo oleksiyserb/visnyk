@@ -37,12 +37,26 @@ const Env = z
     VISNYK_S3_ACCESS_KEY_ID: z.string().min(1).optional(),
     VISNYK_S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
 
+    /**
+     * Single sign-on. Set the issuer and the client id and a Product may opt in; leave them
+     * unset and nothing changes. The client id is public -- native applications hold no
+     * secret, and neither does this server. See ADR-0015.
+     */
+    VISNYK_OIDC_ISSUER: z.url().optional(),
+    VISNYK_OIDC_CLIENT_ID: z.string().min(1).optional(),
+    /** Only for a provider whose discovery document cannot be reached from here. */
+    VISNYK_OIDC_JWKS_URI: z.url().optional(),
+
     /** Anything nodemailer accepts, e.g. smtp://user:pass@host:587. Unset disables mail. */
     VISNYK_SMTP_URL: z.string().min(1).optional(),
     VISNYK_MAIL_FROM: z.string().min(1).default('Visnyk <visnyk@localhost>'),
 
     VISNYK_BOOTSTRAP_ADMIN_IDENTIFIER: z.string().min(1).optional(),
     VISNYK_BOOTSTRAP_ADMIN_PASSWORD: z.string().min(12).optional(),
+  })
+  .refine((c) => !c.VISNYK_OIDC_ISSUER === !c.VISNYK_OIDC_CLIENT_ID, {
+    message: 'VISNYK_OIDC_ISSUER and VISNYK_OIDC_CLIENT_ID are set together or not at all',
+    path: ['VISNYK_OIDC_ISSUER'],
   })
   .refine(
     (c) =>

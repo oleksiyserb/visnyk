@@ -4,6 +4,7 @@ import { CollectedFields, ProductSlug, Target } from '@visnyk/schemas';
 import { AuditService } from '../audit/audit.service.js';
 import { zod } from '../common/zod.pipe.js';
 import type { AuthenticatedRequest } from '../auth/decorators.js';
+import { OidcService } from '../auth/oidc/oidc.service.js';
 import { EnrollmentPublicService } from './enrollment-public.service.js';
 
 const Identifier = z.string().min(1).max(254).trim();
@@ -16,6 +17,12 @@ const RegisterBody = z.object({
   claimSecret: ClaimSecret,
   password: Password.optional(),
   fields: CollectedFields.default({}),
+});
+
+const OidcBody = z.object({
+  idToken: z.string().min(16).max(8192),
+  nonce: z.string().min(8).max(256),
+  claimSecret: ClaimSecret,
 });
 
 const ActivateBody = z.object({
@@ -31,6 +38,7 @@ const ActivateBody = z.object({
 export class EnrollmentPublicController {
   constructor(
     private readonly service: EnrollmentPublicService,
+    private readonly oidc: OidcService,
     private readonly audit: AuditService,
   ) {}
 
@@ -51,6 +59,29 @@ export class EnrollmentPublicController {
       action: 'enrollment.requested',
       actorLabel: body.identifier,
       // Scoped to the Product so its admins see it in their audit log.
+      productId,
+      metadata: { status: result.status },
+      ip: request.ip,
+      requestId: request.id,
+    });
+    return result;
+  }
+
+  /**
+   * Single sign-on. The client ran the flow itself and brings back the ID token; this
+   * verifies it and applies the same enrollment policy to a verified address. ADR-0015.
+   */
+  @Post('oidc')
+  @HttpCode(202)
+  async oidcSignIn(
+    @Param('productSlug', zod(ProductSlug)) slug: string,
+    @Body(zod(OidcBody)) body: z.infer<typeof OidcBody>,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    const { productId, ...result } = await this.oidc.signIn(slug, body);
+    await this.audit.recordAnonymous({
+      action: 'enrollment.requested_via_oidc',
+      actorLabel: result.identifier,
       productId,
       metadata: { status: result.status },
       ip: request.ip,
