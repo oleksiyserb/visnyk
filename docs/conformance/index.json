@@ -144,6 +144,21 @@
       "file": "026-semver-ordering.json",
       "name": "semver-ordering",
       "kind": "semver"
+    },
+    {
+      "file": "027-descriptor-unknown-field.json",
+      "name": "descriptor-unknown-field",
+      "kind": "descriptor"
+    },
+    {
+      "file": "028-descriptor-unknown-field-tampered.json",
+      "name": "descriptor-unknown-field-tampered",
+      "kind": "descriptor"
+    },
+    {
+      "file": "029-manifest-unknown-field.json",
+      "name": "manifest-unknown-field",
+      "kind": "manifest"
     }
   ]
 }

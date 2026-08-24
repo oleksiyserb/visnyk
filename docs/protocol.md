@@ -14,7 +14,7 @@ Three implementations exist to read alongside it:
 All three reject the same forgeries, and the C++ one does so with a different Ed25519
 implementation again. If yours does not, it has a hole.
 
-**Before you trust your port, run the [conformance vectors](./conformance/).** They are 24
+**Before you trust your port, run the [conformance vectors](./conformance/).** They are 29
 prepared cases with known-correct answers, covering exactly the places where ports go
 wrong. They are cheaper than reading this document carefully, and stricter.
 
@@ -60,6 +60,14 @@ Both sides must derive identical bytes or every signature fails:
 - strings escaped as JSON requires, with non-ASCII left as literal UTF-8 — do **not**
   escape Cyrillic to `\uXXXX`;
 - integers written plainly; the protocol never signs floats.
+
+**Canonicalise the document you received, not a validated copy of it.** If you parse a
+descriptor into a struct and re-serialise the struct, you hash only the fields your build
+knows about — and the day the server adds an optional one, every signature you check
+fails. Keep the parsed JSON and hash that. Vector `descriptor-unknown-field` is a
+correctly signed descriptor carrying fields you have never heard of, and must be accepted;
+`descriptor-unknown-field-tampered` is the same one edited in transit, and must not be.
+See [ADR-0016](./adr/0016-a-signature-covers-the-document-as-sent.md).
 
 In Python this is exactly:
 
@@ -323,6 +331,7 @@ Port these and you are done. Miss one and you have a hole:
 
 - [ ] base64url without padding, both directions
 - [ ] canonical JSON — sorted keys, no whitespace, omitted nulls, non-ASCII unescaped
+- [ ] signatures checked over the document **as received**, fields you do not know included
 - [ ] Ed25519 verification
 - [ ] release key(s) **compiled in**, never fetched
 - [ ] server key(s) pinned as a **set**, looked up by the envelope's key id
