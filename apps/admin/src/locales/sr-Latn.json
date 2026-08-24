@@ -398,5 +398,18 @@
     "title": "Aktuelna verzija po platformi",
     "empty": "Ništa nije objavljeno, pa se nikome ništa ne nudi.",
     "hint": "Šta bi osoba na svakoj platformi dobila upravo sada. Ako platforme nema u najnovijem izdanju, ostaje poslednje koje ju je imalo."
+  },
+  "publish": {
+    "open": "Objavi verziju",
+    "title": "Objavi verziju ručno",
+    "help": "Za verziju napravljenu na stolu, a ne u CI-ju. Prvo je potpiši lokalno — ključ koji potpisuje izdanja nikada ne dolazi na ovaj server, a stranica koju ovaj server servira jeste ovaj server:",
+    "releaseFile": "Potpisani release.json",
+    "notARelease": "Ta datoteka nije potpisano izdanje.",
+    "wrongProduct": "To izdanje je potpisano za {{slug}}, ne za ovaj proizvod.",
+    "willPublish": "Objavljujemo {{version}} u {{channel}}. Priloži datoteku za svaki target:",
+    "hashing": "Računamo heš za {{target}}…",
+    "uploading": "Otpremamo {{target}} — {{percent}}%",
+    "publishing": "Objavljujemo…",
+    "submit": "Otpremi i objavi"
   }
 }

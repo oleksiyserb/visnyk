@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { endpoints, type Release } from '../../lib/api.js';
+import { endpoints, type Product, type Release } from '../../lib/api.js';
 import { formatDate } from '../../lib/format.js';
 import { messageFor } from '../../lib/errors.js';
 import { useElevation } from '../../components/Elevation.jsx';
@@ -9,6 +9,7 @@ import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { ArtifactList } from './ArtifactList.jsx';
 import { Collection } from '../../components/Collection.jsx';
 import { CurrentBuilds } from './CurrentBuilds.jsx';
+import { PublishDialog } from './PublishDialog.jsx';
 import {
   Button,
   Callout,
@@ -30,6 +31,12 @@ export function ReleasesTab({ slug }: { slug: string }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [publishing, setPublishing] = useState(false);
+
+  const product = useQuery<Product>({
+    queryKey: ['product', slug],
+    queryFn: () => endpoints.product(slug),
+  });
 
   const releases = useQuery<Release[]>({
     queryKey: ['releases', slug],
@@ -60,7 +67,16 @@ export function ReleasesTab({ slug }: { slug: string }) {
     <div className="flex flex-col gap-4">
       <CurrentBuilds slug={slug} />
 
-      <Card title={t('product.releases')}>
+      <Card
+        title={t('product.releases')}
+        actions={
+          product.data ? (
+            <Button size="sm" variant="primary" onClick={() => setPublishing(true)}>
+              {t('publish.open')}
+            </Button>
+          ) : null
+        }
+      >
         {error ? (
           <div className="p-3">
             <Callout>{error}</Callout>
@@ -164,6 +180,15 @@ export function ReleasesTab({ slug }: { slug: string }) {
           </div>
         </Dialog>
       </Card>
+
+      {product.data ? (
+        <PublishDialog
+          slug={slug}
+          product={product.data}
+          open={publishing}
+          onClose={() => setPublishing(false)}
+        />
+      ) : null}
     </div>
   );
 }

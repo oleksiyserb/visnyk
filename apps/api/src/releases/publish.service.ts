@@ -20,6 +20,7 @@ import {
   uploadSessions,
 } from '../db/schema/index.js';
 import { STORAGE, type StorageDriver } from '../storage/storage.driver.js';
+import { STAGING_PREFIX } from '../storage/staged.driver.js';
 
 const UPLOAD_TTL_HOURS = 12;
 const MAX_ARTIFACT_BYTES = 8 * 1024 * 1024 * 1024;
@@ -38,9 +39,13 @@ export class PublishService {
     @Inject(STORAGE) private readonly storage: StorageDriver,
   ) {}
 
+  /**
+   * `by` is whoever is publishing: CI, or an administrator uploading a build by hand. The
+   * two are recorded in different columns, and neither may be written into the other's.
+   */
   async startUpload(
     productId: string,
-    publisherId: string,
+    by: { publisherId: string } | { userId: string },
     input: StartUploadInput,
   ): Promise<{ uploadId: string; receivedBytes: number }> {
     if (input.sizeBytes > MAX_ARTIFACT_BYTES) throw ApiException.badRequest('upload.too_large');
@@ -53,8 +58,10 @@ export class PublishService {
         filename: input.filename,
         declaredSize: input.sizeBytes,
         declaredSha256: input.sha256,
-        storageKey: `incoming/${productId}/${crypto.randomUUID()}`,
-        createdByPublisher: publisherId,
+        storageKey: `${STAGING_PREFIX}${productId}/${crypto.randomUUID()}`,
+        ...('publisherId' in by
+          ? { createdByPublisher: by.publisherId }
+          : { createdByUser: by.userId }),
         expiresAt: new Date(Date.now() + UPLOAD_TTL_HOURS * 3_600_000),
       })
       .returning({ id: uploadSessions.id });

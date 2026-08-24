@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
-import { STORAGE, FilesystemStorage } from '../storage/storage.driver.js';
+import { storageProvider } from '../storage/storage.provider.js';
 import { ArtifactDownloadController } from './artifact-download.controller.js';
 import { PublishController } from './publish.controller.js';
 import { PublishService } from './publish.service.js';
@@ -10,7 +10,7 @@ import { ReleasesService } from './releases.service.js';
 @Module({
   imports: [AuthModule],
   controllers: [ReleasesController, PublishController, ArtifactDownloadController],
-  providers: [ReleasesService, PublishService, { provide: STORAGE, useClass: FilesystemStorage }],
+  providers: [ReleasesService, PublishService, storageProvider],
   exports: [ReleasesService, PublishService],
 })
 export class ReleasesModule {}

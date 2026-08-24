@@ -23,6 +23,9 @@ jobs:
 
     env:
       TEST_DATABASE_URL: postgres://visnyk:visnyk@localhost:5432/visnyk_test
+      TEST_S3_ENDPOINT: http://localhost:8333
+      TEST_S3_ACCESS_KEY: visnyk
+      TEST_S3_SECRET_KEY: visnyk-secret
 
     steps:
       - uses: actions/checkout@v4
@@ -35,11 +38,37 @@ jobs:
         with:
           python-version: '3.13'
 
+      # An S3 driver is only worth testing against a server that checks the signature.
+      # Without an identity config SeaweedFS accepts anything, so one is written here.
+      - name: Start SeaweedFS
+        run: |
+          mkdir -p /tmp/seaweed-config
+          cat > /tmp/seaweed-config/s3.json <<'JSON'
+          {
+            "identities": [
+              {
+                "name": "visnyk",
+                "credentials": [{ "accessKey": "visnyk", "secretKey": "visnyk-secret" }],
+                "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+              }
+            ]
+          }
+          JSON
+          # volumeSizeLimitMB is the one that matters here: the default is 30 GB, more free
+          # space than a runner has, so the volume server offers no capacity and every PUT
+          # answers InternalError while bucket creation still succeeds.
+          docker run -d --name seaweedfs -p 8333:8333 -v /tmp/seaweed-config/s3.json:/etc/seaweedfs/s3.json:ro chrislusf/seaweedfs:latest server -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -dir=/data -master.volumeSizeLimitMB=64 -volume.max=50
+
       - run: pnpm install --frozen-lockfile
       - run: pnpm -r build
       - run: pnpm -r typecheck
       - run: pnpm lint
+
       - run: pnpm -r test
+
+      - name: SeaweedFS logs
+        if: failure()
+        run: docker logs seaweedfs 2>&1 | tail -80
 
       # The protocol must behave identically outside TypeScript, or the published
       # spec is a promise nothing keeps.

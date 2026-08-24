@@ -58,6 +58,37 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return parsed as T;
 }
 
+/**
+ * A chunk goes up as raw bytes, not JSON: a 2 GB installer must not be base64'd through
+ * a string. Same error envelope, so failures read the same as everything else.
+ */
+async function putBytes<T>(path: string, bytes: BlobPart): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: 'PUT',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/octet-stream' },
+      body: bytes,
+    });
+  } catch {
+    throw new ApiError('network.unreachable', 0);
+  }
+
+  const text = await response.text();
+  const parsed: unknown = text ? JSON.parse(text) : null;
+  if (!response.ok) {
+    const error = (parsed ?? {}) as ErrorBody;
+    throw new ApiError(
+      error.code ?? 'internal.error',
+      response.status,
+      error.details,
+      error.requestId,
+    );
+  }
+  return parsed as T;
+}
+
 export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
@@ -132,6 +163,26 @@ export interface Carrier {
 }
 
 /** What somebody on one Target would be offered right now, per Channel. */
+export interface UploadStart {
+  target: string;
+  filename: string;
+  sizeBytes: number;
+  sha256: string;
+}
+
+/** The signed document produced locally, uploaded verbatim. Its bytes are the signature. */
+export interface SignedRelease {
+  descriptor: {
+    productSlug: string;
+    version: string;
+    channel: Channel;
+    versioning: VersionScheme;
+    artifacts: { target: string; filename: string; sizeBytes: number; sha256: string }[];
+  };
+  signature: string;
+  keyId: string;
+}
+
 export interface CurrentBuild {
   target: string;
   channel: Channel;
@@ -329,6 +380,7 @@ export interface ProductAdmin {
 }
 
 const p = (slug: string) => `/admin/products/${encodeURIComponent(slug)}`;
+const ci = (slug: string) => `/ci/${encodeURIComponent(slug)}`;
 const query = (params: Record<string, string | undefined>) => {
   const search = new URLSearchParams(
     Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1])),
@@ -363,6 +415,19 @@ export const endpoints = {
 
   releases: (slug: string) => api.get<Release[]>(`${p(slug)}/releases`),
   currentBuilds: (slug: string) => api.get<CurrentBuild[]>(`${p(slug)}/releases/current`),
+
+  // Publishing by hand takes the same road CI does, with a session cookie instead of a token.
+  startUpload: (slug: string, body: UploadStart) =>
+    api.post<{ uploadId: string; receivedBytes: number }>(`${ci(slug)}/uploads`, body),
+  appendChunk: (slug: string, uploadId: string, offset: number, bytes: BlobPart) =>
+    putBytes<{ receivedBytes: number; complete: boolean }>(
+      `${ci(slug)}/uploads/${uploadId}?offset=${offset}`,
+      bytes,
+    ),
+  abortUpload: (slug: string, uploadId: string) =>
+    api.delete<void>(`${ci(slug)}/uploads/${uploadId}`),
+  publishRelease: (slug: string, body: { release: unknown; uploads: Record<string, string> }) =>
+    api.post<Release>(`${ci(slug)}/releases`, body),
   carries: (slug: string) => api.get<CarriedFirmware[]>(`${p(slug)}/carries`),
   carriedBy: (slug: string) => api.get<Carrier[]>(`${p(slug)}/carried-by`),
   addFirmware: (slug: string, firmwareSlug: string) =>
