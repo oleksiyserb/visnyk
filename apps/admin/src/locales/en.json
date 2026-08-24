@@ -188,7 +188,10 @@
     "screenBody": "Something in this screen failed. The rest of the console still works, so you can move on and come back.",
     "product.not_firmware": "Only firmware can be carried by an application.",
     "release.versioning_mismatch": "That version is not written the way this product numbers its releases.",
-    "auth.password_unchanged": "That is the password you already have."
+    "auth.password_unchanged": "That is the password you already have.",
+    "oidc.not_configured": "Single sign-on is not available for this product.",
+    "oidc.email_unverified": "Your identity provider would not confirm that address.",
+    "oidc.token_invalid": "That sign-in could not be verified."
   },
   "common": {
     "loading": "Loading…",
@@ -258,7 +261,8 @@
     "adjusted": {
       "requiredWithoutCollect": "A field cannot be required unless it is collected, so it was unmarked.",
       "passwordNeedsEmail": "Password login was switched off: it needs an email so accounts can be recovered.",
-      "domainsNeedEmail": "Domain auto-approval was cleared: there is no email to match against."
+      "domainsNeedEmail": "Domain auto-approval was cleared: there is no email to match against.",
+      "oidcNeedsEmail": "Single sign-on was switched off, because it identifies people by email."
     },
     "admins": "Product administrators",
     "adminsHint": "They manage this product only: releases, access and CI credentials. They cannot reach anything else.",
@@ -273,7 +277,10 @@
     "add": "Add",
     "keepTyping_one": "{{count}} more match. Keep typing to narrow it.",
     "keepTyping_other": "{{count}} more matches. Keep typing to narrow them.",
-    "serial": "Manifest serial {{serial}}. It counts up every time this Product’s manifest changes, and a client refuses any serial below one it has already accepted."
+    "serial": "Manifest serial {{serial}}. It counts up every time this Product’s manifest changes, and a client refuses any serial below one it has already accepted.",
+    "allowOidc": "Single sign-on",
+    "allowOidcHint": "People sign in through the company identity provider instead of typing an address. Approval still follows this policy — the provider says who they are, not what they may have.",
+    "allowOidcNeedsEmail": "Single sign-on identifies people by email, so email has to be collected first."
   },
   "users": {
     "title": "Users",

@@ -18,21 +18,21 @@ Admin UI → **Products** → **New product**. Choose the **audience**:
 - `external` — your customers
 
 Visnyk gives the Product a **slug** like `atlas-desktop-01c2e3e3f5`. It is deliberately
-unguessable so Products cannot be enumerated, but it is *not* a secret and grants nothing
+unguessable so Products cannot be enumerated, but it is _not_ a secret and grants nothing
 on its own. Access always comes from a credential.
 
 ### 1.2 Decide how people get in
 
 Under **Settings**, set the **Enrollment Policy**. These switches are independent:
 
-| Setting | Effect |
-|---|---|
-| `collectFields` / `requiredFields` | Which of email, full name, company, phone the app asks for |
-| `requiresPassword` | Off means the person types only a login; on means a password too |
-| `requiresApproval` | On means an admin lets each person in by hand |
-| `autoApproveEmailDomains` | Anyone with an email at these domains is admitted automatically |
-| `defaultChannel` | `stable` for everyone; beta is granted per person afterwards |
-| `offlineGraceDays` | How long a machine may run without reaching Visnyk |
+| Setting                            | Effect                                                           |
+| ---------------------------------- | ---------------------------------------------------------------- |
+| `collectFields` / `requiredFields` | Which of email, full name, company, phone the app asks for       |
+| `requiresPassword`                 | Off means the person types only a login; on means a password too |
+| `requiresApproval`                 | On means an admin lets each person in by hand                    |
+| `autoApproveEmailDomains`          | Anyone with an email at these domains is admitted automatically  |
+| `defaultChannel`                   | `stable` for everyone; beta is granted per person afterwards     |
+| `offlineGraceDays`                 | How long a machine may run without reaching Visnyk               |
 
 Two typical shapes:
 
@@ -88,12 +88,12 @@ the same with MCU targets.
 
 ### 2.1 Set the secrets
 
-| Kind | Name | Value |
-|---|---|---|
-| Secret | `VISNYK_SIGNING_KEY` | from `keygen`, step 1.4 |
-| Secret | `VISNYK_CI_TOKEN` | from step 1.5 |
-| Variable | `VISNYK_SERVER` | e.g. `https://updates.example.com` |
-| Variable | `VISNYK_PRODUCT_SLUG` | the Product's slug |
+| Kind     | Name                  | Value                              |
+| -------- | --------------------- | ---------------------------------- |
+| Secret   | `VISNYK_SIGNING_KEY`  | from `keygen`, step 1.4            |
+| Secret   | `VISNYK_CI_TOKEN`     | from step 1.5                      |
+| Variable | `VISNYK_SERVER`       | e.g. `https://updates.example.com` |
+| Variable | `VISNYK_PRODUCT_SLUG` | the Product's slug                 |
 
 ### 2.2 One publish per Product
 
@@ -118,8 +118,8 @@ Nobody enrols in that Product. Link it once under the application's **Settings �
 this ships**, and everyone entitled to the application receives it, for exactly as long as
 they are entitled to the application.
 
-**Product and Target are different axes.** The Product is *which thing* is shipped and
-carries the version; the Target is *which build* of it. One desktop Product has three
+**Product and Target are different axes.** The Product is _which thing_ is shipped and
+carries the version; the Target is _which build_ of it. One desktop Product has three
 targets; one firmware Product may have one, until a second board revision appears.
 
 Targets are free-form lowercase strings. `windows-x64` and `esp32-s3` are as valid as
@@ -143,13 +143,13 @@ See [ADR-0013](./adr/0013-firmware-is-a-product-without-members.md).
 
 Visnyk refuses the publish if any of these fail:
 
-| Check | Error |
-|---|---|
-| Signature made by a key registered on this Product | `release.unknown_signing_key` |
-| Signature actually verifies over the descriptor | `release.signature_invalid` |
-| Every uploaded byte hashes to what the descriptor claims | `artifact.hash_mismatch` |
-| Uploaded size matches the descriptor | `artifact.size_mismatch` |
-| This version does not already exist on this Product | `release.version_exists` |
+| Check                                                        | Error                         |
+| ------------------------------------------------------------ | ----------------------------- |
+| Signature made by a key registered on this Product           | `release.unknown_signing_key` |
+| Signature actually verifies over the descriptor              | `release.signature_invalid`   |
+| Every uploaded byte hashes to what the descriptor claims     | `artifact.hash_mismatch`      |
+| Uploaded size matches the descriptor                         | `artifact.size_mismatch`      |
+| This version does not already exist on this Product          | `release.version_exists`      |
 | The version is written the way this Product numbers releases | `release.versioning_mismatch` |
 
 A valid signature is not enough on its own: uploading different bytes than the ones you
@@ -165,11 +165,11 @@ pick the language there and copy from it rather than adapting these by hand.
 
 What each language actually gets:
 
-| | What ships | What you write |
-|---|---|---|
-| TypeScript | `@visnyk/client-sdk`, the whole chain | the three calls below |
-| Python | `docs/examples/visnyk_client.py`, the whole chain | the same three calls |
-| C++ | `clients/cpp`, verification only — no HTTP, no storage, no dependencies | the fetching, with Qt |
+|            | What ships                                                              | What you write        |
+| ---------- | ----------------------------------------------------------------------- | --------------------- |
+| TypeScript | `@visnyk/client-sdk`, the whole chain                                   | the three calls below |
+| Python     | `docs/examples/visnyk_client.py`, the whole chain                       | the same three calls  |
+| C++        | `clients/cpp`, verification only — no HTTP, no storage, no dependencies | the fetching, with Qt |
 
 The C++ core is deliberately not a client: it takes a parsed manifest and pinned keys and
 tells you whether to trust it. Networking stays yours, which is why it drops into a Qt
@@ -199,8 +199,8 @@ import { VisnykClient, fileStorage } from '@visnyk/client-sdk';
 const client = new VisnykClient({
   server: 'https://updates.example.com',
   productSlug: 'atlas-desktop-01c2e3e3f5',
-  releaseKeys: { 'JzZlra4fh2d9Z4Rq': 'Tgk3Le5kxgya…' }, // from Keys & CI
-  serverKeys:  { 'ad6PqB9l6chHDPwq': 'gyYl0iJseNYj…' },  // from Integration tab
+  releaseKeys: { JzZlra4fh2d9Z4Rq: 'Tgk3Le5kxgya…' }, // from Keys & CI
+  serverKeys: { ad6PqB9l6chHDPwq: 'gyYl0iJseNYj…' }, // from Integration tab
   storage: fileStorage(`${app.getPath('userData')}/visnyk.json`),
   target: 'windows-x64',
   currentVersion: app.getVersion(),
@@ -235,12 +235,12 @@ credential — knowing the login is not enough. See
 
 `state.state` is one of:
 
-| State | What the app should show |
-|---|---|
-| `active` | Signed in; carry on |
-| `awaiting_approval` | "Waiting for an administrator to approve you" |
-| `blocked` | Access was suspended or revoked; `state.reason` says which |
-| `not_registered` | Show the sign-up form |
+| State               | What the app should show                                   |
+| ------------------- | ---------------------------------------------------------- |
+| `active`            | Signed in; carry on                                        |
+| `awaiting_approval` | "Waiting for an administrator to approve you"              |
+| `blocked`           | Access was suspended or revoked; `state.reason` says which |
+| `not_registered`    | Show the sign-up form                                      |
 
 ### 3.4 On every start, try to activate
 
@@ -281,7 +281,7 @@ Behind that one call, the SDK:
    response.
 
 A release signed by a key the app does not know is skipped, not fatal — that is how key
-rotation survives clients that have not updated yet. A release signed by a *known* key with
+rotation survives clients that have not updated yet. A release signed by a _known_ key with
 a bad signature rejects the whole manifest, because that is tampering.
 
 **Check `schema` before anything else, including the signature.** A client that skips this
@@ -291,6 +291,39 @@ desktop installer. Refusing to update is a bad afternoon; flashing the wrong bin
 dead board. Fail with `schema.unsupported`. Conformance vector
 `descriptor-unsupported-schema` is a correctly signed document from the previous schema,
 and exists to catch a client that does not.
+
+### 4.1b Signing in through the company identity provider
+
+If the Product collects email, it can offer single sign-on instead of a typed address. Ask
+the policy:
+
+```ts
+const policy = await client.policy();
+if (policy.oidc) {
+  // show a "Sign in with <company>" button
+}
+```
+
+Run the flow **yourself**, in the system browser: authorization code with PKCE, redirecting
+to `http://127.0.0.1:<port>`, per RFC 8252. Visnyk holds no client secret and never sees
+the authorization code. Then hand over what came back:
+
+```ts
+await client.signInWithOidc(idToken, nonce);
+```
+
+The nonce is the one you sent to the provider. It is what ties the token to this attempt,
+and a token without it is refused — otherwise a token captured from an earlier sign-in
+could be replayed into yours.
+
+What Visnyk checks before it believes anything in the token: the signature against the
+provider's published keys, the issuer, the audience, the expiry, the nonce, and that the
+provider marked the address verified. Only then does the Product's enrollment policy run,
+unchanged — the provider says who this is, the policy still says whether they may have it.
+
+Somebody outside the domain still enrols by hand, and a Product may offer both.
+
+See [ADR-0015](./adr/0015-the-identity-provider-vouches-instead-of-the-applicant.md).
 
 ### 4.2 Offline
 
@@ -310,7 +343,7 @@ throws `artifact.hash_mismatch` if they differ. Only install what this call retu
 ### 4.4 Beta access
 
 Everyone is on `stable`. An admin grants beta per person in **Product → Access → Give beta
-access**. A beta subscriber is offered beta *and* stable, whichever is newer, so a quiet
+access**. A beta subscriber is offered beta _and_ stable, whichever is newer, so a quiet
 beta line never strands anyone. The app needs no code for this — the entitlement arrives in
 the manifest.
 
@@ -333,15 +366,15 @@ That tool is an ordinary client: everything in Parts 3 and 4 applies, with `targ
 The API answers with codes, never prose, so your app can show its own wording in its own
 language.
 
-| Code | Meaning |
-|---|---|
-| `enrollment.pending_approval` | Registered, waiting for an admin |
-| `enrollment.suspended` / `enrollment.revoked` | Access withdrawn |
-| `enrollment.claim_invalid` | This machine did not register, or the claim expired |
-| `enrollment.identifier_taken` | That login belongs to somebody else |
-| `enrollment.missing_required_fields` | `details.missing` names them |
-| `enrollment.closed` | Self-registration is switched off for this Product |
-| `auth.invalid_credentials` | Wrong password, or a credential that was revoked |
-| `auth.token_expired` | The manifest or download link outlived its window |
-| `artifact.hash_mismatch` | Downloaded bytes are not what was signed — do not install |
-| `product.not_found` | Wrong slug |
+| Code                                          | Meaning                                                   |
+| --------------------------------------------- | --------------------------------------------------------- |
+| `enrollment.pending_approval`                 | Registered, waiting for an admin                          |
+| `enrollment.suspended` / `enrollment.revoked` | Access withdrawn                                          |
+| `enrollment.claim_invalid`                    | This machine did not register, or the claim expired       |
+| `enrollment.identifier_taken`                 | That login belongs to somebody else                       |
+| `enrollment.missing_required_fields`          | `details.missing` names them                              |
+| `enrollment.closed`                           | Self-registration is switched off for this Product        |
+| `auth.invalid_credentials`                    | Wrong password, or a credential that was revoked          |
+| `auth.token_expired`                          | The manifest or download link outlived its window         |
+| `artifact.hash_mismatch`                      | Downloaded bytes are not what was signed — do not install |
+| `product.not_found`                           | Wrong slug                                                |

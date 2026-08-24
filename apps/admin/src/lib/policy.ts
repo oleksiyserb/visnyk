@@ -4,9 +4,7 @@ export type Policy = EnrollmentPolicy;
 
 /** Keys into the `settings.adjusted.*` translations, so this stays language-free. */
 export type Adjustment =
-  | 'requiredWithoutCollect'
-  | 'passwordNeedsEmail'
-  | 'domainsNeedEmail';
+  'requiredWithoutCollect' | 'passwordNeedsEmail' | 'domainsNeedEmail' | 'oidcNeedsEmail';
 
 export interface Reconciled {
   policy: Policy;
@@ -34,6 +32,12 @@ export function reconcile(draft: Policy): Reconciled {
     adjustments.push('passwordNeedsEmail');
   }
 
+  let allowOidc = draft.allowOidc;
+  if (allowOidc && !collects('email')) {
+    allowOidc = false;
+    adjustments.push('oidcNeedsEmail');
+  }
+
   let autoApproveEmailDomains = draft.autoApproveEmailDomains;
   if (autoApproveEmailDomains.length > 0 && !collects('email')) {
     autoApproveEmailDomains = [];
@@ -41,7 +45,14 @@ export function reconcile(draft: Policy): Reconciled {
   }
 
   return {
-    policy: { ...draft, collectFields, requiredFields, requiresPassword, autoApproveEmailDomains },
+    policy: {
+      ...draft,
+      collectFields,
+      requiredFields,
+      requiresPassword,
+      allowOidc,
+      autoApproveEmailDomains,
+    },
     adjustments,
   };
 }
@@ -52,11 +63,7 @@ export function validate(policy: Policy): string[] {
   return result.success ? [] : result.error.issues.map((issue) => issue.message);
 }
 
-export function toggleField(
-  policy: Policy,
-  field: EnrollmentField,
-  collect: boolean,
-): Reconciled {
+export function toggleField(policy: Policy, field: EnrollmentField, collect: boolean): Reconciled {
   const collectFields = collect
     ? [...new Set([...policy.collectFields, field])]
     : policy.collectFields.filter((f) => f !== field);

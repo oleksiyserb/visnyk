@@ -12,6 +12,7 @@ import { issueToken } from '../auth/tokens.js';
 import { ApiException } from '../common/api-exception.js';
 import { DATABASE, type Database } from '../db/client.js';
 import { enrollments, installations, products, users } from '../db/schema/index.js';
+import { OidcProvider } from '../auth/oidc/provider.js';
 
 const CLAIM_WINDOW_DAYS = 30;
 
@@ -25,6 +26,13 @@ export interface PublicPolicy {
   requiresPassword: boolean;
   requiresApproval: boolean;
   allowSelfEnrollment: boolean;
+  /** Present only when this Product offers it and the server has a provider configured. */
+  oidc: {
+    issuer: string;
+    clientId: string;
+    authorizationEndpoint: string | null;
+    tokenEndpoint: string | null;
+  } | null;
 }
 
 export interface RegisterInput {
@@ -44,7 +52,10 @@ export interface ActivateInput {
 
 @Injectable()
 export class EnrollmentPublicService {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    private readonly oidc: OidcProvider,
+  ) {}
 
   async policyFor(slug: string): Promise<PublicPolicy> {
     const product = await this.product(slug);
@@ -56,6 +67,7 @@ export class EnrollmentPublicService {
       requiresPassword: policy.requiresPassword,
       requiresApproval: policy.requiresApproval,
       allowSelfEnrollment: policy.allowSelfEnrollment,
+      oidc: policy.allowOidc ? await this.oidc.publicConfiguration() : null,
     };
   }
 
@@ -67,7 +79,9 @@ export class EnrollmentPublicService {
     const policy = product.enrollmentPolicy;
     if (!policy.allowSelfEnrollment) throw ApiException.forbidden('enrollment.closed');
     if (policy.requiresPassword && !input.password) {
-      throw ApiException.badRequest('enrollment.missing_required_fields', { missing: ['password'] });
+      throw ApiException.badRequest('enrollment.missing_required_fields', {
+        missing: ['password'],
+      });
     }
 
     const validated = validateAgainstPolicy(policy, input.fields);
@@ -195,7 +209,11 @@ export class EnrollmentPublicService {
 
   private async checkProof(
     policy: EnrollmentPolicy,
-    row: { claimSecretHash: string | null; claimExpiresAt: Date | null; passwordHash: string | null },
+    row: {
+      claimSecretHash: string | null;
+      claimExpiresAt: Date | null;
+      passwordHash: string | null;
+    },
     input: ActivateInput,
   ): Promise<void> {
     if (policy.requiresPassword) {

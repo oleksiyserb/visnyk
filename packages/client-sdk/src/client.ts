@@ -52,6 +52,27 @@ export class VisnykClient {
   }
 
   /**
+   * Signs in with a token from the identity provider instead of a typed address. Run the
+   * flow yourself against `policy().oidc` -- authorization code with PKCE to a loopback
+   * redirect, per RFC 8252 -- and pass the ID token and the nonce you sent with it.
+   *
+   * The nonce is what ties the token to this attempt: without it a token captured from
+   * one sign-in can be replayed into another. See ADR-0015.
+   */
+  async signInWithOidc(idToken: string, nonce: string): Promise<ActivationState> {
+    const claimSecret = randomBytes(32).toString('base64url');
+
+    const result = await this.call<{ status: 'pending' | 'approved'; identifier: string }>(
+      'POST',
+      `/enroll/${this.options.productSlug}/oidc`,
+      { idToken, nonce, claimSecret },
+    );
+
+    await this.save({ identifier: result.identifier, claimSecret });
+    return result.status === 'approved' ? this.activate() : { state: 'awaiting_approval' };
+  }
+
+  /**
    * Exchanges the claim secret (or password) for this machine's credential. Safe to call
    * on every start: it returns `awaiting_approval` until an admin decides.
    */

@@ -165,6 +165,13 @@ export function SettingsTab({ slug }: { slug: string }) {
             checked={draft.policy.requiresApproval}
             onChange={(v) => apply(reconcile({ ...draft.policy, requiresApproval: v }))}
           />
+          <Switch
+            label={t('settings.allowOidc')}
+            hint={hasEmail ? t('settings.allowOidcHint') : t('settings.allowOidcNeedsEmail')}
+            checked={draft.policy.allowOidc}
+            disabled={!hasEmail}
+            onChange={(v) => apply(reconcile({ ...draft.policy, allowOidc: v }))}
+          />
           <div className="mt-2">
             <Field
               label={t('settings.autoApproveDomains')}

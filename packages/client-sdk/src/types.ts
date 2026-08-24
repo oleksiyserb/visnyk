@@ -43,6 +43,19 @@ export interface EnrollmentPolicyView {
   requiresPassword: boolean;
   requiresApproval: boolean;
   allowSelfEnrollment: boolean;
+  /**
+   * Present when this Product offers single sign-on. Run the flow yourself -- authorization
+   * code with PKCE to a loopback redirect -- and hand the ID token to `signInWithOidc`.
+   * See ADR-0015.
+   */
+  oidc: OidcOffer | null;
+}
+
+export interface OidcOffer {
+  issuer: string;
+  clientId: string;
+  authorizationEndpoint: string | null;
+  tokenEndpoint: string | null;
 }
 
 export interface RegisterRequest {
