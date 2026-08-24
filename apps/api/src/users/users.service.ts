@@ -9,11 +9,24 @@ export interface UserFilter {
   q?: string | undefined;
   status?: 'active' | 'suspended' | undefined;
   serverAdmin?: 'true' | undefined;
+  /** Anybody holding a role, rather than everybody with an account. */
+  role?: 'any' | 'server' | 'product' | undefined;
   /** Opaque cursor from a previous page's `nextBefore`. */
   before?: string | undefined;
 }
 
 const PAGE_SIZE = 100;
+
+const administersSomething = sql`exists (
+  select 1 from "product_admins" where "product_admins"."user_id" = "users"."id"
+)`;
+
+/** Who holds something, as opposed to who merely has an account. */
+function roleCondition(role: 'any' | 'server' | 'product') {
+  if (role === 'server') return eq(users.isServerAdmin, true);
+  if (role === 'product') return administersSomething;
+  return or(eq(users.isServerAdmin, true), administersSomething);
+}
 
 @Injectable()
 export class UsersService {
@@ -29,6 +42,7 @@ export class UsersService {
     const conditions = [
       filter.status ? eq(users.status, filter.status) : undefined,
       filter.serverAdmin ? eq(users.isServerAdmin, true) : undefined,
+      filter.role ? roleCondition(filter.role) : undefined,
       search
         ? or(
             ilike(users.identifier, `%${search}%`),
@@ -84,14 +98,32 @@ export class UsersService {
   }
 
   /**
+   * Created by an administrator rather than by the person. They still hold no credential
+   * until they enrol or one is set for them -- this only opens the account.
+   */
+  async create(input: {
+    identifier: string;
+    email?: string | undefined;
+    fullName?: string | undefined;
+  }) {
+    const [row] = await this.db
+      .insert(users)
+      .values({
+        identifier: input.identifier.toLowerCase(),
+        ...(input.email ? { email: input.email.toLowerCase() } : {}),
+        ...(input.fullName ? { fullName: input.fullName } : {}),
+      })
+      .onConflictDoNothing()
+      .returning({ id: users.id, identifier: users.identifier });
+    if (!row) throw ApiException.conflict('user.exists', { identifier: input.identifier });
+    return row;
+  }
+
+  /**
    * Suspending stops every credential the person holds at once — sessions, installations
    * and enrolments all check it. Their access grants stay in place for when they return.
    */
-  async setStatus(
-    actorId: string,
-    userId: string,
-    status: 'active' | 'suspended',
-  ): Promise<void> {
+  async setStatus(actorId: string, userId: string, status: 'active' | 'suspended'): Promise<void> {
     if (actorId === userId && status === 'suspended') {
       throw ApiException.badRequest('access.forbidden', { reason: 'cannot suspend yourself' });
     }

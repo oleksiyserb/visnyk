@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { sql } from 'drizzle-orm';
-import { users } from '../db/schema/index.js';
+import { eq, sql } from 'drizzle-orm';
+import { productAdmins, users } from '../db/schema/index.js';
+import { makeProduct } from '../test/factories.js';
 import { closeTestDb, resetTestDb, testDb, type TestDatabase } from '../test/db.js';
 import { UsersService } from './users.service.js';
 
@@ -111,5 +112,40 @@ describe('the cursor itself', () => {
     const page = await service.list({});
     const next = await service.list({ before: page.nextBefore ?? undefined });
     expect(next.users).toHaveLength(1);
+  });
+});
+
+describe('who holds a role', () => {
+  it('lists nobody when nobody does', async () => {
+    await seed(3);
+    expect((await service.list({ role: 'any' })).users).toEqual([]);
+  });
+
+  it('finds a server admin and a product admin, and nobody else', async () => {
+    await seed(3);
+    const [a, b] = (await service.list({})).users;
+    await db.update(users).set({ isServerAdmin: true }).where(eq(users.id, a!.id));
+    const product = await makeProduct(db);
+    await db.insert(productAdmins).values({ productId: product.id, userId: b!.id });
+
+    const held = (await service.list({ role: 'any' })).users.map((u) => u.identifier).sort();
+    expect(held).toEqual([a!.identifier, b!.identifier].sort());
+    expect((await service.list({ role: 'server' })).users).toHaveLength(1);
+    expect((await service.list({ role: 'product' })).users).toHaveLength(1);
+  });
+});
+
+describe('opening an account', () => {
+  it('lowercases the login, so uniqueness is not case sensitive', async () => {
+    await service.create({ identifier: 'Dana.K' });
+    await expect(service.create({ identifier: 'dana.k' })).rejects.toMatchObject({
+      code: 'user.exists',
+    });
+  });
+
+  it('grants nothing beyond existing', async () => {
+    const created = await service.create({ identifier: 'dana.k' });
+    const [row] = await db.select().from(users).where(eq(users.id, created.id));
+    expect(row).toMatchObject({ isServerAdmin: false, passwordHash: null, totpSecret: null });
   });
 });

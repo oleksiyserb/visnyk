@@ -125,43 +125,57 @@ export function RotationPage() {
 /** Who administers the instance is a server-level fact; who installs what is not. */
 function ServerAdmins() {
   const { t } = useTranslation();
-  const admins = useQuery<UserPage>({
-    queryKey: ['users', 'server-admins'],
-    queryFn: () => endpoints.users({ serverAdmin: 'true' }),
+  // Everybody holding a role, not everybody with an account: a plain member reaches
+  // Visnyk through the software they were given and never appears here.
+  const holders = useQuery<UserPage>({
+    queryKey: ['users', 'role-holders'],
+    queryFn: () => endpoints.users({ role: 'any' }),
   });
-  const rows = admins.data?.users ?? [];
+  const rows = holders.data?.users ?? [];
 
   return (
     <Card title={t('rotation.admins')}>
-      <Collection query={admins} empty={t('rotation.noAdmins')} isEmpty={rows.length === 0}>
+      <Collection query={holders} empty={t('rotation.noAdmins')} isEmpty={rows.length === 0}>
         {() => (
-          <Table head={[t('users.user'), t('users.lastLogin'), t('enrollments.status'), '']}>
-            {rows.map((admin) => (
-              <Row key={admin.id}>
+          <Table head={[t('users.user'), t('users.roles'), t('users.lastLogin'), '']}>
+            {rows.map((person) => (
+              <Row key={person.id}>
                 <Cell>
-                  <span className="font-medium">{admin.identifier}</span>
-                  {admin.email ? (
-                    <span className="ml-2 text-xs text-faint">{admin.email}</span>
+                  <span className="font-medium">{person.identifier}</span>
+                  {person.email ? (
+                    <span className="ml-2 text-xs text-faint">{person.email}</span>
                   ) : null}
                 </Cell>
-                <Cell className="text-muted">
-                  {formatRelative(admin.lastLoginAt) ?? t('users.never')}
-                </Cell>
                 <Cell>
-                  {admin.status === 'suspended' ? (
-                    <Badge tone="danger">{t('status.suspended')}</Badge>
-                  ) : (
-                    <Badge tone="success">{t('status.active')}</Badge>
-                  )}
+                  <div className="flex flex-wrap gap-1.5">
+                    {person.isServerAdmin ? (
+                      <Badge tone="accent">{t('users.serverAdmin')}</Badge>
+                    ) : null}
+                    {person.adminOfCount > 0 ? (
+                      <Badge>{t('users.productAdmin', { count: person.adminOfCount })}</Badge>
+                    ) : null}
+                  </div>
+                </Cell>
+                <Cell className="text-muted">
+                  {formatRelative(person.lastLoginAt) ?? t('users.never')}
                 </Cell>
                 <Cell className="text-right">
-                  {admin.totpEnrolled ? null : <Badge tone="warning">{t('users.noTotp')}</Badge>}
+                  <div className="flex flex-wrap justify-end gap-1.5">
+                    {person.status === 'suspended' ? (
+                      <Badge tone="danger">{t('status.suspended')}</Badge>
+                    ) : null}
+                    {person.totpEnrolled ? null : <Badge tone="warning">{t('users.noTotp')}</Badge>}
+                  </div>
                 </Cell>
               </Row>
             ))}
           </Table>
         )}
       </Collection>
+
+      <p className="border-t border-line px-3 py-2 text-xs text-faint">
+        {t('rotation.adminsHint')}
+      </p>
     </Card>
   );
 }

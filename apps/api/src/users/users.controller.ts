@@ -1,4 +1,14 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { z } from 'zod';
 import { AuditService } from '../audit/audit.service.js';
 import { AuthGuard } from '../auth/auth.guard.js';
@@ -17,7 +27,17 @@ const ListQuery = z.object({
   q: z.string().max(120).optional(),
   status: z.enum(['active', 'suspended']).optional(),
   serverAdmin: z.enum(['true']).optional(),
+  role: z.enum(['any', 'server', 'product']).optional(),
   before: z.string().max(200).optional(),
+});
+const CreateBody = z.object({
+  identifier: z
+    .string()
+    .min(2)
+    .max(120)
+    .regex(/^[^\s]+$/, 'no spaces'),
+  email: z.email().max(254).optional(),
+  fullName: z.string().min(1).max(120).optional(),
 });
 const StatusBody = z.object({ status: z.enum(['active', 'suspended']) });
 const ServerAdminBody = z.object({ isServerAdmin: z.boolean() });
@@ -39,6 +59,19 @@ export class UsersController {
     return this.service.list(query);
   }
 
+  /** An admin may open an account directly, rather than waiting for somebody to ask. */
+  @Post()
+  @RequireElevation()
+  async create(
+    @CurrentPrincipal() principal: UserPrincipal,
+    @Body(zod(CreateBody)) body: z.infer<typeof CreateBody>,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    const created = await this.service.create(body);
+    await this.record(principal, 'user.created', created.id, request);
+    return created;
+  }
+
   @Post(':userId/status')
   @HttpCode(204)
   @RequireElevation()
@@ -49,7 +82,12 @@ export class UsersController {
     @Req() request: AuthenticatedRequest,
   ): Promise<void> {
     await this.service.setStatus(principal.userId, userId, body.status);
-    await this.record(principal, `user.${body.status === 'suspended' ? 'suspended' : 'reactivated'}`, userId, request);
+    await this.record(
+      principal,
+      `user.${body.status === 'suspended' ? 'suspended' : 'reactivated'}`,
+      userId,
+      request,
+    );
   }
 
   @Post(':userId/server-admin')

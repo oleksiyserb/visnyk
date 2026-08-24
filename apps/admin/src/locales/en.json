@@ -299,7 +299,12 @@
     "filterAll": "All",
     "filterActive": "Active",
     "filterSuspended": "Suspended",
-    "loadMore": "Load more"
+    "loadMore": "Load more",
+    "createTitle": "Open an account",
+    "create": "Add a person",
+    "createHint": "Opens the account. They still hold no credential until they enrol or you set one, and no access until somebody grants it.",
+    "identifier": "Login",
+    "fullName": "Full name"
   },
   "audit": {
     "title": "Audit log",
@@ -333,9 +338,10 @@
     "procedure": "An installation that reports nothing is not evidence of safety — it is a client too old to say. See docs/operations.md for the full procedure.",
     "pageTitle": "Server",
     "inspect": "Installations",
-    "admins": "Server administrators",
-    "noAdmins": "Nobody administers this server.",
-    "blockersHint": "These products still have installations that would stop accepting manifests if the server key changed now. The numbers say how many, never who."
+    "admins": "Who holds a role",
+    "noAdmins": "Nobody holds a role on this server.",
+    "blockersHint": "These products still have installations that would stop accepting manifests if the server key changed now. The numbers say how many, never who.",
+    "adminsHint": "Server administrators and product administrators. A member who only receives software never appears here — they reach Visnyk through the application they were given."
   },
   "notifications": {
     "title": "Access request emails",
