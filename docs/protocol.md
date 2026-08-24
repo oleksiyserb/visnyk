@@ -165,19 +165,19 @@ unknown, never as ready.
 ```json
 {
   "manifest": {
-    "schema": "visnyk.manifest/2",
+    "schema": "visnyk.manifest/3",
     "productSlug": "atlas-desktop-01c2e3e3f5",
     "productName": "Atlas Desktop",
     "serial": 42,
     "issuedAt": "2026-08-22T11:55:00.000Z",
     "expiresAt": "2026-08-22T23:55:00.000Z",
     "entitledChannels": ["stable"],
+    "carries": ["sensor-firmware-91b2c4"],
     "releases": [
       {
         "descriptor": {
-          "schema": "visnyk.release/2",
+          "schema": "visnyk.release/3",
           "productSlug": "atlas-desktop-01c2e3e3f5",
-          "component": "desktop",
           "versioning": "semver",
           "channel": "stable",
           "version": "1.4.2",
@@ -191,6 +191,25 @@ unknown, never as ready.
         "keyId": "JzZlra4fh2d9Z4Rq",
         "downloads": {
           "windows-x64": { "url": "https://…", "expiresAt": "…" }
+        }
+      },
+      {
+        "descriptor": {
+          "schema": "visnyk.release/3",
+          "productSlug": "sensor-firmware-91b2c4",
+          "versioning": "date",
+          "channel": "stable",
+          "version": "2026.08.19",
+          "releasedAt": "2026-08-19T00:00:00.000Z",
+          "artifacts": [
+            { "target": "esp32", "filename": "sensor.bin",
+              "sizeBytes": 1048576, "sha256": "41ba…" }
+          ]
+        },
+        "signature": "…86 chars…",
+        "keyId": "Qk3mWc8tR1vNx7Ld",
+        "downloads": {
+          "esp32": { "url": "https://…", "expiresAt": "…" }
         }
       }
     ]
@@ -209,10 +228,11 @@ Run these in order. Any failure means: do not install anything from this respons
 
 1. **Schema.** If `manifest.schema` is not the version this build implements → reject
    (`schema.unsupported`). Do this before looking at the signature: a valid signature over
-   a document written to other rules is still a document you cannot read. A client from
-   before Components would take the entries in a manifest for alternatives of one thing
-   and offer firmware to a desktop installer. Vector `descriptor-unsupported-schema`
-   covers this with a correctly signed `visnyk.release/1` document.
+   a document written to other rules is still a document you cannot read. A client written
+   before Firmware became a Product would take the entries in a manifest for alternatives
+   of one thing and offer firmware to a desktop installer. Vector
+   `descriptor-unsupported-schema` covers this with a correctly signed `visnyk.release/2`
+   document.
 2. **Server signature.** Look `keyId` up in your pinned **set** of server keys. Not
    present → reject (`release.unknown_signing_key`). Otherwise verify `signature` over
    `canonical(manifest)` → on failure reject (`release.signature_invalid`).
@@ -230,13 +250,20 @@ Run these in order. Any failure means: do not install anything from this respons
      rotation your build has not seen; it must not be fatal.
    - `keyId` known but signature over `canonical(descriptor)` fails → **reject the whole
      manifest**. That is tampering, not rotation.
-   - `descriptor.productSlug` ≠ `manifest.productSlug` → reject. Someone spliced in a
-     release from another product.
+   - `descriptor.productSlug` is neither `manifest.productSlug` nor one of
+     `manifest.carries` → reject. Someone spliced in a release from another product. A
+     firmware entry is legitimate **only** when the manifest declares it, and `carries` is
+     inside the server signature, so it cannot be added on the way through.
 5. **Persist** the accepted serial.
 
 ### Choosing an update
 
-From the surviving releases, take the one that is:
+Decide **which Product** you are asking about first: the one you fetched the manifest for,
+or one of the Firmware it carries. Entries for anything else are not older versions of
+yours, and their versions may not even be comparable — a build date and a semver share no
+ordering.
+
+From the surviving releases for that Product, take the one that is:
 
 - in a channel you are entitled to — `stable` subscribers get `stable` only; `beta`
   subscribers get **both**, whichever is newer;

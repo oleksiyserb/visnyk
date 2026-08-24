@@ -18,7 +18,6 @@ function manifest(over: Partial<Manifest> = {}): Manifest {
   const descriptor: ReleaseDescriptor = {
     schema: RELEASE_DESCRIPTOR_SCHEMA,
     productSlug: SLUG,
-    component: 'desktop',
     versioning: 'semver',
     channel: 'stable',
     version: '1.5.0',
@@ -37,6 +36,7 @@ function manifest(over: Partial<Manifest> = {}): Manifest {
     issuedAt: new Date(Date.now() - 60_000).toISOString(),
     expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
     entitledChannels: ['stable'],
+    carries: [],
     releases: [
       {
         ...signedDescriptor,
@@ -79,7 +79,6 @@ function clientFor({ state, manifest: served, offline }: Scenario) {
     releaseKeys: { [release.keyId]: release.publicKey },
     serverKeys: { [server.keyId]: server.publicKey },
     storage,
-    component: 'desktop',
     target: 'windows-x64',
     currentVersion: '1.4.0',
     fetch: fetchImpl,
@@ -123,8 +122,7 @@ describe('checkForUpdate', () => {
       releaseKeys: { [release.keyId]: release.publicKey },
       serverKeys: { [server.keyId]: server.publicKey },
       storage,
-      component: 'desktop',
-    target: 'windows-x64',
+      target: 'windows-x64',
       currentVersion: '1.4.0',
       fetch: (async () =>
         new Response(JSON.stringify(signManifest(manifest(), impostor.privateKey)), {
@@ -177,8 +175,7 @@ describe('download', () => {
       productSlug: SLUG,
       releaseKeys: { [release.keyId]: release.publicKey },
       storage: memoryStorage(),
-      component: 'desktop',
-    target: 'windows-x64',
+      target: 'windows-x64',
       currentVersion: '1.4.0',
       fetch: (async () =>
         new Response(body, { status: 200 })) as unknown as typeof globalThis.fetch,

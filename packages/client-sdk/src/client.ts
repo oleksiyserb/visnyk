@@ -9,6 +9,7 @@ import {
   type EnrollmentPolicyView,
   type RegisterRequest,
   type StoredState,
+  type UpdateQueryOptions,
 } from './types.js';
 
 interface Failure {
@@ -47,9 +48,7 @@ export class VisnykClient {
     );
 
     await this.save({ identifier: request.identifier, claimSecret });
-    return result.status === 'approved'
-      ? this.activate()
-      : { state: 'awaiting_approval' };
+    return result.status === 'approved' ? this.activate() : { state: 'awaiting_approval' };
   }
 
   /**
@@ -87,7 +86,11 @@ export class VisnykClient {
    * Falls back to the cached manifest while it is still valid, so a client that cannot
    * reach the server keeps working rather than failing shut.
    */
-  async checkForUpdate(): Promise<AvailableUpdate | null> {
+  async checkForUpdate(what: UpdateQueryOptions = {}): Promise<AvailableUpdate | null> {
+    const productSlug = what.productSlug ?? this.options.productSlug;
+    const currentVersion = what.currentVersion ?? this.options.currentVersion;
+    const target = what.target ?? this.options.target;
+
     const state = await this.options.storage.read();
     if (!state?.installationToken) throw new VisnykError('auth.invalid_credentials');
 
@@ -101,15 +104,15 @@ export class VisnykClient {
     }
 
     const chosen = pickUpdate(manifest, {
-      component: this.options.component,
-      currentVersion: this.options.currentVersion,
-      target: this.options.target,
+      productSlug,
+      currentVersion,
+      target,
       subscribedChannel: state.channel ?? 'stable',
     });
     if (!chosen) return null;
 
-    const artifact = chosen.descriptor.artifacts.find((a) => a.target === this.options.target);
-    const download = chosen.downloads[this.options.target];
+    const artifact = chosen.descriptor.artifacts.find((a) => a.target === target);
+    const download = chosen.downloads[target];
     if (!artifact || !download) return null;
 
     return {
@@ -199,12 +202,7 @@ export class VisnykClient {
     await this.options.storage.write({ ...current, ...patch });
   }
 
-  private async call<T>(
-    method: string,
-    path: string,
-    body?: unknown,
-    token?: string,
-  ): Promise<T> {
+  private async call<T>(method: string, path: string, body?: unknown, token?: string): Promise<T> {
     let response: Response;
     try {
       response = await this.http(new URL(path, this.options.server), {
@@ -224,10 +222,7 @@ export class VisnykClient {
 
     if (!response.ok) {
       const failure = (parsed ?? {}) as Failure;
-      throw new VisnykError(
-        (failure.code ?? 'internal.error') as never,
-        failure.details,
-      );
+      throw new VisnykError((failure.code ?? 'internal.error') as never, failure.details);
     }
     return parsed as T;
   }

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { endpoints, type Component, type Integration } from '../../lib/api.js';
+import { endpoints, type Integration } from '../../lib/api.js';
 import { Button, Callout, Card, EmptyState, Select, Spinner } from '../../components/ui.jsx';
 import {
   CLIENT_LANGUAGES,
@@ -17,9 +17,7 @@ export function IntegrationTab({ slug }: { slug: string }) {
 
   const [language, setLanguageState] = useState<ClientLanguage>(() => {
     const stored = localStorage.getItem(LANGUAGE_KEY);
-    return CLIENT_LANGUAGES.includes(stored as ClientLanguage)
-      ? (stored as ClientLanguage)
-      : 'cpp';
+    return CLIENT_LANGUAGES.includes(stored as ClientLanguage) ? (stored as ClientLanguage) : 'cpp';
   });
   const setLanguage = (next: ClientLanguage) => {
     localStorage.setItem(LANGUAGE_KEY, next);
@@ -29,11 +27,6 @@ export function IntegrationTab({ slug }: { slug: string }) {
   const info = useQuery<Integration>({
     queryKey: ['integration', slug],
     queryFn: () => endpoints.integration(slug),
-  });
-
-  const components = useQuery<Component[]>({
-    queryKey: ['components', slug],
-    queryFn: () => endpoints.components(slug),
   });
 
   if (info.isPending) {
@@ -54,8 +47,6 @@ export function IntegrationTab({ slug }: { slug: string }) {
     productSlug: data.productSlug,
     releaseKeys: data.releaseKeys,
     serverKeys: data.serverKeys,
-    // Whatever the Product actually ships, so the snippet is copy-paste correct.
-    component: components.data?.[0]?.name ?? 'default',
   });
 
   return (
@@ -65,7 +56,11 @@ export function IntegrationTab({ slug }: { slug: string }) {
           <Step n={1} title={t('integration.keygenTitle')} note={t('integration.keygenNote')}>
             <Snippet text="npx @visnyk/manifest keygen" />
           </Step>
-          <Step n={2} title={t('integration.registerKeyTitle')} note={t('integration.registerKeyNote')}>
+          <Step
+            n={2}
+            title={t('integration.registerKeyTitle')}
+            note={t('integration.registerKeyNote')}
+          >
             {keyIds.length === 0 ? (
               <Callout tone="warning">{t('integration.noKeys')}</Callout>
             ) : (

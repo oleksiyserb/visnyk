@@ -31,8 +31,6 @@ export interface ClientOptions {
    */
   serverKeys?: Readonly<Record<string, string>>;
   storage: ClientStorage;
-  /** Which thing this build is. A manifest carries every Component of the Product. */
-  component: string;
   target: string;
   currentVersion: string;
   fetch?: typeof globalThis.fetch;
@@ -77,4 +75,14 @@ export class VisnykError extends Error {
     super(code);
     this.name = 'VisnykError';
   }
+}
+
+/**
+ * What to look for an update to. Defaults to the Product this client is configured for;
+ * name a Firmware the manifest carries to ask about that instead. See ADR-0013.
+ */
+export interface UpdateQueryOptions {
+  productSlug?: string;
+  currentVersion?: string;
+  target?: string;
 }

@@ -19,8 +19,8 @@ namespace visnyk {
  * entries in a manifest for alternatives of one thing and offer firmware to a desktop
  * installer. See ADR-0011.
  */
-inline constexpr const char* MANIFEST_SCHEMA = "visnyk.manifest/2";
-inline constexpr const char* RELEASE_DESCRIPTOR_SCHEMA = "visnyk.release/2";
+inline constexpr const char* MANIFEST_SCHEMA = "visnyk.manifest/3";
+inline constexpr const char* RELEASE_DESCRIPTOR_SCHEMA = "visnyk.release/3";
 
 struct TrustAnchors {
   /** Release signing keys compiled into this binary, by key id. */
@@ -57,8 +57,11 @@ ManifestResult verifyManifest(const Json& signedManifest, const TrustAnchors& an
                               const Crypto& crypto);
 
 struct UpdateQuery {
-  /** Which thing is being updated. A manifest carries every Component of the Product. */
-  std::string component;
+  /**
+   * Which Product is being updated: this application, or a Firmware its manifest carries.
+   * See ADR-0013.
+   */
+  std::string productSlug;
   std::string currentVersion;
   std::string target;
   /** "stable" or "beta". Beta is additive: a beta subscriber is offered stable too. */

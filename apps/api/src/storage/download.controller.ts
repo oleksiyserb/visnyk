@@ -1,7 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { join } from 'node:path';
 import { Controller, Get, Inject, Param, Query, Res } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, or, sql } from 'drizzle-orm';
 import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { CONFIG, type Config } from '../config.js';
@@ -63,7 +63,19 @@ export class DownloadController {
       .where(
         and(
           eq(artifacts.id, artifactId),
-          eq(products.slug, productSlug),
+          /**
+           * The Product named in the URL, or a Firmware it carries. This is where derived
+           * access is enforced: a Firmware has no Members of its own, so the only thing
+           * that admits anybody to it is an Application that ships it. See ADR-0013.
+           */
+          or(
+            eq(products.slug, productSlug),
+            sql`exists (
+              select 1 from "product_dependencies" d
+              join "products" carrier on carrier."id" = d."product_id"
+              where d."depends_on_id" = ${releases.productId} and carrier."slug" = ${productSlug}
+            )`,
+          ),
           // A yanked Release stops being downloadable even through a live signed URL.
           eq(releases.status, 'published'),
         ),
@@ -80,7 +92,10 @@ export class DownloadController {
 
     if (this.config.isProduction) {
       // nginx streams the bytes; the application never touches them. See ADR-0003.
-      void reply.header('X-Accel-Redirect', `${this.config.VISNYK_XACCEL_PREFIX}${file.storageKey}`);
+      void reply.header(
+        'X-Accel-Redirect',
+        `${this.config.VISNYK_XACCEL_PREFIX}${file.storageKey}`,
+      );
       void reply.send();
       return;
     }

@@ -5,9 +5,8 @@
   "publicKey": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc",
   "input": {
     "descriptor": {
-      "schema": "visnyk.release/2",
+      "schema": "visnyk.release/3",
       "productSlug": "demo-product-000001",
-      "component": "desktop",
       "versioning": "semver",
       "channel": "stable",
       "version": "1.4.2",
@@ -22,7 +21,7 @@
         }
       ]
     },
-    "signature": "slVEGGAXGsW45hMENuttZtCQU6OIkDFXyuNN4XEzo2C_EPZkHoLM22_PzK8PKlqhpQ7OYcZ09TLdYJhUnpc8Cw",
+    "signature": "aWJEr7jhpgIS_4CiW0WU6X69-VESR7gjbhNCKBNA4By1DmFWB58dkeYPvc83h7QBqEiF2wUHk4nTDaYO4opLAw",
     "keyId": "ELpoLIrRNROXHotW"
   },
   "expect": {

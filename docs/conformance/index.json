@@ -111,32 +111,37 @@
       "kind": "manifest"
     },
     {
-      "file": "020-manifest-rollback-serial.json",
+      "file": "020-manifest-carried-firmware.json",
+      "name": "manifest-carried-firmware",
+      "kind": "manifest"
+    },
+    {
+      "file": "021-manifest-rollback-serial.json",
       "name": "manifest-rollback-serial",
       "kind": "manifest"
     },
     {
-      "file": "021-manifest-equal-serial.json",
+      "file": "022-manifest-equal-serial.json",
       "name": "manifest-equal-serial",
       "kind": "manifest"
     },
     {
-      "file": "022-manifest-expired.json",
+      "file": "023-manifest-expired.json",
       "name": "manifest-expired",
       "kind": "manifest"
     },
     {
-      "file": "023-manifest-wrong-server-key.json",
+      "file": "024-manifest-wrong-server-key.json",
       "name": "manifest-wrong-server-key",
       "kind": "manifest"
     },
     {
-      "file": "024-manifest-server-key-overlap.json",
+      "file": "025-manifest-server-key-overlap.json",
       "name": "manifest-server-key-overlap",
       "kind": "manifest"
     },
     {
-      "file": "025-semver-ordering.json",
+      "file": "026-semver-ordering.json",
       "name": "semver-ordering",
       "kind": "semver"
     }

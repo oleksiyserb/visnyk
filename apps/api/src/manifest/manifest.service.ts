@@ -13,14 +13,14 @@ import {
 import { signManifest } from '@visnyk/manifest';
 import { CONFIG, type Config } from '../config.js';
 import { DATABASE, type Database } from '../db/client.js';
-import { artifacts, products, releases } from '../db/schema/index.js';
+import { artifacts, productDependencies, products, releases } from '../db/schema/index.js';
 import { buildDownloadUrl } from '../storage/download-url.js';
 
 /**
- * Per Component, per Channel. Enough history that a Target missing from the newest build
- * is still reachable, without the array growing with the number of Components.
+ * Per Product, per Channel. Enough history that a Target missing from the newest build is
+ * still reachable, without the array growing with the number of Firmware carried.
  */
-const RELEASES_PER_COMPONENT = 3;
+const RELEASES_PER_PRODUCT = 3;
 
 export interface ManifestRequest {
   productId: string;
@@ -51,8 +51,15 @@ export class ManifestService {
     if (!product) return null;
 
     const channels = entitledChannels(request.channel);
+    // The Firmware this Product carries rides along in the same document, so a flasher
+    // learns about every part it manages in the one request it already made. ADR-0013.
+    const carried = await this.carriedBy(request.productId);
+    const productIds = [request.productId, ...carried.map((c) => c.id)];
+
     const rows = (
-      await Promise.all(channels.map((channel) => this.recentReleases(request.productId, channel)))
+      await Promise.all(
+        channels.flatMap((channel) => productIds.map((id) => this.recentReleases(id, channel))),
+      )
     ).flat();
 
     const files = rows.length > 0 ? await this.artifactsFor(rows.map((r) => r.id)) : [];
@@ -98,16 +105,27 @@ export class ManifestService {
       issuedAt: issuedAt.toISOString(),
       expiresAt: expiresAt.toISOString(),
       entitledChannels: [...channels],
+      carries: carried.map((c) => c.slug),
       releases: manifestReleases,
     };
 
     return signManifest(manifest, this.config.VISNYK_MANIFEST_KEY);
   }
 
+  /** The Firmware Products this one carries, in a stable order so the document is stable. */
+  private carriedBy(productId: string) {
+    return this.db
+      .select({ id: products.id, slug: products.slug })
+      .from(productDependencies)
+      .innerJoin(products, eq(products.id, productDependencies.dependsOnId))
+      .where(eq(productDependencies.productId, productId))
+      .orderBy(products.slug);
+  }
+
   /**
-   * The newest Releases of every Component on one Channel. Ranked in SQL rather than
-   * fetched and trimmed in Node: a Product with many Components would otherwise have the
-   * older ones pushed out of the page by whichever Component happened to publish most.
+   * The newest Releases of one Product on one Channel. Ranked in SQL rather than fetched
+   * and trimmed in Node, so a Firmware that publishes often cannot push the Application's
+   * own older builds out of the document.
    */
   private async recentReleases(productId: string, channel: Channel) {
     const ranked = this.db
@@ -117,9 +135,9 @@ export class ManifestService {
         signature: releases.signature,
         keyId: releases.keyId,
         rank: sql<number>`row_number() over (
-          partition by ${releases.componentId}
           order by ${releases.sortMajor} desc, ${releases.sortMinor} desc,
-                   ${releases.sortPatch} desc, ${releases.sortBuild} desc
+                   ${releases.sortPatch} desc, ${releases.sortPrerelease} = '' desc,
+                   ${releases.sortPrerelease} desc
         )`.as('rank'),
       })
       .from(releases)
@@ -140,7 +158,7 @@ export class ManifestService {
         keyId: ranked.keyId,
       })
       .from(ranked)
-      .where(lte(ranked.rank, RELEASES_PER_COMPONENT));
+      .where(lte(ranked.rank, RELEASES_PER_PRODUCT));
   }
 
   private artifactsFor(releaseIds: string[]) {

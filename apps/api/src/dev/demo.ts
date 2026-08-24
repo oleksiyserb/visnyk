@@ -1,7 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { RELEASE_DESCRIPTOR_SCHEMA, sortKey, versionKey } from '@visnyk/schemas';
+import {
+  DEFAULT_ENROLLMENT_POLICY,
+  RELEASE_DESCRIPTOR_SCHEMA,
+  sortKey,
+  versionKey,
+} from '@visnyk/schemas';
 import type { Channel, ReleaseDescriptor, VersionScheme } from '@visnyk/schemas';
 import { digestFile, generateKeyPair, signDescriptor } from '@visnyk/manifest';
 import { and, eq, sql } from 'drizzle-orm';
@@ -40,7 +45,8 @@ await db.insert(schema.productSigningKeys).values({
 });
 
 interface Plan {
-  component: string;
+  /** null means the Product this was run against; anything else becomes a Firmware. */
+  firmware: string | null;
   label: string;
   versioning: VersionScheme;
   targets: string[];
@@ -50,7 +56,7 @@ interface Plan {
 
 const plans: Plan[] = [
   {
-    component: 'desktop',
+    firmware: null,
     label: 'Desktop application',
     versioning: 'semver',
     targets: ['windows-x64', 'linux-x64', 'macos-arm64'],
@@ -63,7 +69,7 @@ const plans: Plan[] = [
     ],
   },
   {
-    component: 'esp32',
+    firmware: 'esp32',
     label: 'Sensor board firmware',
     versioning: 'date',
     targets: ['esp32', 'esp32-s3'],
@@ -71,19 +77,19 @@ const plans: Plan[] = [
     releases: [
       ['2026.07.14', 'stable'],
       ['2026.08.19', 'stable'],
-      ['2026.08.19.2', 'stable'],
-      ['2026.08.21', 'beta'],
+      ['2026.08.20', 'stable'],
+      ['2026.08.21-beta.1', 'beta'],
     ],
   },
   {
-    component: 'stm32',
+    firmware: 'stm32',
     label: 'Motor controller firmware',
     versioning: 'date',
     targets: ['stm32f4'],
     filename: (version) => `motor-${version}.bin`,
     releases: [
-      ['2026-06-30', 'stable'],
-      ['2026-08-18', 'stable'],
+      ['2026.06.30', 'stable'],
+      ['2026.08.18', 'stable'],
     ],
   },
 ];
@@ -95,28 +101,65 @@ const publishedBuilds: { version: string; target: string }[] = [];
 let releasesAdded = 0;
 
 for (const plan of plans) {
-  const [component] = await db
-    .insert(schema.components)
-    .values({
-      productId: product.id,
-      name: plan.component,
-      label: plan.label,
-      versioning: plan.versioning,
-    })
-    .onConflictDoUpdate({
-      target: [schema.components.productId, schema.components.name],
-      set: { label: plan.label },
-    })
-    .returning({ id: schema.components.id });
+  // A Firmware is a Product of its own, carried by the one this was run against. ADR-0013.
+  let owner = product;
+  if (plan.firmware === null) {
+    await db
+      .update(schema.products)
+      .set({ versioning: plan.versioning })
+      .where(eq(schema.products.id, product.id));
+  } else {
+    const slug = `${plan.firmware}-${randomBytes(4).toString('hex')}`;
+    const [existing] = await db
+      .select({ id: schema.products.id, slug: schema.products.slug, name: schema.products.name })
+      .from(schema.productDependencies)
+      .innerJoin(schema.products, eq(schema.products.id, schema.productDependencies.dependsOnId))
+      .where(
+        and(
+          eq(schema.productDependencies.productId, product.id),
+          eq(schema.products.name, plan.label),
+        ),
+      )
+      .limit(1);
+
+    if (existing) {
+      owner = existing;
+    } else {
+      const [created] = await db
+        .insert(schema.products)
+        .values({
+          slug,
+          name: plan.label,
+          audience: 'internal',
+          kind: 'firmware',
+          versioning: plan.versioning,
+          enrollmentPolicy: DEFAULT_ENROLLMENT_POLICY,
+        })
+        .returning({
+          id: schema.products.id,
+          slug: schema.products.slug,
+          name: schema.products.name,
+        });
+      owner = created!;
+      await db
+        .insert(schema.productDependencies)
+        .values({ productId: product.id, dependsOnId: owner.id })
+        .onConflictDoNothing();
+      await db.insert(schema.productSigningKeys).values({
+        productId: owner.id,
+        keyId: signing.keyId,
+        publicKey: signing.publicKey,
+        label: 'demo key',
+      });
+    }
+  }
 
   for (const [index, [version, channel]] of plan.releases.entries()) {
     const key = versionKey(plan.versioning, version);
     const existing = await db
       .select({ id: schema.releases.id })
       .from(schema.releases)
-      .where(
-        and(eq(schema.releases.componentId, component!.id), eq(schema.releases.versionKey, key)),
-      )
+      .where(and(eq(schema.releases.productId, owner.id), eq(schema.releases.versionKey, key)))
       .limit(1);
     if (existing.length > 0) continue;
 
@@ -124,7 +167,7 @@ for (const plan of plans) {
     const stored: { target: string; storageKey: string; filename: string }[] = [];
 
     for (const target of plan.targets) {
-      const storageKey = `${product.id}/${plan.component}/${key}/${target}.bin`;
+      const storageKey = `${owner.id}/${key}/${target}.bin`;
       const path = join(config.VISNYK_STORAGE_DIR, storageKey);
       await mkdir(dirname(path), { recursive: true });
       await writeFile(path, randomBytes(48 * 1024));
@@ -140,24 +183,21 @@ for (const plan of plans) {
 
     const descriptor: ReleaseDescriptor = {
       schema: RELEASE_DESCRIPTOR_SCHEMA,
-      productSlug: product.slug,
-      component: plan.component,
+      productSlug: owner.slug,
       versioning: plan.versioning,
       channel,
       version,
       releasedAt: releasedAt.toISOString(),
-      notes: `Demo ${channel} build of ${plan.component}.`,
+      notes: `Demo ${channel} build of ${owner.name}.`,
       artifacts,
     };
     const signed = signDescriptor(descriptor, signing.privateKey);
     const order = sortKey(plan.versioning, version);
-    const prerelease = plan.versioning === 'semver' ? (version.split('-')[1] ?? '') : '';
 
     const [release] = await db
       .insert(schema.releases)
       .values({
-        productId: product.id,
-        componentId: component!.id,
+        productId: owner.id,
         version,
         versionKey: key,
         channel,
@@ -168,8 +208,7 @@ for (const plan of plans) {
         sortMajor: order.major,
         sortMinor: order.minor,
         sortPatch: order.patch,
-        sortBuild: order.build,
-        sortPrerelease: prerelease,
+        sortPrerelease: order.prerelease,
         publishedAt: releasedAt,
       })
       .returning({ id: schema.releases.id });

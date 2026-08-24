@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Readable } from 'node:stream';
 import {
-  parseVersion,
+  isValidVersion,
   sortKey,
   versionKey,
   type ReleaseDescriptor,
@@ -14,7 +14,6 @@ import { ApiException } from '../common/api-exception.js';
 import { DATABASE, type Database } from '../db/client.js';
 import {
   artifacts,
-  components,
   productSigningKeys,
   products,
   releases,
@@ -139,29 +138,25 @@ export class PublishService {
     const verified = verifyDescriptor(signed, key.publicKey);
     if (!verified.ok) throw ApiException.badRequest(verified.code, verified.details);
 
-    const component = await this.componentFor(productId, descriptor);
+    await this.checkVersionScheme(productId, descriptor);
     const uniqueKey = versionKey(descriptor.versioning, descriptor.version);
 
-    // Uniqueness is on the key, not the string: 2026.08.23 and 2026-08-23 are one build
-    // written two ways, and the server cannot rewrite what CI signed.
     const [clash] = await this.db
       .select({ id: releases.id })
       .from(releases)
-      .where(and(eq(releases.componentId, component.id), eq(releases.versionKey, uniqueKey)))
+      .where(and(eq(releases.productId, productId), eq(releases.versionKey, uniqueKey)))
       .limit(1);
-    if (clash) throw ApiException.conflict('release.version_exists', { version: descriptor.version });
+    if (clash)
+      throw ApiException.conflict('release.version_exists', { version: descriptor.version });
 
     const staged = await this.stageArtifacts(productId, descriptor, uploads);
     const sort = sortKey(descriptor.versioning, descriptor.version);
-    const prerelease =
-      descriptor.versioning === 'semver' ? parseVersion(descriptor.version).prerelease.join('.') : '';
 
     return this.db.transaction(async (tx) => {
       const [release] = await tx
         .insert(releases)
         .values({
           productId,
-          componentId: component.id,
           version: descriptor.version,
           versionKey: uniqueKey,
           channel: descriptor.channel,
@@ -172,8 +167,7 @@ export class PublishService {
           sortMajor: sort.major,
           sortMinor: sort.minor,
           sortPatch: sort.patch,
-          sortBuild: sort.build,
-          sortPrerelease: prerelease,
+          sortPrerelease: sort.prerelease,
           publishedAt: sql`now()`,
           ...(publisherId ? { publishedByPublisher: publisherId } : {}),
           ...(userId ? { publishedByUser: userId } : {}),
@@ -210,27 +204,33 @@ export class PublishService {
    * create one: a typo in --component would otherwise quietly open a second version line
    * that nobody is watching.
    */
-  private async componentFor(productId: string, descriptor: ReleaseDescriptor) {
+  /**
+   * A Product declares one scheme and takes nothing else. The descriptor says how to read
+   * its own version and the Product says how this line is numbered; a disagreement means
+   * one of the two is about to be misread, so it is refused rather than guessed at.
+   */
+  private async checkVersionScheme(productId: string, descriptor: ReleaseDescriptor) {
     const [row] = await this.db
-      .select({ id: components.id, versioning: components.versioning })
-      .from(components)
-      .where(and(eq(components.productId, productId), eq(components.name, descriptor.component)))
+      .select({ versioning: products.versioning })
+      .from(products)
+      .where(eq(products.id, productId))
       .limit(1);
-    if (!row) {
-      throw ApiException.badRequest('release.unknown_component', {
-        component: descriptor.component,
-      });
-    }
+    if (!row) throw ApiException.notFound('product.not_found');
+
     if (row.versioning !== descriptor.versioning) {
-      // The descriptor says how to read its own version; the Component says how this line
-      // is numbered. A disagreement means one of them is about to be misread.
       throw ApiException.badRequest('release.versioning_mismatch', {
-        component: descriptor.component,
         expected: row.versioning,
         received: descriptor.versioning,
       });
     }
-    return row;
+    // The descriptor validated its version against its own declared scheme; this checks it
+    // against the Product's, which is the one that governs.
+    if (!isValidVersion(row.versioning, descriptor.version)) {
+      throw ApiException.badRequest('release.versioning_mismatch', {
+        expected: row.versioning,
+        version: descriptor.version,
+      });
+    }
   }
 
   private async stageArtifacts(

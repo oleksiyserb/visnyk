@@ -35,7 +35,7 @@ export async function resetTestDb(): Promise<void> {
   await database.execute(sql`
     truncate table
       audit_log, login_attempts, upload_sessions, artifact_downloads_daily, artifacts, releases, installations, enrollments,
-      publishers, product_signing_keys, product_admins, products, sessions, users
+      publishers, product_signing_keys, product_admins, product_dependencies, products, sessions, users
     restart identity cascade
   `);
 }

@@ -116,7 +116,7 @@ describe('ManifestService.build', () => {
     if (!verified.ok) return;
 
     const chosen = pickUpdate(verified.value.manifest, {
-      component: 'default',
+      productSlug: product.slug,
       currentVersion: '1.4.0',
       target: 'windows-x64',
       subscribedChannel: 'beta',
@@ -155,7 +155,7 @@ describe('ManifestService.build', () => {
 
     expect(
       pickUpdate(verified.value.manifest, {
-        component: 'default',
+        productSlug: product.slug,
         currentVersion: '0.9.0',
         target: 'esp32',
         subscribedChannel: 'stable',
@@ -188,9 +188,9 @@ describe('ManifestService.build', () => {
     expect(grant.subjectId).toBe('installation-alpha');
     // Download links are signed with the internal secret, not the manifest key.
     expect(verifyDownload(grant, signature, SECRET).ok).toBe(true);
-    expect(
-      verifyDownload({ ...grant, subjectId: 'installation-beta' }, signature, SECRET).ok,
-    ).toBe(false);
+    expect(verifyDownload({ ...grant, subjectId: 'installation-beta' }, signature, SECRET).ok).toBe(
+      false,
+    );
   });
 
   it('returns null for a Product that does not exist', async () => {

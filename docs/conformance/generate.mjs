@@ -25,28 +25,40 @@ const seed = (byte) => Buffer.alloc(32, byte).toString('base64url');
 const RELEASE = seed(0x11);
 const SERVER = seed(0x22);
 const ROGUE = seed(0x33);
+const FIRMWARE = seed(0x44);
 
 const keys = {
-  release: { privateKey: RELEASE, publicKey: publicKeyOf(RELEASE), keyId: keyIdOf(publicKeyOf(RELEASE)) },
-  server: { privateKey: SERVER, publicKey: publicKeyOf(SERVER), keyId: keyIdOf(publicKeyOf(SERVER)) },
+  release: {
+    privateKey: RELEASE,
+    publicKey: publicKeyOf(RELEASE),
+    keyId: keyIdOf(publicKeyOf(RELEASE)),
+  },
+  server: {
+    privateKey: SERVER,
+    publicKey: publicKeyOf(SERVER),
+    keyId: keyIdOf(publicKeyOf(SERVER)),
+  },
   rogue: { privateKey: ROGUE, publicKey: publicKeyOf(ROGUE), keyId: keyIdOf(publicKeyOf(ROGUE)) },
+  firmware: {
+    privateKey: FIRMWARE,
+    publicKey: publicKeyOf(FIRMWARE),
+    keyId: keyIdOf(publicKeyOf(FIRMWARE)),
+  },
 };
 
 const SLUG = 'demo-product-000001';
+const FIRMWARE_SLUG = 'sensor-firmware-000002';
 const NOW = '2026-08-22T12:00:00.000Z';
 const sha = (c) => c.repeat(64);
 
 const descriptor = (over = {}) => ({
-  schema: 'visnyk.release/2',
+  schema: 'visnyk.release/3',
   productSlug: SLUG,
-  component: 'desktop',
   versioning: 'semver',
   channel: 'stable',
   version: '1.4.2',
   releasedAt: '2026-08-01T00:00:00.000Z',
-  artifacts: [
-    { target: 'windows-x64', filename: 'Setup.exe', sizeBytes: 1024, sha256: sha('a') },
-  ],
+  artifacts: [{ target: 'windows-x64', filename: 'Setup.exe', sizeBytes: 1024, sha256: sha('a') }],
   ...over,
 });
 
@@ -61,13 +73,14 @@ const entry = (signed, targets = ['windows-x64']) => ({
 });
 
 const manifest = (over = {}) => ({
-  schema: 'visnyk.manifest/2',
+  schema: 'visnyk.manifest/3',
   productSlug: SLUG,
   productName: 'Demo Product',
   serial: 42,
   issuedAt: '2026-08-22T11:55:00.000Z',
   expiresAt: '2026-08-22T23:55:00.000Z',
   entitledChannels: ['stable'],
+  carries: [],
   releases: [entry(signDescriptor(descriptor(), RELEASE))],
   ...over,
 });
@@ -102,17 +115,25 @@ canonicalCase(
   'An absent field contributes nothing at all — this is what an omitted optional looks like on the wire.',
   { version: '1.0.0' },
 );
-canonicalCase('canonical-escapes', 'Quotes, backslashes and control characters escape as JSON requires.', {
-  s: `a"b${String.fromCharCode(92)}c${String.fromCharCode(9)}d`,
-});
+canonicalCase(
+  'canonical-escapes',
+  'Quotes, backslashes and control characters escape as JSON requires.',
+  {
+    s: `a"b${String.fromCharCode(92)}c${String.fromCharCode(9)}d`,
+  },
+);
 canonicalCase('canonical-nested', 'Nested objects sort too; array order is preserved.', {
   z: { y: 1, x: 2 },
   a: [3, 1, 2],
 });
-canonicalCase('canonical-numbers', 'Integers are written plainly; the protocol never signs floats.', {
-  sizeBytes: 31457280,
-  zero: 0,
-});
+canonicalCase(
+  'canonical-numbers',
+  'Integers are written plainly; the protocol never signs floats.',
+  {
+    sizeBytes: 31457280,
+    zero: 0,
+  },
+);
 
 // --- release descriptors ----------------------------------------------------
 
@@ -143,10 +164,9 @@ descriptorCase(
 
 const legacyDescriptor = {
   ...descriptor(),
-  schema: 'visnyk.release/1',
+  schema: 'visnyk.release/2',
+  component: 'desktop',
 };
-delete legacyDescriptor.component;
-delete legacyDescriptor.versioning;
 descriptorCase(
   'descriptor-unsupported-schema',
   'A document from an older schema version, correctly signed. It must be refused on the schema, not read with the rules of the current one. A verifier that checks the signature first and the schema never would accept it.',
@@ -242,11 +262,43 @@ manifestCase(
 
 manifestCase(
   'manifest-foreign-product',
-  'A release from another product spliced in, correctly signed by the same key.',
+  'A release from another product spliced in, correctly signed by the same key. The manifest does not declare it as carried firmware, so the signature being valid is not enough.',
   manifest({
     releases: [entry(signDescriptor(descriptor({ productSlug: 'other-product-000002' }), RELEASE))],
   }),
   { result: 'reject', code: 'release.descriptor_mismatch' },
+);
+
+manifestCase(
+  'manifest-carried-firmware',
+  'An application manifest carrying the firmware it flashes: a second release naming another product, declared in carries and signed by that firmware key. This is the case a verifier written before ADR-0013 rejects.',
+  manifest({
+    carries: [FIRMWARE_SLUG],
+    releases: [
+      entry(signDescriptor(descriptor(), RELEASE)),
+      entry(
+        signDescriptor(
+          descriptor({
+            productSlug: FIRMWARE_SLUG,
+            versioning: 'date',
+            version: '2026.08.19',
+            artifacts: [
+              { target: 'esp32', filename: 'sensor.bin', sizeBytes: 2048, sha256: sha('b') },
+            ],
+          }),
+          FIRMWARE,
+        ),
+        ['esp32'],
+      ),
+    ],
+  }),
+  { result: 'accept', releases: ['1.4.2', '2026.08.19'], skipped: [] },
+  {
+    releaseKeys: {
+      [keys.release.keyId]: keys.release.publicKey,
+      [keys.firmware.keyId]: keys.firmware.publicKey,
+    },
+  },
 );
 
 manifestCase(

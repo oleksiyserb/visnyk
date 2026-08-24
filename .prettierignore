@@ -1,0 +1,6 @@
+# Generated, and compared byte for byte in CI. Reformatting them breaks the check that
+# says the signed shapes have not drifted.
+docs/conformance/vectors/
+
+# Written by drizzle-kit; the next generate rewrites them in its own style anyway.
+apps/api/drizzle/meta/
