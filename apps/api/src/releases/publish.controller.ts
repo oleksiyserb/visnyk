@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, HttpCode, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  HttpCode,
+  Param,
+  Post,
+  Put,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { z } from 'zod';
 import { Filename, Sha256Hex, SignedReleaseDescriptor, Target } from '@visnyk/schemas';
 import { AuditService } from '../audit/audit.service.js';
@@ -51,7 +62,9 @@ export class PublishController {
   ) {
     return this.service.startUpload(
       product.id,
-      principal.kind === 'publisher' ? principal.publisherId : '',
+      principal.kind === 'publisher'
+        ? { publisherId: principal.publisherId }
+        : { userId: principal.userId },
       body,
     );
   }
