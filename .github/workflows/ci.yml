@@ -66,6 +66,10 @@ jobs:
 
       - run: pnpm -r test
 
+      # Every test builds the one service it is about, so a provider missing from a module
+      # passes all of them and fails at startup. This starts the built server instead.
+      - run: pnpm --filter @visnyk/api smoke
+
       - name: SeaweedFS logs
         if: failure()
         run: docker logs seaweedfs 2>&1 | tail -80
