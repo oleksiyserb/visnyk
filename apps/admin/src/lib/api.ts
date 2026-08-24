@@ -136,6 +136,8 @@ export interface Product {
     requiredFields: string[];
     requiresPassword: boolean;
     requiresApproval: boolean;
+    allowSelfEnrollment: boolean;
+    allowOidc: boolean;
     autoApproveEmailDomains: string[];
     defaultChannel: Channel;
     offlineGraceDays: number;
