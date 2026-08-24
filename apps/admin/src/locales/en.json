@@ -390,5 +390,18 @@
     "title": "Current build per platform",
     "empty": "Nothing published, so nobody is being offered anything.",
     "hint": "What a person on each platform would be offered right now. A platform missing from the newest release keeps the last one that had it."
+  },
+  "publish": {
+    "open": "Publish a build",
+    "title": "Publish a build by hand",
+    "help": "For a build made on a bench rather than in CI. Sign it locally first — the key that signs releases never touches this server, and a page this server serves is this server:",
+    "releaseFile": "The signed release.json",
+    "notARelease": "That file is not a signed release.",
+    "wrongProduct": "That release is signed for {{slug}}, not this product.",
+    "willPublish": "Publishing {{version}} to {{channel}}. Attach the file for each target:",
+    "hashing": "Hashing {{target}}…",
+    "uploading": "Uploading {{target}} — {{percent}}%",
+    "publishing": "Publishing…",
+    "submit": "Upload and publish"
   }
 }
