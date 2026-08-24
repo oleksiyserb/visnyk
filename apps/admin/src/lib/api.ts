@@ -131,6 +131,14 @@ export interface Carrier {
   name: string;
 }
 
+/** What somebody on one Target would be offered right now, per Channel. */
+export interface CurrentBuild {
+  target: string;
+  channel: Channel;
+  version: string;
+  publishedAt: string | null;
+}
+
 export interface Release {
   id: string;
   versioning: VersionScheme;
@@ -354,6 +362,7 @@ export const endpoints = {
   updateProduct: (slug: string, body: Record<string, unknown>) => api.patch<Product>(p(slug), body),
 
   releases: (slug: string) => api.get<Release[]>(`${p(slug)}/releases`),
+  currentBuilds: (slug: string) => api.get<CurrentBuild[]>(`${p(slug)}/releases/current`),
   carries: (slug: string) => api.get<CarriedFirmware[]>(`${p(slug)}/carries`),
   carriedBy: (slug: string) => api.get<Carrier[]>(`${p(slug)}/carried-by`),
   addFirmware: (slug: string, firmwareSlug: string) =>
@@ -400,8 +409,17 @@ export const endpoints = {
   removeProductAdmin: (slug: string, userId: string) =>
     api.delete<void>(`${p(slug)}/admins/${userId}`),
 
-  users: (params: { q?: string; status?: string; serverAdmin?: 'true'; before?: string } = {}) =>
-    api.get<UserPage>(`/admin/users${query(params)}`),
+  users: (
+    params: {
+      q?: string;
+      status?: string;
+      serverAdmin?: 'true';
+      role?: 'any' | 'server' | 'product';
+      before?: string;
+    } = {},
+  ) => api.get<UserPage>(`/admin/users${query(params)}`),
+  createUser: (body: { identifier: string; email?: string; fullName?: string }) =>
+    api.post<{ id: string; identifier: string }>('/admin/users', body),
   setUserStatus: (userId: string, status: 'active' | 'suspended') =>
     api.post<void>(`/admin/users/${userId}/status`, { status }),
   setServerAdmin: (userId: string, isServerAdmin: boolean) =>
