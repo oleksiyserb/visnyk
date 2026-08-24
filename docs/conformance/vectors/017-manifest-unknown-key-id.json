@@ -18,7 +18,9 @@
       "serial": 42,
       "issuedAt": "2026-08-22T11:55:00.000Z",
       "expiresAt": "2026-08-22T23:55:00.000Z",
-      "entitledChannels": ["stable"],
+      "entitledChannels": [
+        "stable"
+      ],
       "carries": [],
       "releases": [
         {
@@ -80,7 +82,11 @@
   },
   "expect": {
     "result": "accept",
-    "releases": ["1.4.2"],
-    "skipped": ["2.0.0"]
+    "releases": [
+      "1.4.2"
+    ],
+    "skipped": [
+      "2.0.0"
+    ]
   }
 }

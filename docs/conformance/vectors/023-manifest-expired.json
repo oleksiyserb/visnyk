@@ -18,7 +18,9 @@
       "serial": 42,
       "issuedAt": "2026-08-01T00:00:00.000Z",
       "expiresAt": "2026-08-02T00:00:00.000Z",
-      "entitledChannels": ["stable"],
+      "entitledChannels": [
+        "stable"
+      ],
       "carries": [],
       "releases": [
         {
