@@ -31,6 +31,7 @@ export const ERROR_CODES = [
   'release.versioning_mismatch',
   'product.not_firmware',
   'user.exists',
+  'auth.password_unchanged',
   'release.signing_key_exists',
   'release.signature_invalid',
   'release.unknown_signing_key',

@@ -64,6 +64,13 @@
       "when": 1787550248004,
       "tag": "0008_drop_components",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1787558163414,
+      "tag": "0009_pending_totp_secret",
+      "breakpoints": true
     }
   ]
 }

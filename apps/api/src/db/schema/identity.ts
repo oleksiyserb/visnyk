@@ -30,6 +30,8 @@ export const users = pgTable(
     phone: text(),
     passwordHash: text(),
     totpSecret: text(),
+    /** A replacement being set up. The current one keeps working until this is confirmed. */
+    pendingTotpSecret: text(),
     totpConfirmedAt: timestamp({ withTimezone: true }),
     isServerAdmin: boolean().notNull().default(false),
     status: userStatusEnum().notNull().default('active'),
@@ -39,7 +41,9 @@ export const users = pgTable(
   },
   (t) => [
     uniqueIndex('users_identifier_key').on(sql`lower(${t.identifier})`),
-    uniqueIndex('users_email_key').on(sql`lower(${t.email})`).where(sql`${t.email} is not null`),
+    uniqueIndex('users_email_key')
+      .on(sql`lower(${t.email})`)
+      .where(sql`${t.email} is not null`),
   ],
 );
 
