@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { Channel } from './channel.js';
 import {
-  ComponentName,
   Ed25519Signature,
   Filename,
   ProductSlug,
@@ -11,12 +10,15 @@ import {
 } from './primitives.js';
 import { isValidVersion, VersionScheme } from './version.js';
 
-export const RELEASE_DESCRIPTOR_SCHEMA = 'visnyk.release/2' as const;
+export const RELEASE_DESCRIPTOR_SCHEMA = 'visnyk.release/3' as const;
 
 export const DescriptorArtifact = z.object({
   target: Target,
   filename: Filename,
-  sizeBytes: z.int().positive().max(8 * 1024 * 1024 * 1024),
+  sizeBytes: z
+    .int()
+    .positive()
+    .max(8 * 1024 * 1024 * 1024),
   sha256: Sha256Hex,
 });
 
@@ -28,11 +30,10 @@ export const ReleaseDescriptor = z
   .object({
     schema: z.literal(RELEASE_DESCRIPTOR_SCHEMA),
     productSlug: ProductSlug,
-    component: ComponentName,
     /**
-     * Carried here as well as on the Component so a descriptor is readable on its own,
-     * straight out of CI. `2026.8.23` is a valid semver and a plausible date, so the
-     * scheme cannot be told from the string. See ADR-0012.
+     * Carried here as well as on the Product so a descriptor is readable on its own,
+     * straight out of CI. Zero padding is all that separates `2026.08.23` from a semantic
+     * version, so the scheme cannot be told from the string alone. See ADR-0013.
      */
     versioning: VersionScheme,
     channel: Channel,
@@ -45,10 +46,10 @@ export const ReleaseDescriptor = z
     message: 'version does not match the declared scheme',
     path: ['version'],
   })
-  .refine(
-    (d) => new Set(d.artifacts.map((a) => a.target)).size === d.artifacts.length,
-    { message: 'each target may appear at most once', path: ['artifacts'] },
-  );
+  .refine((d) => new Set(d.artifacts.map((a) => a.target)).size === d.artifacts.length, {
+    message: 'each target may appear at most once',
+    path: ['artifacts'],
+  });
 
 export const KeyId = z.string().regex(/^[A-Za-z0-9_-]{16}$/, 'must be a 16-character key id');
 

@@ -50,6 +50,20 @@
       "when": 1787495300949,
       "tag": "0006_durable-lockout",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1787512724342,
+      "tag": "0007_product_kind_and_dependencies",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1787550248004,
+      "tag": "0008_drop_components",
+      "breakpoints": true
     }
   ]
 }

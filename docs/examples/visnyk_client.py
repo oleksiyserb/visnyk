@@ -29,10 +29,10 @@ CLOCK_SKEW_SECONDS = 300
 
 # The schema versions this build implements. A document naming anything else is refused
 # rather than read with these rules -- see ADR-0011. Without this check a client built
-# before Components reads a manifest holding three of them, takes them for alternatives
+# before Firmware became a Product reads a manifest holding several, takes them for
 # of one thing, and offers ESP32 firmware to a desktop installer.
-MANIFEST_SCHEMA = "visnyk.manifest/2"
-RELEASE_DESCRIPTOR_SCHEMA = "visnyk.release/2"
+MANIFEST_SCHEMA = "visnyk.manifest/3"
+RELEASE_DESCRIPTOR_SCHEMA = "visnyk.release/3"
 
 
 def require_schema(document: dict[str, Any], expected: str) -> None:
@@ -160,7 +160,10 @@ def verify_manifest(
         require_schema(item["descriptor"], RELEASE_DESCRIPTOR_SCHEMA)
         if not verify_signature(item["descriptor"], item["signature"], public_key):
             raise VisnykError("release.signature_invalid")
-        if item["descriptor"]["productSlug"] != manifest["productSlug"]:
+        # This Product, or Firmware it declares it carries. A valid signature is not
+        # enough on its own: an undeclared release does not belong here. See ADR-0013.
+        carried = {manifest["productSlug"], *manifest.get("carries", [])}
+        if item["descriptor"]["productSlug"] not in carried:
             raise VisnykError("release.descriptor_mismatch")
         kept.append(item)
 
@@ -210,7 +213,6 @@ class VisnykClient:
         server: str,
         product_slug: str,
         release_keys: dict[str, str],
-        component: str,
         target: str,
         current_version: str,
         state_path: Path,
@@ -220,7 +222,6 @@ class VisnykClient:
         self.product_slug = product_slug
         self.release_keys = release_keys
         self.server_keys = server_keys
-        self.component = component
         self.target = target
         self.current_version = current_version
         self.state_path = state_path
@@ -304,9 +305,15 @@ class VisnykClient:
 
     # -- updates --
 
-    def check_for_update(self) -> Update | None:
+    def check_for_update(
+        self, product_slug: str | None = None, current_version: str | None = None
+    ) -> Update | None:
+        """Defaults to this Product; name a Firmware the manifest carries to ask about it."""
         if not self.state.installation_token:
             raise VisnykError("auth.invalid_credentials")
+
+        wanted = product_slug or self.product_slug
+        installed = current_version or self.current_version
 
         params = {"target": self.target, "version": self.current_version}
         if self.server_keys:
@@ -325,12 +332,12 @@ class VisnykClient:
 
         for entry in manifest["releases"]:
             descriptor = entry["descriptor"]
-            # Other Components are other things, not older versions of this one.
-            if descriptor["component"] != self.component:
+            # Carried Firmware is another thing, not an older version of this one.
+            if descriptor["productSlug"] != wanted:
                 continue
             if descriptor["channel"] not in allowed:
                 continue
-            if not is_newer(descriptor["version"], self.current_version):
+            if not is_newer(descriptor["version"], installed):
                 continue
             download = entry.get("downloads", {}).get(self.target)
             artifact = next(

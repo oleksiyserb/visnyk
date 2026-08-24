@@ -51,7 +51,14 @@
     "created": "Kreirano",
     "submit": "Kreiraj",
     "current": "Aktuelna",
-    "nothingPublished": "ništa nije objavljeno"
+    "nothingPublished": "ništa nije objavljeno",
+    "applications": "Aplikacije",
+    "firmware": "Firmver",
+    "kind": "Šta je ovo",
+    "kindApplication": "Aplikacija — ljudi je instaliraju",
+    "kindFirmware": "Firmver — njime se flešuje uređaj",
+    "kindHint": "Firmver nema sopstvene članove. Do ljudi stiže kroz aplikacije koje ga nose i to se kasnije ne može promeniti.",
+    "versioningHint": "Kako ovaj proizvod numeriše izdanja. Fiksno čim je nešto objavljeno."
   },
   "product": {
     "releases": "Izdanja",
@@ -84,10 +91,7 @@
     "noArtifacts": "Ovo izdanje nema datoteka.",
     "expand": "Prikaži datoteke ovog izdanja",
     "collapse": "Sakrij datoteke",
-    "notes": "Spisak izmena",
-    "component": "Komponenta",
-    "allComponents": "Sve komponente",
-    "componentHint": "Svaka komponenta ima svoju liniju verzija."
+    "notes": "Spisak izmena"
   },
   "enrollments": {
     "empty": "Niko još nije zatražio pristup.",
@@ -183,7 +187,9 @@
     "internal.error": "Došlo je do greške na serveru.",
     "fallback": "Neočekivana greška ({{code}}).",
     "screenTitle": "Ovaj ekran nije mogao da se prikaže",
-    "screenBody": "Nešto na ovom ekranu nije uspelo. Ostatak konzole radi, pa možete nastaviti i vratiti se kasnije."
+    "screenBody": "Nešto na ovom ekranu nije uspelo. Ostatak konzole radi, pa možete nastaviti i vratiti se kasnije.",
+    "product.not_firmware": "Aplikacija može nositi samo firmver.",
+    "release.versioning_mismatch": "Ta verzija nije zapisana onako kako ovaj proizvod numeriše izdanja."
   },
   "common": {
     "loading": "Učitavanje…",
@@ -366,19 +372,20 @@
     "noDownloads": "Još ništa nije preuzeto.",
     "noInstallations": "Nijedna instalacija još nije javila verziju."
   },
-  "components": {
-    "title": "Komponente",
-    "name": "Komponenta",
+  "firmware": {
+    "title": "Firmver koji nosi",
+    "empty": "Ovaj proizvod ne nosi firmver.",
+    "add": "Dodaj firmver",
+    "remove": "Ukloni",
+    "slugPlaceholder": "slug firmver proizvoda",
+    "hint": "Svako ko ima pristup ovoj aplikaciji dobija sav firmver koji ona nosi, dokle god ima pristup aplikaciji. Niko se ne prijavljuje za firmver posebno.",
+    "carriedBy": "Deo je",
+    "carriedByNobody": "Nijedna aplikacija još ne nosi ovaj firmver, pa niko ne može do njega.",
+    "carriedByHint": "Firmver nema članove. Ove aplikacije su jedini način na koji uopšte stiže do bilo koga."
+  },
+  "versions": {
     "versioning": "Verzije",
     "semver": "Semantičke",
-    "date": "Datum bilda",
-    "semverExample": "1.4.2",
-    "dateExample": "2026.08.23",
-    "empty": "Još nema komponenti. Dok ih nema, nema gde da se objavljuje.",
-    "newName": "Naziv",
-    "nameHint": "Malim slovima — tako će ga CI proslediti u --component.",
-    "newLabel": "Oznaka",
-    "add": "Dodaj komponentu",
-    "hint": "Svaka komponenta ima svoju liniju verzija, pa se firmver može ispraviti bez pomeranja aplikacije. Šema se ne može promeniti kada izdanja već postoje."
+    "date": "Datum bilda"
   }
 }

@@ -12,21 +12,19 @@
   "lastAcceptedSerial": null,
   "input": {
     "manifest": {
-      "schema": "visnyk.manifest/2",
+      "schema": "visnyk.manifest/3",
       "productSlug": "demo-product-000001",
       "productName": "Demo Product",
       "serial": 42,
       "issuedAt": "2026-08-01T00:00:00.000Z",
       "expiresAt": "2026-08-02T00:00:00.000Z",
-      "entitledChannels": [
-        "stable"
-      ],
+      "entitledChannels": ["stable"],
+      "carries": [],
       "releases": [
         {
           "descriptor": {
-            "schema": "visnyk.release/2",
+            "schema": "visnyk.release/3",
             "productSlug": "demo-product-000001",
-            "component": "desktop",
             "versioning": "semver",
             "channel": "stable",
             "version": "1.4.2",
@@ -40,7 +38,7 @@
               }
             ]
           },
-          "signature": "aa0URefTiO6NyEros7Syzx1QGhO4XZ0rHBnGmwzQa_PKNWs3Wm5AeKCiALUeeH8IFW4vYB3A9YSvulbHQGWqAw",
+          "signature": "0J_tc79-JJdYupVYjUnrue9Y9JvWvZwio0QwRwH2ZpnlKCZ-QzrvAI7qsrv2dy_vKKVJ8GWBlL5WhZ3SUwx5CQ",
           "keyId": "ELpoLIrRNROXHotW",
           "downloads": {
             "windows-x64": {
@@ -51,7 +49,7 @@
         }
       ]
     },
-    "signature": "jx6XIOV0GyofqOL5cg6p09Fz6erkOOk0L1FnS7jC3Ra_mYULCAp1H5Xe51sQcOyAVsprzYjqPmldYyNeXoaHCQ",
+    "signature": "T6nH7ymGUtmNPI5M_Kle2xVkZ_Yr4eDMzRpEMGZZlp3avffmUZawfmwOCNVAriwcGbdhKSgxPFnSaB10ChoHAw",
     "keyId": "EyW4UMKHGRbq4gPw"
   },
   "expect": {

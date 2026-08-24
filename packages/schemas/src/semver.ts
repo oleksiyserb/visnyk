@@ -1,7 +1,14 @@
 import { z } from 'zod';
 
-const SEMVER_RE =
-  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
+/** Shared with the date scheme, which spells its prerelease tags exactly the same way. */
+export const PRERELEASE_RE =
+  /(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*/;
+
+const SEMVER_RE = new RegExp(
+  String.raw`^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)` +
+    `(?:-(${PRERELEASE_RE.source}))?` +
+    String.raw`(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$`,
+);
 
 export const SemVer = z.string().regex(SEMVER_RE, 'must be a semantic version');
 
@@ -12,16 +19,26 @@ export interface ParsedVersion {
   prerelease: readonly (string | number)[];
 }
 
+/** Numeric identifiers compare as numbers, so `rc.9` precedes `rc.10`. */
+export function parsePrerelease(tag: string | undefined): (string | number)[] {
+  return tag ? tag.split('.').map((part) => (/^\d+$/.test(part) ? Number(part) : part)) : [];
+}
+
 export function parseVersion(version: string): ParsedVersion {
   const m = SEMVER_RE.exec(version);
   if (!m) throw new Error(`not a semantic version: ${version}`);
-  const prerelease = m[4]
-    ? m[4].split('.').map((part) => (/^\d+$/.test(part) ? Number(part) : part))
-    : [];
-  return { major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3]), prerelease };
+  return {
+    major: Number(m[1]),
+    minor: Number(m[2]),
+    patch: Number(m[3]),
+    prerelease: parsePrerelease(m[4]),
+  };
 }
 
-function comparePrerelease(a: ParsedVersion['prerelease'], b: ParsedVersion['prerelease']): number {
+export function comparePrerelease(
+  a: ParsedVersion['prerelease'],
+  b: ParsedVersion['prerelease'],
+): number {
   // Absent prerelease outranks present: 1.0.0 is newer than 1.0.0-rc.1.
   if (a.length === 0 && b.length === 0) return 0;
   if (a.length === 0) return 1;

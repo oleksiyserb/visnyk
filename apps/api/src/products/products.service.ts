@@ -6,14 +6,16 @@ import {
   EnrollmentPolicy,
   type Audience,
   type EnrollmentPolicy as Policy,
+  type ProductKind,
+  type VersionScheme,
 } from '@visnyk/schemas';
 import { keyIdOf, publicKeyOf } from '@visnyk/manifest';
 import { issueToken } from '../auth/tokens.js';
 import { ApiException } from '../common/api-exception.js';
 import { DATABASE, type Database } from '../db/client.js';
 import {
-  components,
   productAdmins,
+  productDependencies,
   productSigningKeys,
   products,
   publishers,
@@ -38,6 +40,8 @@ export interface CreateProductInput {
   name: string;
   description?: string | undefined;
   audience: Audience;
+  kind?: ProductKind | undefined;
+  versioning?: VersionScheme | undefined;
   enrollmentPolicy?: Policy | undefined;
 }
 
@@ -45,61 +49,78 @@ export interface CreateProductInput {
 export class ProductsService {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  /**
-   * A Product is created with one Component, because publishing needs one and a Product
-   * that cannot be published to is not a Product. A single-Component Product behaves as
-   * if Components did not exist, which is the point of ADR-0011.
-   */
   async create(input: CreateProductInput) {
-    return this.db.transaction(async (tx) => {
-      const [row] = await tx
-        .insert(products)
-        .values({
-          slug: buildSlug(input.name),
-          name: input.name,
-          ...(input.description ? { description: input.description } : {}),
-          audience: input.audience,
-          enrollmentPolicy: input.enrollmentPolicy ?? DEFAULT_ENROLLMENT_POLICY,
-        })
-        .returning();
-      await tx.insert(components).values({ productId: row!.id, name: 'default', label: 'Default' });
-      return row!;
-    });
+    const [row] = await this.db
+      .insert(products)
+      .values({
+        slug: buildSlug(input.name),
+        name: input.name,
+        ...(input.description ? { description: input.description } : {}),
+        audience: input.audience,
+        kind: input.kind ?? 'application',
+        versioning: input.versioning ?? 'semver',
+        enrollmentPolicy: input.enrollmentPolicy ?? DEFAULT_ENROLLMENT_POLICY,
+      })
+      .returning();
+    return row!;
   }
 
-  listComponents(productId: string) {
+  /** The Firmware this Product carries, with enough to render the row. See ADR-0013. */
+  carries(productId: string) {
     return this.db
       .select({
-        id: components.id,
-        name: components.name,
-        label: components.label,
-        versioning: components.versioning,
-        createdAt: components.createdAt,
+        id: products.id,
+        slug: products.slug,
+        name: products.name,
+        versioning: products.versioning,
         releaseCount: sql<number>`(
-          select count(*)::int from "releases" where "releases"."component_id" = "components"."id"
+          select count(*)::int from "releases" where "releases"."product_id" = "products"."id"
         )`,
       })
-      .from(components)
-      .where(eq(components.productId, productId))
-      .orderBy(components.name);
+      .from(productDependencies)
+      .innerJoin(products, eq(products.id, productDependencies.dependsOnId))
+      .where(eq(productDependencies.productId, productId))
+      .orderBy(products.name);
   }
 
-  async addComponent(
-    productId: string,
-    input: { name: string; label?: string | undefined; versioning: 'semver' | 'date' },
-  ) {
-    const [row] = await this.db
-      .insert(components)
-      .values({
-        productId,
-        name: input.name,
-        ...(input.label ? { label: input.label } : {}),
-        versioning: input.versioning,
-      })
-      .onConflictDoNothing()
-      .returning({ id: components.id });
-    if (!row) throw ApiException.conflict('release.component_exists', { name: input.name });
-    return row;
+  /** The Applications that carry this Firmware, which is how anybody reaches it at all. */
+  carriedBy(productId: string) {
+    return this.db
+      .select({ id: products.id, slug: products.slug, name: products.name })
+      .from(productDependencies)
+      .innerJoin(products, eq(products.id, productDependencies.productId))
+      .where(eq(productDependencies.dependsOnId, productId))
+      .orderBy(products.name);
+  }
+
+  async addDependency(productId: string, firmwareSlug: string) {
+    const [firmware] = await this.db
+      .select({ id: products.id, kind: products.kind })
+      .from(products)
+      .where(and(eq(products.slug, firmwareSlug), isNull(products.archivedAt)))
+      .limit(1);
+    if (!firmware) throw ApiException.notFound('product.not_found');
+    if (firmware.kind !== 'firmware') {
+      throw ApiException.badRequest('product.not_firmware', { slug: firmwareSlug });
+    }
+    if (firmware.id === productId) throw ApiException.badRequest('product.not_firmware');
+
+    await this.db
+      .insert(productDependencies)
+      .values({ productId, dependsOnId: firmware.id })
+      .onConflictDoNothing();
+    return { id: firmware.id };
+  }
+
+  async removeDependency(productId: string, firmwareId: string): Promise<void> {
+    await this.db
+      .delete(productDependencies)
+      .where(
+        and(
+          eq(productDependencies.productId, productId),
+          eq(productDependencies.dependsOnId, firmwareId),
+        ),
+      );
   }
 
   async findById(productId: string) {

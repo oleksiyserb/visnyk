@@ -12,13 +12,12 @@ import { canonicalBytes } from './canonical.js';
 import { keyIdOf, privateKeyFrom, publicKeyFrom, publicKeyOf } from './keys.js';
 
 export type VerifyResult<T> =
-  | { ok: true; value: T }
-  | { ok: false; code: ErrorCode; details?: Record<string, unknown> };
+  { ok: true; value: T } | { ok: false; code: ErrorCode; details?: Record<string, unknown> };
 
 /**
  * Read before anything else, and before the signature. A document naming a schema this
  * build does not implement must be refused, not read with the rules of an older one --
- * that is what stops a client offering firmware to a desktop installer. See ADR-0011.
+ * that is what stops a client offering firmware to a desktop installer. See ADR-0013.
  *
  * Reported separately from a validation failure so an operator can tell "your client is
  * too old" from "this document is malformed".
@@ -62,7 +61,10 @@ function verifyCanonical(value: unknown, signature: string, publicKey: string): 
   }
 }
 
-export function signDescriptor(descriptor: ReleaseDescriptor, seed: string): SignedReleaseDescriptor {
+export function signDescriptor(
+  descriptor: ReleaseDescriptor,
+  seed: string,
+): SignedReleaseDescriptor {
   const parsed = ReleaseDescriptor.parse(descriptor);
   const publicKey = publicKeyOf(seed);
   return { descriptor: parsed, signature: signCanonical(parsed, seed), keyId: keyIdOf(publicKey) };

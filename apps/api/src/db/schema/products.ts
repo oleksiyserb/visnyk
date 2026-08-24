@@ -11,7 +11,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import type { EnrollmentPolicy } from '@visnyk/schemas';
-import { audienceEnum } from './enums.js';
+import { audienceEnum, productKindEnum, versionSchemeEnum } from './enums.js';
 import { users } from './identity.js';
 
 const now = () => timestamp({ withTimezone: true }).notNull().defaultNow();
@@ -25,6 +25,10 @@ export const products = pgTable(
     name: text().notNull(),
     description: text(),
     audience: audienceEnum().notNull().default('internal'),
+    /** A Firmware has no Members and reaches people through what carries it. ADR-0013. */
+    kind: productKindEnum().notNull().default('application'),
+    /** How this Product's versions are written and ordered, declared once. */
+    versioning: versionSchemeEnum().notNull().default('semver'),
     enrollmentPolicy: jsonb().$type<EnrollmentPolicy>().notNull(),
     /** Monotonic; bumped whenever the served set of Releases changes. See ADR-0002. */
     manifestSerial: bigint({ mode: 'number' }).notNull().default(0),
@@ -33,6 +37,27 @@ export const products = pgTable(
     updatedAt: now(),
   },
   (t) => [uniqueIndex('products_slug_key').on(t.slug)],
+);
+
+/**
+ * Which Firmware an Application carries. Many-to-many: one Firmware may be flashed by
+ * several Applications, and each publishes it from its own repository. See ADR-0013.
+ */
+export const productDependencies = pgTable(
+  'product_dependencies',
+  {
+    productId: uuid()
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    dependsOnId: uuid()
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    createdAt: now(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.productId, t.dependsOnId] }),
+    index('product_dependencies_depends_on_idx').on(t.dependsOnId),
+  ],
 );
 
 export const productAdmins = pgTable(
@@ -104,6 +129,7 @@ export const publishers = pgTable(
 
 export const productsRelations = relations(products, ({ many }) => ({
   admins: many(productAdmins),
+  carries: many(productDependencies),
   signingKeys: many(productSigningKeys),
   publishers: many(publishers),
 }));
@@ -119,4 +145,17 @@ export const productSigningKeysRelations = relations(productSigningKeys, ({ one 
 
 export const publishersRelations = relations(publishers, ({ one }) => ({
   product: one(products, { fields: [publishers.productId], references: [products.id] }),
+}));
+
+export const productDependenciesRelations = relations(productDependencies, ({ one }) => ({
+  product: one(products, {
+    fields: [productDependencies.productId],
+    references: [products.id],
+    relationName: 'carrier',
+  }),
+  dependsOn: one(products, {
+    fields: [productDependencies.dependsOnId],
+    references: [products.id],
+    relationName: 'carried',
+  }),
 }));

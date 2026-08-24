@@ -1,7 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { DEFAULT_ENROLLMENT_POLICY, RELEASE_DESCRIPTOR_SCHEMA, parseVersion } from '@visnyk/schemas';
+import {
+  DEFAULT_ENROLLMENT_POLICY,
+  RELEASE_DESCRIPTOR_SCHEMA,
+  parseVersion,
+} from '@visnyk/schemas';
 import type { ReleaseDescriptor } from '@visnyk/schemas';
 import { digestFile, generateKeyPair, signDescriptor } from '@visnyk/manifest';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -33,11 +37,6 @@ const [product] = await db
     manifestSerial: 1,
   })
   .returning({ id: schema.products.id });
-
-const [component] = await db
-  .insert(schema.components)
-  .values({ productId: product!.id, name: 'desktop', label: 'Desktop application' })
-  .returning({ id: schema.components.id });
 
 await db.insert(schema.productSigningKeys).values({
   productId: product!.id,
@@ -71,7 +70,6 @@ for (const [version, channel] of [
   const descriptor: ReleaseDescriptor = {
     schema: RELEASE_DESCRIPTOR_SCHEMA,
     productSlug: slug,
-    component: 'desktop',
     versioning: 'semver',
     channel,
     version,
@@ -86,7 +84,6 @@ for (const [version, channel] of [
     .insert(schema.releases)
     .values({
       productId: product!.id,
-      componentId: component!.id,
       version,
       versionKey: version,
       channel,

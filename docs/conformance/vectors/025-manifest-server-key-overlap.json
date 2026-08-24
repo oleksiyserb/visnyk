@@ -1,32 +1,31 @@
 {
-  "name": "manifest-rollback-serial",
+  "name": "manifest-server-key-overlap",
   "kind": "manifest",
-  "why": "A replayed older manifest. Without a persisted serial this check silently does nothing.",
+  "why": "A client pinning both the old and the new server key accepts a manifest signed by either. This is what makes rotation possible — see ADR-0009.",
   "now": "2026-08-22T12:00:00.000Z",
   "releaseKeys": {
     "ELpoLIrRNROXHotW": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc"
   },
   "serverKeys": {
-    "EyW4UMKHGRbq4gPw": "oJql9HpnWYAv-VX43C0qFKXJnSO-l_hkEn_5ODRVpPA"
+    "EyW4UMKHGRbq4gPw": "oJql9HpnWYAv-VX43C0qFKXJnSO-l_hkEn_5ODRVpPA",
+    "bI-GB9vocHemKimQ": "F8t5-ytBIPKx7GXkGY1uCLKOgT_rAeSkAIObheGAgM4"
   },
-  "lastAcceptedSerial": 42,
+  "lastAcceptedSerial": null,
   "input": {
     "manifest": {
-      "schema": "visnyk.manifest/2",
+      "schema": "visnyk.manifest/3",
       "productSlug": "demo-product-000001",
       "productName": "Demo Product",
-      "serial": 41,
+      "serial": 42,
       "issuedAt": "2026-08-22T11:55:00.000Z",
       "expiresAt": "2026-08-22T23:55:00.000Z",
-      "entitledChannels": [
-        "stable"
-      ],
+      "entitledChannels": ["stable"],
+      "carries": [],
       "releases": [
         {
           "descriptor": {
-            "schema": "visnyk.release/2",
+            "schema": "visnyk.release/3",
             "productSlug": "demo-product-000001",
-            "component": "desktop",
             "versioning": "semver",
             "channel": "stable",
             "version": "1.4.2",
@@ -40,7 +39,7 @@
               }
             ]
           },
-          "signature": "aa0URefTiO6NyEros7Syzx1QGhO4XZ0rHBnGmwzQa_PKNWs3Wm5AeKCiALUeeH8IFW4vYB3A9YSvulbHQGWqAw",
+          "signature": "0J_tc79-JJdYupVYjUnrue9Y9JvWvZwio0QwRwH2ZpnlKCZ-QzrvAI7qsrv2dy_vKKVJ8GWBlL5WhZ3SUwx5CQ",
           "keyId": "ELpoLIrRNROXHotW",
           "downloads": {
             "windows-x64": {
@@ -51,11 +50,12 @@
         }
       ]
     },
-    "signature": "ddIboSW2JQRbTH-4BVipdHdzXU9S2MOEGwGNNvxSLB0u257bJaCZtIXv0io3EBe2xJUejbk4faGk8jhN6ywQAA",
+    "signature": "hnzplbmITYGl5vZSrxhhs2eqkvLXQG59r7AB_42bSXJO9YMQPyZQqzmL-KJzLvhzWXe37yHalzaeAywa9netAA",
     "keyId": "EyW4UMKHGRbq4gPw"
   },
   "expect": {
-    "result": "reject",
-    "code": "release.descriptor_mismatch"
+    "result": "accept",
+    "releases": ["1.4.2"],
+    "skipped": []
   }
 }

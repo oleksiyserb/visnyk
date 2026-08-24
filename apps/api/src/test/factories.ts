@@ -1,9 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import {
   DEFAULT_ENROLLMENT_POLICY,
   RELEASE_DESCRIPTOR_SCHEMA,
-  parseVersion,
   sortKey,
   versionKey,
   type Channel,
@@ -15,7 +14,6 @@ import { signDescriptor } from '@visnyk/manifest';
 import { issueToken } from '../auth/tokens.js';
 import {
   artifacts,
-  components,
   enrollments,
   installations,
   productAdmins,
@@ -78,7 +76,12 @@ export async function makeEnrollment(
 ): Promise<{ id: string }> {
   const [row] = await db
     .insert(enrollments)
-    .values({ productId, userId, status: over.status ?? 'approved', channel: over.channel ?? 'stable' })
+    .values({
+      productId,
+      userId,
+      status: over.status ?? 'approved',
+      channel: over.channel ?? 'stable',
+    })
     .returning({ id: enrollments.id });
   return row!;
 }
@@ -123,7 +126,6 @@ export async function grantProductAdmin(
   await db.insert(productAdmins).values({ productId, userId });
 }
 
-
 export interface MakeReleaseOptions {
   version: string;
   channel?: Channel;
@@ -131,30 +133,7 @@ export interface MakeReleaseOptions {
   targets?: string[];
   signingSeed: string;
   productSlug: string;
-  /** Defaults to a `default` semver Component, created on demand. */
-  component?: string;
   versioning?: VersionScheme;
-}
-
-/** Finds or creates one, so a case that does not care about Components need not say so. */
-export async function makeComponent(
-  db: TestDatabase,
-  productId: string,
-  name = 'default',
-  versioning: VersionScheme = 'semver',
-): Promise<{ id: string }> {
-  const [existing] = await db
-    .select({ id: components.id })
-    .from(components)
-    .where(and(eq(components.productId, productId), eq(components.name, name)))
-    .limit(1);
-  if (existing) return existing;
-
-  const [row] = await db
-    .insert(components)
-    .values({ productId, name, versioning })
-    .returning({ id: components.id });
-  return row!;
 }
 
 export async function makeRelease(
@@ -164,11 +143,13 @@ export async function makeRelease(
 ): Promise<{ id: string; descriptor: ReleaseDescriptor }> {
   const targets = options.targets ?? ['windows-x64'];
   const versioning = options.versioning ?? 'semver';
-  const component = await makeComponent(db, productId, options.component ?? 'default', versioning);
+  // The scheme lives on the Product now, so a date-numbered fixture has to say so there.
+  if (versioning !== 'semver') {
+    await db.update(products).set({ versioning }).where(eq(products.id, productId));
+  }
   const descriptor: ReleaseDescriptor = {
     schema: RELEASE_DESCRIPTOR_SCHEMA,
     productSlug: options.productSlug,
-    component: options.component ?? 'default',
     versioning,
     channel: options.channel ?? 'stable',
     version: options.version,
@@ -182,13 +163,11 @@ export async function makeRelease(
   };
   const signed = signDescriptor(descriptor, options.signingSeed);
   const sort = sortKey(versioning, options.version);
-  const prerelease = versioning === 'semver' ? parseVersion(options.version).prerelease.join('.') : '';
 
   const [release] = await db
     .insert(releases)
     .values({
       productId,
-      componentId: component.id,
       version: options.version,
       versionKey: versionKey(versioning, options.version),
       channel: descriptor.channel,
@@ -199,8 +178,7 @@ export async function makeRelease(
       sortMajor: sort.major,
       sortMinor: sort.minor,
       sortPatch: sort.patch,
-      sortBuild: sort.build,
-      sortPrerelease: prerelease,
+      sortPrerelease: sort.prerelease,
       publishedAt: new Date(),
     })
     .returning({ id: releases.id });

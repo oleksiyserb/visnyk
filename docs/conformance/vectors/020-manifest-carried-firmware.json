@@ -1,0 +1,87 @@
+{
+  "name": "manifest-carried-firmware",
+  "kind": "manifest",
+  "why": "An application manifest carrying the firmware it flashes: a second release naming another product, declared in carries and signed by that firmware key. This is the case a verifier written before ADR-0013 rejects.",
+  "now": "2026-08-22T12:00:00.000Z",
+  "releaseKeys": {
+    "ELpoLIrRNROXHotW": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc",
+    "sUcFiI9KaDkaCapZ": "11l5O7wTooGagnx2rbb7qKSa7gB_SfLQmS2ZuCWtLEg"
+  },
+  "serverKeys": {
+    "EyW4UMKHGRbq4gPw": "oJql9HpnWYAv-VX43C0qFKXJnSO-l_hkEn_5ODRVpPA"
+  },
+  "lastAcceptedSerial": null,
+  "input": {
+    "manifest": {
+      "schema": "visnyk.manifest/3",
+      "productSlug": "demo-product-000001",
+      "productName": "Demo Product",
+      "serial": 42,
+      "issuedAt": "2026-08-22T11:55:00.000Z",
+      "expiresAt": "2026-08-22T23:55:00.000Z",
+      "entitledChannels": ["stable"],
+      "carries": ["sensor-firmware-000002"],
+      "releases": [
+        {
+          "descriptor": {
+            "schema": "visnyk.release/3",
+            "productSlug": "demo-product-000001",
+            "versioning": "semver",
+            "channel": "stable",
+            "version": "1.4.2",
+            "releasedAt": "2026-08-01T00:00:00.000Z",
+            "artifacts": [
+              {
+                "target": "windows-x64",
+                "filename": "Setup.exe",
+                "sizeBytes": 1024,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          },
+          "signature": "0J_tc79-JJdYupVYjUnrue9Y9JvWvZwio0QwRwH2ZpnlKCZ-QzrvAI7qsrv2dy_vKKVJ8GWBlL5WhZ3SUwx5CQ",
+          "keyId": "ELpoLIrRNROXHotW",
+          "downloads": {
+            "windows-x64": {
+              "url": "https://updates.example.com/d/demo-product-000001/artifact/windows-x64",
+              "expiresAt": "2026-08-22T12:00:00.000Z"
+            }
+          }
+        },
+        {
+          "descriptor": {
+            "schema": "visnyk.release/3",
+            "productSlug": "sensor-firmware-000002",
+            "versioning": "date",
+            "channel": "stable",
+            "version": "2026.08.19",
+            "releasedAt": "2026-08-01T00:00:00.000Z",
+            "artifacts": [
+              {
+                "target": "esp32",
+                "filename": "sensor.bin",
+                "sizeBytes": 2048,
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            ]
+          },
+          "signature": "6mgmpAUXJ56tdBj8tl5dPhjo4dO2qEF-oWAxlm6FGOsO1BrVeCY1G5tUWY82WWWev04xpb8natSd7vN7l3icAg",
+          "keyId": "sUcFiI9KaDkaCapZ",
+          "downloads": {
+            "esp32": {
+              "url": "https://updates.example.com/d/demo-product-000001/artifact/esp32",
+              "expiresAt": "2026-08-22T12:00:00.000Z"
+            }
+          }
+        }
+      ]
+    },
+    "signature": "hFqAeEkDqWS3G1ttZVSG7YfUwLSqq30bydjZOfsSFuxUwNatJWUBwyrdsBHLAOFUfgA31Yrdk-KQcPQfPiKTDQ",
+    "keyId": "EyW4UMKHGRbq4gPw"
+  },
+  "expect": {
+    "result": "accept",
+    "releases": ["1.4.2", "2026.08.19"],
+    "skipped": []
+  }
+}

@@ -51,7 +51,14 @@
     "created": "Created",
     "submit": "Create",
     "current": "Current",
-    "nothingPublished": "nothing published"
+    "nothingPublished": "nothing published",
+    "applications": "Applications",
+    "firmware": "Firmware",
+    "kind": "What is this",
+    "kindApplication": "Application — people install it",
+    "kindFirmware": "Firmware — a device is flashed with it",
+    "kindHint": "Firmware has no members of its own. It reaches people through the applications that carry it, and cannot be changed later.",
+    "versioningHint": "How this product numbers its releases. Fixed once something is published."
   },
   "product": {
     "releases": "Releases",
@@ -84,10 +91,7 @@
     "noArtifacts": "This release has no files.",
     "expand": "Show the files in this release",
     "collapse": "Hide files",
-    "notes": "Changelog",
-    "component": "Component",
-    "allComponents": "All components",
-    "componentHint": "Each component has its own version line."
+    "notes": "Changelog"
   },
   "enrollments": {
     "empty": "Nobody has asked for access yet.",
@@ -181,7 +185,9 @@
     "internal.error": "Something went wrong on the server.",
     "fallback": "Unexpected error ({{code}}).",
     "screenTitle": "This screen could not be drawn",
-    "screenBody": "Something in this screen failed. The rest of the console still works, so you can move on and come back."
+    "screenBody": "Something in this screen failed. The rest of the console still works, so you can move on and come back.",
+    "product.not_firmware": "Only firmware can be carried by an application.",
+    "release.versioning_mismatch": "That version is not written the way this product numbers its releases."
   },
   "common": {
     "loading": "Loading…",
@@ -358,19 +364,20 @@
     "noDownloads": "Nothing has been downloaded yet.",
     "noInstallations": "No installation has reported a version yet."
   },
-  "components": {
-    "title": "Components",
-    "name": "Component",
+  "firmware": {
+    "title": "Firmware this ships",
+    "empty": "This product ships no firmware.",
+    "add": "Carry firmware",
+    "remove": "Stop carrying",
+    "slugPlaceholder": "firmware product slug",
+    "hint": "Anyone entitled to this application receives every firmware it carries, for as long as they are entitled to the application. Nobody enrols in firmware separately.",
+    "carriedBy": "Part of",
+    "carriedByNobody": "No application carries this firmware yet, so nobody can reach it.",
+    "carriedByHint": "Firmware has no members. These applications are how it reaches anybody at all."
+  },
+  "versions": {
     "versioning": "Versions",
     "semver": "Semantic",
-    "date": "Build date",
-    "semverExample": "1.4.2",
-    "dateExample": "2026.08.23",
-    "empty": "No component yet. Nothing can be published until there is one.",
-    "newName": "Name",
-    "nameHint": "Lowercase, as CI will pass it to --component.",
-    "newLabel": "Label",
-    "add": "Add component",
-    "hint": "Each component has its own version line, so firmware can be fixed without moving the application. The scheme cannot be changed once releases exist."
+    "date": "Build date"
   }
 }

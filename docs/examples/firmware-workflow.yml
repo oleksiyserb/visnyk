@@ -1,6 +1,6 @@
-# Firmware variant. Two microcontrollers, two Components, two publishes — because they
+# Firmware variant. Two microcontrollers, two Products, two publishes — because they
 # have separate version lines and a fix to one must not move the other's number.
-# Versions here are build dates, which the Components must be set to accept.
+# Versions here are build dates, which each Product must be set to accept.
 name: Firmware
 
 on:
@@ -22,24 +22,27 @@ jobs:
         env:
           VISNYK_SIGNING_KEY: ${{ secrets.VISNYK_SIGNING_KEY }}
           VISNYK_CI_TOKEN: ${{ secrets.VISNYK_CI_TOKEN }}
+          VISNYK_ESP32_SLUG: ${{ vars.VISNYK_ESP32_SLUG }}
+          VISNYK_STM32_SLUG: ${{ vars.VISNYK_STM32_SLUG }}
         run: |
           VERSION="$(date -u +%Y.%m.%d)"
 
-          for part in esp32:esp32dev stm32:stm32f411; do
-            component="${part%%:*}"
+          # Each board is its own Product, with its own slug and its own key. The
+          # applications that flash them link to these under their own settings.
+          for part in "$VISNYK_ESP32_SLUG:esp32dev" "$VISNYK_STM32_SLUG:stm32f411"; do
+            slug="${part%%:*}"
             env_name="${part##*:}"
             bin=".pio/build/${env_name}/firmware.bin"
 
             npx --yes @visnyk/manifest sign \
-              --product "${{ vars.VISNYK_PRODUCT_SLUG }}" \
-              --component "$component" \
+              --product "$slug" \
               --versioning date --version "$VERSION" --channel beta \
               --artifact "${env_name}=${bin}" \
-              --out "release-${component}.json"
+              --out "release-${env_name}.json"
 
             npx --yes @visnyk/manifest publish \
               --server "${{ vars.VISNYK_SERVER }}" \
-              --product "${{ vars.VISNYK_PRODUCT_SLUG }}" \
-              --release "release-${component}.json" \
+              --product "$slug" \
+              --release "release-${env_name}.json" \
               --artifact "${env_name}=${bin}"
           done

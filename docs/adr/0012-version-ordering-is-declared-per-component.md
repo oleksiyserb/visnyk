@@ -1,5 +1,9 @@
 # Each Component declares how its versions are ordered
 
+> **Reframed by [ADR-0013](0013-firmware-is-a-product-without-members.md).** The Version
+> Scheme is declared on the Product, and the date scheme now spells prereleases the way
+> semver does (`2026.08.23-beta.1`) rather than counting builds within a day.
+
 Versions were SemVer, always. Firmware is often numbered by build date instead —
 `2026.08.23`, and `2026.08.23.2` for the second build that day. That is not SemVer and
 cannot be made into it: `08` is a leading zero, which SemVer forbids.

@@ -1,7 +1,7 @@
 {
   "name": "manifest-foreign-product",
   "kind": "manifest",
-  "why": "A release from another product spliced in, correctly signed by the same key.",
+  "why": "A release from another product spliced in, correctly signed by the same key. The manifest does not declare it as carried firmware, so the signature being valid is not enough.",
   "now": "2026-08-22T12:00:00.000Z",
   "releaseKeys": {
     "ELpoLIrRNROXHotW": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc"
@@ -12,21 +12,19 @@
   "lastAcceptedSerial": null,
   "input": {
     "manifest": {
-      "schema": "visnyk.manifest/2",
+      "schema": "visnyk.manifest/3",
       "productSlug": "demo-product-000001",
       "productName": "Demo Product",
       "serial": 42,
       "issuedAt": "2026-08-22T11:55:00.000Z",
       "expiresAt": "2026-08-22T23:55:00.000Z",
-      "entitledChannels": [
-        "stable"
-      ],
+      "entitledChannels": ["stable"],
+      "carries": [],
       "releases": [
         {
           "descriptor": {
-            "schema": "visnyk.release/2",
+            "schema": "visnyk.release/3",
             "productSlug": "other-product-000002",
-            "component": "desktop",
             "versioning": "semver",
             "channel": "stable",
             "version": "1.4.2",
@@ -40,7 +38,7 @@
               }
             ]
           },
-          "signature": "eABWKlByGLVCGVQQPfck4e8ldn7X0yE40RSM6WgRTVobUVM_3kzVX7ulAfumkiLh-6ec46amBuMd_LAxI02TBQ",
+          "signature": "hpWfHXFJix__um2Sho4OmD4eZNiwOv3iOoZknyOTiwNUnYNV2kIsBj0504D1OgqUQ_uL9zIIjWTBDraraHvnBQ",
           "keyId": "ELpoLIrRNROXHotW",
           "downloads": {
             "windows-x64": {
@@ -51,7 +49,7 @@
         }
       ]
     },
-    "signature": "X4o6Gu6-14AKQTXS1qKRvUX4vpu6LDN-_iCk-6c26qoWEhLt124YAOaI_ZJaM9HFh9EYfHZnAbLbXSD8CjooAw",
+    "signature": "s94GlIrEqyl9QqGqDtaL0ZZ4lB2y80gHcH_FuJVkvH4XrIb-5cMcUYvTnhH0U4PcwLa3o0dii8NSo91NF0a1Cw",
     "keyId": "EyW4UMKHGRbq4gPw"
   },
   "expect": {

@@ -14,6 +14,14 @@ export const AUDIENCES = ['internal', 'external'] as const;
 export const Audience = z.enum(AUDIENCES);
 export type Audience = z.infer<typeof Audience>;
 
+/**
+ * An Application is installed by a person and has Members. A Firmware is flashed onto a
+ * device, has none, and reaches people through the Applications that carry it. ADR-0013.
+ */
+export const PRODUCT_KINDS = ['application', 'firmware'] as const;
+export const ProductKind = z.enum(PRODUCT_KINDS);
+export type ProductKind = z.infer<typeof ProductKind>;
+
 const EmailDomain = z
   .string()
   .min(3)
@@ -37,10 +45,10 @@ export const EnrollmentPolicy = z
     message: 'a required field must also be collected',
     path: ['requiredFields'],
   })
-  .refine(
-    (p) => p.autoApproveEmailDomains.length === 0 || p.collectFields.includes('email'),
-    { message: 'domain auto-approval needs email to be collected', path: ['autoApproveEmailDomains'] },
-  )
+  .refine((p) => p.autoApproveEmailDomains.length === 0 || p.collectFields.includes('email'), {
+    message: 'domain auto-approval needs email to be collected',
+    path: ['autoApproveEmailDomains'],
+  })
   .refine((p) => !p.requiresPassword || p.collectFields.includes('email'), {
     message: 'password login needs email to be collected, so accounts can be recovered',
     path: ['requiresPassword'],
@@ -53,7 +61,12 @@ export const DEFAULT_ENROLLMENT_POLICY: EnrollmentPolicy = EnrollmentPolicy.pars
 export const CollectedFields = z.object({
   email: z.email().max(254).optional(),
   company: z.string().min(1).max(120).optional(),
-  phone: z.string().min(3).max(32).regex(/^[+0-9 ()-]+$/).optional(),
+  phone: z
+    .string()
+    .min(3)
+    .max(32)
+    .regex(/^[+0-9 ()-]+$/)
+    .optional(),
 });
 export type CollectedFields = z.infer<typeof CollectedFields>;
 

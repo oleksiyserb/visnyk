@@ -104,7 +104,8 @@ A Member on `beta` is offered beta and stable Releases, whichever is newer. A Me
 
 ## In v1
 
-Products, Components with their own version lines, Channels, Releases, Artifacts ·
+Products (applications and firmware, each with its own version line), Channels,
+Releases, Artifacts ·
 resumable chunked upload · signed Manifests with
 rollback protection · Enrollment with approval and revocation · per-Enrollment beta access ·
 Installations reporting versions · Server Admin and Product Admin roles · mandatory TOTP
