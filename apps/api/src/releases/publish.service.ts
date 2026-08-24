@@ -20,6 +20,7 @@ import {
   uploadSessions,
 } from '../db/schema/index.js';
 import { STORAGE, type StorageDriver } from '../storage/storage.driver.js';
+import { STAGING_PREFIX } from '../storage/staged.driver.js';
 
 const UPLOAD_TTL_HOURS = 12;
 const MAX_ARTIFACT_BYTES = 8 * 1024 * 1024 * 1024;
@@ -57,7 +58,7 @@ export class PublishService {
         filename: input.filename,
         declaredSize: input.sizeBytes,
         declaredSha256: input.sha256,
-        storageKey: `incoming/${productId}/${crypto.randomUUID()}`,
+        storageKey: `${STAGING_PREFIX}${productId}/${crypto.randomUUID()}`,
         ...('publisherId' in by
           ? { createdByPublisher: by.publisherId }
           : { createdByUser: by.userId }),

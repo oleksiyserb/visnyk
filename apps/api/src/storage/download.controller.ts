@@ -9,6 +9,8 @@ import { ApiException } from '../common/api-exception.js';
 import { DATABASE, type Database } from '../db/client.js';
 import { artifacts, products, releases } from '../db/schema/index.js';
 import { DownloadTally } from './download-tally.service.js';
+import { isRemote } from './storage.provider.js';
+import { STORAGE, type StorageDriver } from './storage.driver.js';
 import { verifyDownload } from './download-url.js';
 
 const DownloadQuery = z.object({
@@ -27,6 +29,7 @@ export class DownloadController {
     @Inject(DATABASE) private readonly db: Database,
     @Inject(CONFIG) private readonly config: Config,
     private readonly tally: DownloadTally,
+    @Inject(STORAGE) private readonly storage: StorageDriver,
   ) {}
 
   @Get('artifact/:artifactId')
@@ -89,6 +92,19 @@ export class DownloadController {
       .header('Content-Type', file.contentType)
       .header('Content-Disposition', `attachment; filename="${file.filename}"`)
       .header('X-Content-Type-Options', 'nosniff');
+
+    if (isRemote(this.storage)) {
+      /**
+       * There is no X-Accel-Redirect for object storage. The client is sent to a URL
+       * signed for this one object and this one moment, and fetches the bytes from there
+       * without ever touching this process. See ADR-0014.
+       */
+      void reply.redirect(
+        this.storage.downloadUrl(file.storageKey, this.config.VISNYK_DOWNLOAD_TTL_SECONDS),
+        302,
+      );
+      return;
+    }
 
     if (this.config.isProduction) {
       // nginx streams the bytes; the application never touches them. See ADR-0003.
