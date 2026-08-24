@@ -365,6 +365,64 @@ add({
   ],
 });
 
+// --- fields a client is too old to know --------------------------------------
+
+const withUnknownFields = descriptor({
+  patches: [{ target: 'windows-x64', from: '1.4.1', sha256: sha('e') }],
+  artifacts: [
+    {
+      target: 'windows-x64',
+      filename: 'Setup.exe',
+      sizeBytes: 1024,
+      sha256: sha('a'),
+      compression: 'zstd',
+    },
+  ],
+});
+descriptorCase(
+  'descriptor-unknown-field',
+  'A descriptor written to a later revision of the same schema, carrying fields this build has never heard of. It must be accepted: the signature covers the document as sent, so a verifier that validates first and hashes the result signs something narrower than what arrived and rejects a good release. Optional would otherwise mean nothing.',
+  {
+    descriptor: withUnknownFields,
+    signature: signCanonical(withUnknownFields, RELEASE),
+    keyId: keys.release.keyId,
+  },
+  keys.release.publicKey,
+  { result: 'accept' },
+);
+
+const unknownTampered = clone({
+  descriptor: withUnknownFields,
+  signature: signCanonical(withUnknownFields, RELEASE),
+  keyId: keys.release.keyId,
+});
+unknownTampered.descriptor.patches[0].sha256 = sha('f');
+descriptorCase(
+  'descriptor-unknown-field-tampered',
+  'The other half: a field a build does not understand is still inside the signature, so editing it in transit must be caught. Ignoring unknown fields when hashing would let this through.',
+  unknownTampered,
+  keys.release.publicKey,
+  { result: 'reject', code: 'release.signature_invalid' },
+);
+
+manifestCase(
+  'manifest-unknown-field',
+  'The same rule one layer up: a manifest with a field added after this build shipped, carrying a descriptor with one of its own. Both signatures must still verify.',
+  {
+    ...manifest({
+      releases: [
+        entry({
+          descriptor: withUnknownFields,
+          signature: signCanonical(withUnknownFields, RELEASE),
+          keyId: keys.release.keyId,
+        }),
+      ],
+    }),
+    deltasAvailable: true,
+  },
+  { result: 'accept', releases: ['1.4.2'], skipped: [] },
+);
+
 // --- write ------------------------------------------------------------------
 
 await rm(OUT, { recursive: true, force: true });

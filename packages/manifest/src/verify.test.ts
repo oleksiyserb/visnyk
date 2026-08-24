@@ -6,8 +6,8 @@ import {
   type ManifestRelease,
   type ReleaseDescriptor,
 } from '@visnyk/schemas';
-import { generateKeyPair } from './keys.js';
-import { signDescriptor, signManifest } from './sign.js';
+import { generateKeyPair, keyIdOf, publicKeyOf } from './keys.js';
+import { signCanonical, signDescriptor, signManifest } from './sign.js';
 import { pickUpdate, verifySignedManifest, type TrustAnchors } from './verify.js';
 
 const SLUG = 'atlas-desktop-7f3a91';
@@ -340,5 +340,72 @@ describe('pickUpdate across carried firmware', () => {
     expect(
       verifySignedManifest(signManifest(undeclared, server.privateKey), anchors()),
     ).toMatchObject({ ok: false, code: 'release.descriptor_mismatch' });
+  });
+});
+
+/**
+ * The whole point of an optional field: a server that starts sending one must not lock
+ * out every client built before it existed. Over the wire, so the JSON round trip is
+ * part of what is being proven. See ADR-0016.
+ */
+describe('a manifest carrying fields this build does not know', () => {
+  const overTheWire = () => {
+    const descriptor = {
+      schema: RELEASE_DESCRIPTOR_SCHEMA,
+      productSlug: SLUG,
+      versioning: 'semver',
+      channel: 'stable',
+      version: '1.4.3',
+      releasedAt: '2026-08-01T00:00:00.000Z',
+      artifacts: [
+        {
+          target: 'windows-x64',
+          filename: 'Setup.exe',
+          sizeBytes: 2048,
+          sha256: 'c'.repeat(64),
+          // a field added to the artifact after this build shipped
+          compression: 'zstd',
+        },
+      ],
+      patches: [{ target: 'windows-x64', from: '1.4.2' }],
+    };
+    const body = {
+      ...manifest({
+        releases: [
+          {
+            descriptor,
+            signature: signCanonical(descriptor, release.privateKey),
+            keyId: keyIdOf(publicKeyOf(release.privateKey)),
+            downloads: {
+              'windows-x64': {
+                url: 'https://v.example/d/x',
+                expiresAt: '2026-08-22T12:05:00.000Z',
+              },
+            },
+          } as unknown as ManifestRelease,
+        ],
+      }),
+      deltasAvailable: true,
+    } as unknown as Manifest;
+
+    return JSON.parse(JSON.stringify(signManifest(body, server.privateKey)));
+  };
+
+  it('verifies, and keeps the release', () => {
+    const result = verifySignedManifest(overTheWire(), anchors());
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.value.manifest.releases).toHaveLength(1);
+  });
+
+  it('still catches an edit to a field it does know', () => {
+    const wire = overTheWire();
+    wire.manifest.releases[0].descriptor.version = '9.9.9';
+    expect(verifySignedManifest(wire, anchors())).toMatchObject({ ok: false });
+  });
+
+  it('still catches an edit to the field it does not know', () => {
+    const wire = overTheWire();
+    wire.manifest.releases[0].descriptor.patches[0].from = '1.0.0';
+    expect(verifySignedManifest(wire, anchors())).toMatchObject({ ok: false });
   });
 });

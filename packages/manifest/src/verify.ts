@@ -4,7 +4,7 @@ import {
   type Channel,
   type Manifest,
   type ManifestRelease,
-  type SignedManifest,
+  SignedManifest,
 } from '@visnyk/schemas';
 import { verifyDescriptor, verifyManifestSignature, type VerifyResult } from './sign.js';
 
@@ -34,15 +34,24 @@ export interface VerifiedManifest {
  * and rejects the whole document rather than one entry.
  */
 export function verifySignedManifest(
-  signed: SignedManifest,
+  signed: unknown,
   anchors: TrustAnchors,
 ): VerifyResult<VerifiedManifest> {
+  const structure = SignedManifest.safeParse(signed);
+  if (!structure.success) {
+    return { ok: false, code: 'validation.failed', details: { issues: structure.error.issues } };
+  }
   const outer = anchors.serverKeys
     ? verifyManifestSignature(signed, anchors.serverKeys)
-    : ({ ok: true, value: signed.manifest } as VerifyResult<Manifest>);
+    : ({ ok: true, value: structure.data.manifest } as VerifyResult<Manifest>);
   if (!outer.ok) return outer;
 
   const manifest = outer.value;
+  /**
+   * Each descriptor is verified against the bytes that arrived, so it keeps any field
+   * this build does not know; the validated copy beside it is what the caller reads.
+   */
+  const sent = (signed as { manifest: { releases: unknown[] } }).manifest.releases;
   const now = (anchors.now ?? new Date()).getTime();
   const skewMs = (anchors.clockSkewSeconds ?? 300) * 1000;
 
@@ -65,13 +74,13 @@ export function verifySignedManifest(
   // What this manifest is allowed to be about: itself, and the Firmware it declares.
   const carried = new Set([manifest.productSlug, ...manifest.carries]);
 
-  for (const entry of manifest.releases) {
+  for (const [index, entry] of manifest.releases.entries()) {
     const publicKey = anchors.releaseKeys[entry.keyId];
     if (publicKey === undefined) {
       skipped.push({ version: entry.descriptor.version, keyId: entry.keyId });
       continue;
     }
-    const result = verifyDescriptor(entry, publicKey);
+    const result = verifyDescriptor(sent[index], publicKey);
     if (!result.ok) return result;
     if (!carried.has(result.value.productSlug)) {
       return {

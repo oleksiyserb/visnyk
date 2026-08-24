@@ -5,7 +5,7 @@ import {
   type Manifest,
   type ReleaseDescriptor,
 } from '@visnyk/schemas';
-import { generateKeyPair, signDescriptor, signManifest } from '@visnyk/manifest';
+import { generateKeyPair, signCanonical, signDescriptor, signManifest } from '@visnyk/manifest';
 import { VisnykClient } from './client.js';
 import { memoryStorage } from './file-storage.js';
 import type { StoredState } from './types.js';
@@ -193,5 +193,28 @@ describe('download', () => {
     await expect(client.download({ ...update, sha256: 'f'.repeat(64) })).rejects.toMatchObject({
       code: 'artifact.size_mismatch',
     });
+  });
+});
+
+/**
+ * A build shipped today must keep working when the server starts sending a field that
+ * did not exist when it was compiled -- otherwise nothing is ever really optional and
+ * every addition strands the installed fleet. See ADR-0016.
+ */
+describe('a server that grew a field since this build shipped', () => {
+  it('still verifies and offers the update', async () => {
+    const future = manifest();
+    (future as Record<string, unknown>).deltasAvailable = true;
+    (future.releases[0]!.descriptor as Record<string, unknown>).patches = [
+      { target: 'windows-x64', from: '1.4.0', sha256: 'd'.repeat(64) },
+    ];
+    // Re-signed by the release key, since the descriptor changed.
+    future.releases[0]!.signature = signCanonical(
+      future.releases[0]!.descriptor,
+      release.privateKey,
+    );
+
+    const { client } = clientFor({ manifest: future });
+    expect(await client.checkForUpdate()).toMatchObject({ version: '1.5.0' });
   });
 });

@@ -1,0 +1,73 @@
+{
+  "name": "manifest-unknown-field",
+  "kind": "manifest",
+  "why": "The same rule one layer up: a manifest with a field added after this build shipped, carrying a descriptor with one of its own. Both signatures must still verify.",
+  "now": "2026-08-22T12:00:00.000Z",
+  "releaseKeys": {
+    "ELpoLIrRNROXHotW": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc"
+  },
+  "serverKeys": {
+    "EyW4UMKHGRbq4gPw": "oJql9HpnWYAv-VX43C0qFKXJnSO-l_hkEn_5ODRVpPA"
+  },
+  "lastAcceptedSerial": null,
+  "input": {
+    "manifest": {
+      "schema": "visnyk.manifest/3",
+      "productSlug": "demo-product-000001",
+      "productName": "Demo Product",
+      "serial": 42,
+      "issuedAt": "2026-08-22T11:55:00.000Z",
+      "expiresAt": "2026-08-22T23:55:00.000Z",
+      "entitledChannels": [
+        "stable"
+      ],
+      "carries": [],
+      "releases": [
+        {
+          "descriptor": {
+            "schema": "visnyk.release/3",
+            "productSlug": "demo-product-000001",
+            "versioning": "semver",
+            "channel": "stable",
+            "version": "1.4.2",
+            "releasedAt": "2026-08-01T00:00:00.000Z",
+            "artifacts": [
+              {
+                "target": "windows-x64",
+                "filename": "Setup.exe",
+                "sizeBytes": 1024,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "compression": "zstd"
+              }
+            ],
+            "patches": [
+              {
+                "target": "windows-x64",
+                "from": "1.4.1",
+                "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+              }
+            ]
+          },
+          "signature": "gTyy-_DELN13s7A-ah4DIYCesLY_wAp_2jq0xCLAcNVX21-JV0ljF4uhEohDjaBMhQODHNlDcMX9wvDPIIkoCA",
+          "keyId": "ELpoLIrRNROXHotW",
+          "downloads": {
+            "windows-x64": {
+              "url": "https://updates.example.com/d/demo-product-000001/artifact/windows-x64",
+              "expiresAt": "2026-08-22T12:00:00.000Z"
+            }
+          }
+        }
+      ],
+      "deltasAvailable": true
+    },
+    "signature": "qX9F8Wig5205JVlfTLckHRvtFQlce3RVt0l3TB68fp8Q46U1rZsRXshSTxwHBBJs2cHfxWJE4ho_9NmacqbaDQ",
+    "keyId": "EyW4UMKHGRbq4gPw"
+  },
+  "expect": {
+    "result": "accept",
+    "releases": [
+      "1.4.2"
+    ],
+    "skipped": []
+  }
+}

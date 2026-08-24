@@ -6,10 +6,10 @@ import {
   sortKey,
   versionKey,
   type ReleaseDescriptor,
-  type SignedReleaseDescriptor,
+  SignedReleaseDescriptor,
   type Target,
 } from '@visnyk/schemas';
-import { verifyDescriptor } from '@visnyk/manifest';
+import { canonicalBytes, verifyDescriptor } from '@visnyk/manifest';
 import { ApiException } from '../common/api-exception.js';
 import { DATABASE, type Database } from '../db/client.js';
 import {
@@ -24,6 +24,7 @@ import { STAGING_PREFIX } from '../storage/staged.driver.js';
 
 const UPLOAD_TTL_HOURS = 12;
 const MAX_ARTIFACT_BYTES = 8 * 1024 * 1024 * 1024;
+const DESCRIPTOR_MAX_BYTES = 64 * 1024;
 
 export interface StartUploadInput {
   target: Target;
@@ -119,14 +120,32 @@ export class PublishService {
     productSlug: string,
     publisherId: string | null,
     userId: string | null,
-    signed: SignedReleaseDescriptor,
+    signed: { descriptor: unknown; signature: string; keyId: string },
     uploads: Record<string, string>,
   ) {
-    const descriptor = signed.descriptor;
+    /**
+     * Two views of one document: `asSent` is what CI signed and what gets stored, and
+     * `descriptor` is the validated reading of it that the rest of this method uses.
+     * They differ by exactly the fields this server is too old to know. See ADR-0016.
+     */
+    const asSent = signed.descriptor;
+    const envelope = SignedReleaseDescriptor.safeParse(signed);
+    if (!envelope.success) {
+      throw ApiException.badRequest('validation.failed', { issues: envelope.error.issues });
+    }
+    const descriptor = envelope.data.descriptor;
+
     if (descriptor.productSlug !== productSlug) {
       throw ApiException.badRequest('release.descriptor_mismatch', {
         productSlug: descriptor.productSlug,
       });
+    }
+
+    // Unknown fields are stored and served back in every manifest, so nothing else
+    // bounds how large a descriptor may be.
+    const size = canonicalBytes(asSent).length;
+    if (size > DESCRIPTOR_MAX_BYTES) {
+      throw ApiException.badRequest('validation.failed', { descriptorBytes: size });
     }
 
     const [key] = await this.db
@@ -168,7 +187,7 @@ export class PublishService {
           versionKey: uniqueKey,
           channel: descriptor.channel,
           status: 'published',
-          descriptor,
+          descriptor: asSent as ReleaseDescriptor,
           signature: signed.signature,
           keyId: signed.keyId,
           sortMajor: sort.major,
@@ -206,11 +225,6 @@ export class PublishService {
     });
   }
 
-  /**
-   * The Component the descriptor names, which must already exist. Publishing does not
-   * create one: a typo in --component would otherwise quietly open a second version line
-   * that nobody is watching.
-   */
   /**
    * A Product declares one scheme and takes nothing else. The descriptor says how to read
    * its own version and the Product says how this line is numbered; a disagreement means
