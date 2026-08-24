@@ -387,5 +387,10 @@
     "versioning": "Verzije",
     "semver": "Semantičke",
     "date": "Datum bilda"
+  },
+  "current": {
+    "title": "Aktuelna verzija po platformi",
+    "empty": "Ništa nije objavljeno, pa se nikome ništa ne nudi.",
+    "hint": "Šta bi osoba na svakoj platformi dobila upravo sada. Ako platforme nema u najnovijem izdanju, ostaje poslednje koje ju je imalo."
   }
 }

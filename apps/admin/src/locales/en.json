@@ -379,5 +379,10 @@
     "versioning": "Versions",
     "semver": "Semantic",
     "date": "Build date"
+  },
+  "current": {
+    "title": "Current build per platform",
+    "empty": "Nothing published, so nobody is being offered anything.",
+    "hint": "What a person on each platform would be offered right now. A platform missing from the newest release keeps the last one that had it."
   }
 }

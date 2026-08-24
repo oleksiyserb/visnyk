@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { ApiException } from '../common/api-exception.js';
 import { DATABASE, type Database } from '../db/client.js';
 import { artifacts, products, releases } from '../db/schema/index.js';
@@ -28,6 +28,42 @@ export class ReleasesService {
         .where(eq(releases.productId, productId))
         // Empty sorts last in descending order, which puts a release above its prereleases.
         .orderBy(
+          desc(releases.sortMajor),
+          desc(releases.sortMinor),
+          desc(releases.sortPatch),
+          desc(sql`${releases.sortPrerelease} = ''`),
+          desc(releases.sortPrerelease),
+        )
+    );
+  }
+
+  /**
+   * What a person on each Target would be offered right now, per Channel. The releases
+   * table answers this only by reading down it and checking each build for a Target, which
+   * is the question the page exists to answer rather than a question it should pose.
+   */
+  currentByTarget(productId: string) {
+    return (
+      this.db
+        .selectDistinctOn([artifacts.target, releases.channel], {
+          target: artifacts.target,
+          channel: releases.channel,
+          version: releases.version,
+          publishedAt: releases.publishedAt,
+        })
+        .from(artifacts)
+        .innerJoin(releases, eq(releases.id, artifacts.releaseId))
+        .where(
+          and(
+            eq(releases.productId, productId),
+            eq(releases.status, 'published'),
+            isNull(releases.yankedAt),
+          ),
+        )
+        // Empty sorts last descending, so a finished build outranks its own prereleases.
+        .orderBy(
+          artifacts.target,
+          releases.channel,
           desc(releases.sortMajor),
           desc(releases.sortMinor),
           desc(releases.sortPatch),

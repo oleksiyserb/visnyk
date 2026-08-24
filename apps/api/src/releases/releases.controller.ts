@@ -1,13 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Param,
-  Post,
-  Req,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
 import { SemVer } from '@visnyk/schemas';
 import { AuditService } from '../audit/audit.service.js';
@@ -40,6 +31,11 @@ export class ReleasesController {
   @Get()
   list(@CurrentProduct() product: { id: string }) {
     return this.service.list(product.id);
+  }
+
+  @Get('current')
+  current(@CurrentProduct() product: { id: string }) {
+    return this.service.currentByTarget(product.id);
   }
 
   @Get(':version')
