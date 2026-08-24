@@ -92,7 +92,13 @@ export function AppLayout() {
               {t('nav.audit')}
             </Link>
           </nav>
-          <span className="hidden text-xs text-faint sm:inline">{me.data.identifier}</span>
+          <Link
+            to="/account"
+            className="hidden text-xs text-faint hover:text-ink sm:inline"
+            activeProps={{ className: 'text-ink' }}
+          >
+            {me.data.identifier}
+          </Link>
           <LanguageToggle />
           <ThemeToggle />
           <Button size="sm" variant="ghost" onClick={() => signOut.mutate()}>

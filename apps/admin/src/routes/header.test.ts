@@ -33,8 +33,14 @@ describe('the header bar', () => {
   });
 
   it('drops the signed-in identifier on a narrow screen', () => {
-    // It is the one item in the bar that is decoration rather than navigation.
-    const identifier = source.slice(source.indexOf('me.data.identifier') - 120, source.indexOf('me.data.identifier'));
+    // It is the widest item in the bar and the least urgent: the account page it links to
+    // is reachable without it. Measured from the element, not from a fixed slice, so the
+    // check survives the markup changing shape.
+    const at = source.indexOf('me.data.identifier');
+    const element = source.lastIndexOf('<', at);
+    const identifier = source.slice(element, at);
+
+    expect(identifier).toContain('to="/account"');
     expect(identifier).toContain('hidden');
     expect(identifier).toMatch(/sm:(inline|block)/);
   });
