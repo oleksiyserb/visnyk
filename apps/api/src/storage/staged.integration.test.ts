@@ -11,34 +11,15 @@ import { productSigningKeys } from '../db/schema/index.js';
 import { PublishService } from '../releases/publish.service.js';
 import { closeTestDb, resetTestDb, testDb, type TestDatabase } from '../test/db.js';
 import { makeProduct, makeUser } from '../test/factories.js';
-import { S3Storage } from './s3.driver.js';
+import { reachableStore, testStore } from '../test/s3.js';
 import { STAGING_PREFIX, StagedStorage } from './staged.driver.js';
 import { FilesystemStorage } from './storage.driver.js';
 
-const ENDPOINT = process.env['TEST_S3_ENDPOINT'] ?? 'http://localhost:8333';
-const BUCKET = `visnyk-staged-${randomBytes(4).toString('hex')}`;
-
 let stagingDir: string;
 let db: TestDatabase;
+const s3 = testStore('visnyk-staged');
 
-const s3 = new S3Storage({
-  endpoint: ENDPOINT,
-  bucket: BUCKET,
-  region: 'us-east-1',
-  accessKeyId: process.env['TEST_S3_ACCESS_KEY'] ?? 'visnyk',
-  secretAccessKey: process.env['TEST_S3_SECRET_KEY'] ?? 'visnyk-secret',
-});
-
-/** Probed at load: `skipIf` is read while tests are collected, before any hook runs. */
-const reachable = await (async () => {
-  try {
-    await fetch(ENDPOINT, { signal: AbortSignal.timeout(3000) });
-  } catch {
-    return false;
-  }
-  await s3.ensureBucket();
-  return true;
-})();
+const reachable = await reachableStore(s3);
 
 beforeAll(async () => {
   db = await testDb();

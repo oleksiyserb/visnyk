@@ -1,43 +1,17 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { afterAll, describe, expect, it } from 'vitest';
-import { S3Storage } from './s3.driver.js';
+import { reachableStore, testStore } from '../test/s3.js';
 
 /**
  * Against a real S3-compatible server, because the only thing worth knowing about a
  * signer is whether the other side agrees with it. SeaweedFS by default -- one of the
- * free self-hosted targets this exists for. Skipped when nothing is listening.
- *
- *   docker run -d -p 8333:8333 chrislusf/seaweedfs server -s3 -s3.port=8333 -dir=/data
+ * free self-hosted targets this exists for. Skipped when nothing is listening; see
+ * `test/s3.ts` for how to start one, and why it needs credentials configured.
  */
-const ENDPOINT = process.env['TEST_S3_ENDPOINT'] ?? 'http://localhost:8333';
-const BUCKET = `visnyk-test-${randomBytes(4).toString('hex')}`;
+const storage = testStore('visnyk-test');
 
-const storage = new S3Storage({
-  endpoint: ENDPOINT,
-  bucket: BUCKET,
-  region: 'us-east-1',
-  // SeaweedFS accepts anything when it is started without a configured identity.
-  accessKeyId: process.env['TEST_S3_ACCESS_KEY'] ?? 'visnyk',
-  secretAccessKey: process.env['TEST_S3_SECRET_KEY'] ?? 'visnyk-secret',
-});
-
-/**
- * Probed at module load, not in `beforeAll`: `skipIf` is read while tests are collected,
- * which happens first -- a flag set later is always still false, and every case silently
- * skips while looking like it ran.
- */
-const reachable = await (async () => {
-  try {
-    await fetch(ENDPOINT, { signal: AbortSignal.timeout(3000) });
-  } catch {
-    return false;
-  }
-  // Through the driver, so a server that verifies signatures is exercised from the first
-  // request. If the signer were wrong this would fail here rather than skip.
-  await storage.ensureBucket();
-  return true;
-})();
+const reachable = await reachableStore(storage);
 
 afterAll(async () => {
   if (!reachable) return;
@@ -112,7 +86,11 @@ describe('object storage, against a real server', () => {
 
   it.skipIf(!reachable)('refuses a URL whose signature was edited', async () => {
     await storage.put('firmware/tampered.bin', bytes, bytes.byteLength);
-    const url = storage.downloadUrl('firmware/tampered.bin', 300).replace(/.$/, '0');
+    // Flipped, not overwritten: replacing the last character with a fixed one is a no-op
+    // whenever the signature already ends in it, which is one run in sixteen.
+    const signed = storage.downloadUrl('firmware/tampered.bin', 300);
+    const last = signed.slice(-1);
+    const url = signed.slice(0, -1) + (last === '0' ? '1' : '0');
 
     expect((await fetch(url)).ok).toBe(false);
   });

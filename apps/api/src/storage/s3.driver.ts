@@ -46,7 +46,7 @@ export class S3Storage implements StorageDriver {
    */
   async ensureBucket(): Promise<void> {
     const response = await this.send('PUT', '');
-    if (response.status === 409 || response.ok) return;
+    if (response.status === 409 || response.ok) return drain(response);
     await this.expectOk(response, 'create bucket', this.options.bucket);
   }
 
@@ -54,6 +54,7 @@ export class S3Storage implements StorageDriver {
     const response = await this.send('HEAD', key);
     if (response.status === 404) return 0;
     await this.expectOk(response, 'head', key);
+    await drain(response);
     return Number(response.headers.get('content-length') ?? 0);
   }
 
@@ -75,6 +76,7 @@ export class S3Storage implements StorageDriver {
       headers: { 'x-amz-copy-source': `/${this.options.bucket}/${encodePath(from)}` },
     });
     await this.expectOk(copy, 'copy', from);
+    await drain(copy);
     await this.remove(from);
   }
 
@@ -87,11 +89,13 @@ export class S3Storage implements StorageDriver {
       duplex: body instanceof Readable ? 'half' : undefined,
     });
     await this.expectOk(response, 'put', key);
+    await drain(response);
   }
 
   async remove(key: string): Promise<void> {
     const response = await this.send('DELETE', key);
     if (response.status !== 404) await this.expectOk(response, 'delete', key);
+    await drain(response);
   }
 
   async *list(prefix = ''): AsyncIterable<string> {
@@ -184,6 +188,14 @@ export class S3Storage implements StorageDriver {
     throw new Error(`s3 ${what} failed for "${key}": ${response.status} ${detail.slice(0, 200)}`);
   }
 }
+
+/**
+ * A response body nobody reads holds its socket open. Left undrained the connection is
+ * never returned to the pool, and on Windows the process aborts at exit rather than ending.
+ */
+const drain = async (response: Response): Promise<void> => {
+  await response.body?.cancel().catch(() => undefined);
+};
 
 /** Each segment is escaped, but the separators stay separators. */
 function encodePath(key: string): string {
