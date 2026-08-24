@@ -65,6 +65,10 @@ jobs:
 
       - run: pnpm -r test
 
+      - name: SeaweedFS logs
+        if: failure()
+        run: docker logs seaweedfs 2>&1 | tail -80
+
       # The protocol must behave identically outside TypeScript, or the published
       # spec is a promise nothing keeps.
       - run: pip install cryptography
