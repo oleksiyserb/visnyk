@@ -54,13 +54,18 @@ jobs:
             ]
           }
           JSON
-          docker run -d --name seaweedfs -p 8333:8333 -v /tmp/seaweed:/data chrislusf/seaweedfs:latest server -s3 -s3.port=8333 -s3.config=/data/s3.json -dir=/data
-          for i in $(seq 1 30); do
-            curl -sf -o /dev/null http://localhost:8333/ && break
-            # 403 means it is up and refusing an unsigned request, which is the point.
-            [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8333/)" = "403" ] && break
+          docker run -d --name seaweedfs -p 8333:8333 -p 9333:9333 -v /tmp/seaweed:/data chrislusf/seaweedfs:latest server -s3 -s3.port=8333 -s3.config=/data/s3.json -dir=/data
+          # The S3 port answers before a volume exists to write into, and a PUT then fails
+          # with InternalError. /dir/assign returns a file id only once one can be had.
+          for i in $(seq 1 60); do
+            curl -s http://localhost:9333/dir/assign | grep -q '"fid"' && break
             sleep 2
           done
+          curl -s http://localhost:9333/dir/assign | grep -q '"fid"' || {
+            docker logs seaweedfs | tail -40
+            echo "::error::SeaweedFS never became ready"
+            exit 1
+          }
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm -r build
