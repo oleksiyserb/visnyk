@@ -1,7 +1,13 @@
 import { Controller, Get, Inject, Query, UseGuards } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { SemVer, Target, type Channel, type SignedManifest } from '@visnyk/schemas';
+import {
+  isValidVersion,
+  Target,
+  type Channel,
+  type SignedManifest,
+  type VersionScheme,
+} from '@visnyk/schemas';
 import { AuthGuard } from '../auth/auth.guard.js';
 import {
   AllowPrincipals,
@@ -18,8 +24,13 @@ import { ManifestService } from './manifest.service.js';
 
 const KeyId = z.string().regex(/^[A-Za-z0-9_-]{16}$/);
 
-const ManifestQuery = z.object({
-  version: SemVer.optional(),
+export const ManifestQuery = z.object({
+  /**
+   * Bounded here and read against the Product's own scheme below. Demanding a semantic
+   * version turned every date-numbered firmware client's report into a 400, which took
+   * the update with it -- and firmware is exactly what build dates are for.
+   */
+  version: z.string().min(1).max(64).optional(),
   target: Target.optional(),
   /** Server key ids this build accepts, so a rotation can be judged. See ADR-0009. */
   serverKeys: z
@@ -29,6 +40,21 @@ const ManifestQuery = z.object({
     .pipe(z.array(KeyId).max(8))
     .optional(),
 });
+
+/**
+ * What a client says about itself, which is reported and never trusted. A version written
+ * to another scheme is dropped rather than refused: it would be wrong in the console, and
+ * refusing it would deny the update over a display string.
+ */
+export function reportedBy(
+  scheme: VersionScheme,
+  query: z.infer<typeof ManifestQuery>,
+): z.infer<typeof ManifestQuery> {
+  if (query.version === undefined || isValidVersion(scheme, query.version)) return query;
+  const { version, ...rest } = query;
+  void version;
+  return rest;
+}
 
 @Controller('d/:productSlug')
 @UseGuards(AuthGuard, ProductGuard)
@@ -43,7 +69,7 @@ export class ManifestController {
   @RequireProduct('member')
   async manifest(
     @CurrentPrincipal() principal: Principal,
-    @CurrentProduct() product: { id: string },
+    @CurrentProduct() product: { id: string; versioning: VersionScheme },
     @Query() query: unknown,
   ): Promise<SignedManifest> {
     const parsed = ManifestQuery.safeParse(query);
@@ -54,12 +80,14 @@ export class ManifestController {
     // A Publisher cannot reach this route, but narrowing here keeps that a type fact.
     if (principal.kind === 'publisher') throw ApiException.forbidden();
 
+    const reported = reportedBy(product.versioning, parsed.data);
+
     let channel: Channel;
     let subjectId: string;
     if (principal.kind === 'installation') {
       channel = principal.channel;
       subjectId = principal.installationId;
-      await this.recordReported(principal.installationId, parsed.data);
+      await this.recordReported(principal.installationId, reported);
     } else {
       channel = await this.channelForUser(product.id, principal);
       subjectId = principal.userId;
