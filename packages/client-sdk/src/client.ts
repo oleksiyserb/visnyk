@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { SignedManifest, type Manifest } from '@visnyk/schemas';
+import type { Manifest } from '@visnyk/schemas';
 import { pickUpdate, verifySignedManifest } from '@visnyk/manifest';
 import {
   VisnykError,
@@ -183,13 +183,13 @@ export class VisnykClient {
         ? { serverKeys: Object.keys(this.options.serverKeys).join(',') }
         : {}),
     });
-    const signed = SignedManifest.parse(
-      await this.call(
-        'GET',
-        `/d/${this.options.productSlug}/manifest.json?${query.toString()}`,
-        undefined,
-        state.installationToken,
-      ),
+    // Kept as it arrived: validating first would drop any field this build predates, and
+    // the signature covers what was sent. See ADR-0016.
+    const signed = await this.call(
+      'GET',
+      `/d/${this.options.productSlug}/manifest.json?${query.toString()}`,
+      undefined,
+      state.installationToken,
     );
 
     const verified = verifySignedManifest(signed, {
@@ -208,10 +208,8 @@ export class VisnykClient {
 
   private verifyCached(state: StoredState): Manifest | null {
     if (!state.cachedManifest) return null;
-    const parsed = SignedManifest.safeParse(state.cachedManifest);
-    if (!parsed.success) return null;
 
-    const verified = verifySignedManifest(parsed.data, {
+    const verified = verifySignedManifest(state.cachedManifest, {
       releaseKeys: this.options.releaseKeys,
       ...(this.options.serverKeys ? { serverKeys: this.options.serverKeys } : {}),
     });

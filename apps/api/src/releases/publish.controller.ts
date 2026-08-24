@@ -11,7 +11,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { z } from 'zod';
-import { Filename, Sha256Hex, SignedReleaseDescriptor, Target } from '@visnyk/schemas';
+import { Ed25519Signature, Filename, KeyId, Sha256Hex, Target } from '@visnyk/schemas';
 import { AuditService } from '../audit/audit.service.js';
 import { AuthGuard } from '../auth/auth.guard.js';
 import {
@@ -34,7 +34,16 @@ const StartBody = z.object({
 });
 
 const PublishBody = z.object({
-  release: SignedReleaseDescriptor,
+  /**
+   * The descriptor is left exactly as CI sent it and validated where its signature is
+   * checked. Narrowing it here would drop any field this server predates and turn a
+   * good signature into a bad one. See ADR-0016.
+   */
+  release: z.object({
+    descriptor: z.unknown(),
+    signature: Ed25519Signature,
+    keyId: KeyId,
+  }),
   uploads: z.record(Target, z.uuid()),
 });
 

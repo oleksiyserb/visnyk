@@ -13,3 +13,6 @@ coverage/
 .DS_Store
 playwright-report/
 test-results/
+
+# Written by running the conformance suite against the Python reference client.
+__pycache__/

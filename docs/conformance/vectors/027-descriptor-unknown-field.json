@@ -1,0 +1,37 @@
+{
+  "name": "descriptor-unknown-field",
+  "kind": "descriptor",
+  "why": "A descriptor written to a later revision of the same schema, carrying fields this build has never heard of. It must be accepted: the signature covers the document as sent, so a verifier that validates first and hashes the result signs something narrower than what arrived and rejects a good release. Optional would otherwise mean nothing.",
+  "publicKey": "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc",
+  "input": {
+    "descriptor": {
+      "schema": "visnyk.release/3",
+      "productSlug": "demo-product-000001",
+      "versioning": "semver",
+      "channel": "stable",
+      "version": "1.4.2",
+      "releasedAt": "2026-08-01T00:00:00.000Z",
+      "artifacts": [
+        {
+          "target": "windows-x64",
+          "filename": "Setup.exe",
+          "sizeBytes": 1024,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "compression": "zstd"
+        }
+      ],
+      "patches": [
+        {
+          "target": "windows-x64",
+          "from": "1.4.1",
+          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        }
+      ]
+    },
+    "signature": "gTyy-_DELN13s7A-ah4DIYCesLY_wAp_2jq0xCLAcNVX21-JV0ljF4uhEohDjaBMhQODHNlDcMX9wvDPIIkoCA",
+    "keyId": "ELpoLIrRNROXHotW"
+  },
+  "expect": {
+    "result": "accept"
+  }
+}

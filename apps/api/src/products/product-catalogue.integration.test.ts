@@ -110,13 +110,11 @@ describe('what the catalogue says is current', () => {
     const product = await makeProduct(db);
     const app = await makeRelease(db, product.id, {
       version: '3.2.0',
-      component: 'desktop',
       signingSeed,
       productSlug: product.slug,
     });
     const firmware = await makeRelease(db, product.id, {
       version: '2026.08.19',
-      component: 'esp32',
       versioning: 'date',
       signingSeed,
       productSlug: product.slug,

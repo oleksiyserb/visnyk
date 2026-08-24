@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { RELEASE_DESCRIPTOR_SCHEMA, type ReleaseDescriptor } from '@visnyk/schemas';
-import { generateKeyPair, signDescriptor } from '@visnyk/manifest';
+import { generateKeyPair, signCanonical, signDescriptor } from '@visnyk/manifest';
 import type { Config } from '../config.js';
 import { productSigningKeys, releases, uploadSessions } from '../db/schema/index.js';
 import { FilesystemStorage } from '../storage/storage.driver.js';
@@ -111,5 +111,46 @@ describe('an administrator uploading firmware by hand', () => {
     await expect(
       service.publish(product.id, product.slug, null, user.id, signed, { esp32: uploadId }),
     ).rejects.toMatchObject({ code: 'artifact.hash_mismatch' });
+  });
+});
+
+/**
+ * CI can be newer than the server it publishes to. What it signed has to survive storage
+ * byte for byte, or the descriptor served back to clients is not the one signed. ADR-0016.
+ */
+describe('a descriptor carrying a field this server does not know', () => {
+  const withExtra = async (user: { id: string }, extra: unknown) => {
+    const { uploadId, signed } = await publishByHand(user.id);
+    const descriptor = { ...signed.descriptor, patches: extra };
+    return {
+      uploadId,
+      signed: {
+        descriptor,
+        signature: signCanonical(descriptor, ci.privateKey),
+        keyId: signed.keyId,
+      },
+    };
+  };
+
+  it('is stored exactly as it arrived', async () => {
+    const user = await makeUser(db);
+    const patches = [{ target: 'esp32', from: '2026.08.22', sha256: 'e'.repeat(64) }];
+    const { uploadId, signed } = await withExtra(user, patches);
+
+    const release = await service.publish(product.id, product.slug, null, user.id, signed, {
+      esp32: uploadId,
+    });
+
+    const [row] = await db.select().from(releases).where(eq(releases.id, release.id));
+    expect((row?.descriptor as Record<string, unknown>).patches).toEqual(patches);
+  });
+
+  it('is refused when it is large enough to bloat every manifest', async () => {
+    const user = await makeUser(db);
+    const { uploadId, signed } = await withExtra(user, 'x'.repeat(70_000));
+
+    await expect(
+      service.publish(product.id, product.slug, null, user.id, signed, { esp32: uploadId }),
+    ).rejects.toMatchObject({ code: 'validation.failed' });
   });
 });
