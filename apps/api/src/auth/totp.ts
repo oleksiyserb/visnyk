@@ -53,9 +53,12 @@ export const isReplay = (step: number, lastAccepted: number | null): boolean =>
 /** Current code for a secret. Test helper — the server never generates codes in anger. */
 export const currentTotpCode = (secret: string): string => totpFor(secret, 'x').generate();
 
-/** The code a secret will show at some other moment. Test helper, for the step after this one. */
-export const totpCodeAt = (secret: string, timestamp: number): string =>
-  totpFor(secret, 'x').generate({ timestamp });
-
-/** Milliseconds into the future that lands in the next step. */
-export const NEXT_STEP_MS = (PERIOD + 1) * 1000;
+/**
+ * The code for the step after this one. Test helper. Computed from the step boundary, not
+ * from "now plus thirty-one seconds": late in a step that lands two steps ahead, which is
+ * outside the window and fails for the wrong reason.
+ */
+export const nextStepCode = (secret: string): string => {
+  const step = Math.floor(Date.now() / 1000 / PERIOD) + 1;
+  return totpFor(secret, 'x').generate({ timestamp: step * PERIOD * 1000 });
+};

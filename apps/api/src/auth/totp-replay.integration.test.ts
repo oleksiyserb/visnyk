@@ -13,8 +13,7 @@ import {
   createTotpEnrolment,
   currentTotpCode,
   isReplay,
-  NEXT_STEP_MS,
-  totpCodeAt,
+  nextStepCode,
   verifyTotp,
 } from './totp.js';
 
@@ -98,7 +97,7 @@ describe('a code that has already been used', () => {
     });
     // The next code opens it, so this is a wait rather than a wall.
     await expect(
-      sessions.elevate(principal, PASSWORD, totpCodeAt(secret, Date.now() + NEXT_STEP_MS)),
+      sessions.elevate(principal, PASSWORD, nextStepCode(secret)),
     ).resolves.toBeInstanceOf(Date);
   });
 

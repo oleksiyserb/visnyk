@@ -29,7 +29,12 @@ beforeEach(async () => {
 });
 
 const lifetime = async () =>
-  (await db.select({ n: artifacts.downloadCount }).from(artifacts).where(eq(artifacts.id, artifactId)))[0]!.n;
+  (
+    await db
+      .select({ n: artifacts.downloadCount })
+      .from(artifacts)
+      .where(eq(artifacts.id, artifactId))
+  )[0]!.n;
 
 const days = () => db.select().from(artifactDownloadsDaily);
 
@@ -38,9 +43,7 @@ describe('counting a download', () => {
     await tally.record(artifactId);
 
     expect(await lifetime()).toBe(1);
-    expect(await days()).toEqual([
-      { artifactId, day: expect.any(String), count: 1 },
-    ]);
+    expect(await days()).toEqual([{ artifactId, day: expect.any(String), count: 1 }]);
   });
 
   it('adds to the same day rather than making a second row', async () => {
