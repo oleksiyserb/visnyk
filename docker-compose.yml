@@ -25,6 +25,7 @@ services:
         condition: service_healthy
     volumes:
       - artifact-storage:/var/lib/visnyk/storage
+      - admin-dist:/srv/visnyk-admin
     expose:
       - '3000'
 
@@ -41,7 +42,7 @@ services:
       - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./deploy/nginx/snippets:/etc/nginx/snippets:ro
       - ./deploy/nginx/visnyk.conf:/etc/nginx/templates/visnyk.conf.template:ro
-      - ./apps/admin/dist:/srv/visnyk-admin:ro
+      - admin-dist:/srv/visnyk-admin:ro
       - artifact-storage:/var/lib/visnyk/storage:ro
       - certbot-conf:/etc/letsencrypt:ro
       - certbot-www:/var/www/certbot
@@ -56,5 +57,6 @@ services:
 volumes:
   postgres-data:
   artifact-storage:
+  admin-dist:
   certbot-conf:
   certbot-www:

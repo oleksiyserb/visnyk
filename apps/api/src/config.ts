@@ -86,8 +86,16 @@ export type Config = z.infer<typeof Env> & {
   VISNYK_TRUSTED_PROXIES: number;
 };
 
+/**
+ * A key present but empty means the operator left the line in and filled nothing in --
+ * `.env.example` ships several of them that way, and the documented reading is "off".
+ * Passing the empty string through instead fails validation and the server never starts.
+ */
+const withoutBlanks = (source: NodeJS.ProcessEnv): NodeJS.ProcessEnv =>
+  Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ''));
+
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
-  const parsed = Env.safeParse(source);
+  const parsed = Env.safeParse(withoutBlanks(source));
   if (!parsed.success) {
     const problems = parsed.error.issues
       .map((i) => `  ${i.path.join('.')}: ${i.message}`)
