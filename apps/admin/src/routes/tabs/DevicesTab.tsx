@@ -91,7 +91,7 @@ function Fleet({ slug }: { slug: string }) {
       <Collection query={devices} empty={t('devices.empty')}>
         {(rows) => (
           <Table
-            widths={['26%', '12%', '14%', '14%', '12%', '22%']}
+            widths={['24%', '10%', '12%', '16%', '15%', '23%']}
             head={[
               t('devices.board'),
               t('devices.target'),
@@ -142,9 +142,15 @@ function Fleet({ slug }: { slug: string }) {
                       <Badge tone="accent">{t('devices.awaitingReflash')}</Badge>
                     ) : null}
                     {device.refusedProvisions > 0 ? (
-                      <Badge tone="warning">
-                        {t('devices.refused', { count: device.refusedProvisions })}
-                      </Badge>
+                      // A marker rather than a badge: a second one on this line pushed the
+                      // channel out of its own column.
+                      <span
+                        title={t('devices.refused', { count: device.refusedProvisions })}
+                        aria-label={t('devices.refused', { count: device.refusedProvisions })}
+                        className="text-warning"
+                      >
+                        &#9888; {device.refusedProvisions}
+                      </span>
                     ) : null}
                     <StatusBadge status={device.status} />
 
