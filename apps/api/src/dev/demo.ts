@@ -13,6 +13,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { loadConfig } from '../config.js';
+import { buildSlug } from '../products/products.service.js';
 import * as schema from '../db/schema/index.js';
 
 /**
@@ -54,20 +55,11 @@ interface Plan {
   releases: [version: string, channel: Channel][];
 }
 
+/**
+ * Firmware first: an application build names the Firmware versions it ships with, and
+ * those have to exist before it does. See ADR-0018.
+ */
 const plans: Plan[] = [
-  {
-    firmware: null,
-    label: 'Desktop application',
-    versioning: 'semver',
-    targets: ['windows-x64', 'linux-x64', 'macos-arm64'],
-    filename: (_version, target) =>
-      target === 'windows-x64' ? 'AtlasSetup.exe' : `atlas-${target}.tar.gz`,
-    releases: [
-      ['2.2.0', 'stable'],
-      ['2.3.0', 'stable'],
-      ['2.4.0-rc.1', 'beta'],
-    ],
-  },
   {
     firmware: 'esp32',
     label: 'Sensor board firmware',
@@ -92,7 +84,23 @@ const plans: Plan[] = [
       ['2026.08.18', 'stable'],
     ],
   },
+  {
+    firmware: null,
+    label: 'Desktop application',
+    versioning: 'semver',
+    targets: ['windows-x64', 'linux-x64', 'macos-arm64'],
+    filename: (_version, target) =>
+      target === 'windows-x64' ? 'AtlasSetup.exe' : `atlas-${target}.tar.gz`,
+    releases: [
+      ['2.2.0', 'stable'],
+      ['2.3.0', 'stable'],
+      ['2.4.0-rc.1', 'beta'],
+    ],
+  },
 ];
+
+/** What each Firmware published, so the application can name one build per release. */
+const carried: { slug: string; versions: string[] }[] = [];
 
 const dayString = (daysBack: number): string =>
   new Date(Date.now() - daysBack * 86_400_000).toISOString().slice(0, 10);
@@ -109,7 +117,9 @@ for (const plan of plans) {
       .set({ versioning: plan.versioning })
       .where(eq(schema.products.id, product.id));
   } else {
-    const slug = `${plan.firmware}-${randomBytes(4).toString('hex')}`;
+    // The one rule for slugs: a hand-rolled one here was shorter than ProductSlug
+    // allows, and every document that names it refused to validate.
+    const slug = buildSlug(plan.label);
     const [existing] = await db
       .select({ id: schema.products.id, slug: schema.products.slug, name: schema.products.name })
       .from(schema.productDependencies)
@@ -190,6 +200,16 @@ for (const plan of plans) {
       releasedAt: releasedAt.toISOString(),
       notes: `Demo ${channel} build of ${owner.name}.`,
       artifacts,
+      // An older application stays on the firmware it was built against, which is the
+      // whole point of pinning: it is not handed whatever was published this morning.
+      ...(plan.firmware === null && carried.length > 0
+        ? {
+            firmware: carried.map(({ slug, versions }) => ({
+              productSlug: slug,
+              version: versions[Math.min(index, versions.length - 1)]!,
+            })),
+          }
+        : {}),
     };
     const signed = signDescriptor(descriptor, signing.privateKey);
     const order = sortKey(plan.versioning, version);
@@ -248,6 +268,14 @@ for (const plan of plans) {
       }
       if (channel === 'stable') publishedBuilds.push({ version, target: entry.target });
     }
+  }
+
+  if (plan.firmware !== null) {
+    carried.push({
+      slug: owner.slug,
+      // Stable only: a stable application does not ship a beta firmware.
+      versions: plan.releases.filter(([, channel]) => channel === 'stable').map(([v]) => v),
+    });
   }
 }
 
