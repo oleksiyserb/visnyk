@@ -1,0 +1,13 @@
+# Without this the build context is the whole checkout, including every node_modules and
+# the artifacts a dev server has already written.
+node_modules
+**/node_modules
+**/dist
+**/build
+apps/api/storage
+.git
+.env
+.env.*
+!.env.example
+docs/examples/__pycache__
+clients/cpp/build

@@ -76,6 +76,40 @@ manifest with them:
 curl -H "Authorization: Bearer $INSTALLATION_TOKEN" "http://localhost:3000/d/$PRODUCT_SLUG/manifest.json?target=windows-x64&version=1.4.0"
 ```
 
+## Running it
+
+Everything the server needs is in one image, built from this repository:
+
+```bash
+docker compose build api
+```
+
+```bash
+docker compose up -d
+```
+
+The container applies migrations before it starts, so a deploy is that and nothing else.
+It needs `.env` beside the compose file — `VISNYK_HOST`, `POSTGRES_PASSWORD`, and the two
+secrets below. Postgres and the artifact volume come up with it; nginx serves the admin
+interface from `apps/admin/dist`, which `pnpm build` produces.
+
+There is no `npx visnyk`: the server keeps a database and a pile of artifacts, so it is a
+container and a volume rather than a command.
+
+## Getting the signing tool
+
+`@visnyk/manifest` is **not published to any registry yet**, so `npx @visnyk/manifest` does
+not resolve. From a checkout of this repository:
+
+```bash
+pnpm --filter @visnyk/manifest build && node packages/manifest/dist/cli.js keygen
+```
+
+For CI in another repository, that is not enough, and there are three ways to fix it —
+GitHub Packages (private, free, needs a token), npm (public; the tool holds no secrets), or
+a reusable GitHub Action in this repository. None is chosen yet, so the pipelines below
+are written as if the package resolves.
+
 ## Signing a release from CI
 
 The release signing key never reaches the server. Generate one, keep the private half in
