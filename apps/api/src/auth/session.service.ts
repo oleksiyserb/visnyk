@@ -39,8 +39,12 @@ export class SessionService implements OnModuleInit {
   }
 
   async login(identifier: string, password: string, ip?: string): Promise<LoginOutcome> {
-    const key = `${identifier.toLowerCase()}|${ip ?? '-'}`;
-    const wait = await this.lockout.retryAfter(key);
+    // Two counters: this address, and this account whatever address it is attacked from.
+    const keys = {
+      perAddress: `${identifier.toLowerCase()}|${ip ?? '-'}`,
+      perAccount: `account|${identifier.toLowerCase()}`,
+    };
+    const wait = await this.lockout.retryAfterAny([keys.perAddress, keys.perAccount]);
     if (wait > 0) {
       throw new ApiException('auth.rate_limited', 429, { retryAfterMs: wait });
     }
@@ -49,10 +53,10 @@ export class SessionService implements OnModuleInit {
     const matches = await verifyPassword(account?.passwordHash ?? this.decoyHash, password);
 
     if (!account || !matches) {
-      await this.lockout.recordFailure(key);
+      await this.lockout.recordFailureFor(keys);
       throw ApiException.unauthorized('auth.invalid_credentials');
     }
-    await this.lockout.recordSuccess(key);
+    await this.lockout.recordSuccessFor([keys.perAddress, keys.perAccount]);
 
     // TOTP is not optional for staff; an account without it must enrol before proceeding.
     return account.totpConfirmedAt === null
@@ -213,7 +217,10 @@ export class SessionService implements OnModuleInit {
       ...(context.ip ? { ip: context.ip } : {}),
       ...(context.userAgent ? { userAgent: context.userAgent } : {}),
     });
-    await this.db.update(users).set({ lastLoginAt: sql`now()` }).where(eq(users.id, userId));
+    await this.db
+      .update(users)
+      .set({ lastLoginAt: sql`now()` })
+      .where(eq(users.id, userId));
     return { token: issued.token, expiresAt };
   }
 }

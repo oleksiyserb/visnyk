@@ -14,18 +14,22 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     new FastifyAdapter({
-      // Set by nginx; the audit log and rate limiter both need the real client address.
-      trustProxy: true,
+      // Set by nginx; the audit log and the lockout counters both need the real client
+      // address. A count of hops rather than `true`: `true` takes the leftmost entry of
+      // X-Forwarded-For, which the client wrote. See VISNYK_TRUSTED_PROXIES.
+      trustProxy: config.VISNYK_TRUSTED_PROXIES,
       bodyLimit: 1024 * 1024,
       genReqId: () => crypto.randomUUID(),
     }),
     { logger: config.isProduction ? ['log', 'warn', 'error'] : ['debug', 'log', 'warn', 'error'] },
   );
 
-  app.getHttpAdapter().getInstance().addContentTypeParser(
-    'application/octet-stream',
-    (_request, payload, done) => done(null, payload),
-  );
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .addContentTypeParser('application/octet-stream', (_request, payload, done) =>
+      done(null, payload),
+    );
 
   await app.register(cookie);
   await app.register(helmet, { contentSecurityPolicy: false });
