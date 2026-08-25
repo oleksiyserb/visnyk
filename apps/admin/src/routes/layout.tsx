@@ -1,3 +1,4 @@
+import { Logo } from '../components/Logo.jsx';
 import { Link, Outlet, useNavigate } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -55,8 +56,12 @@ export function AppLayout() {
     <div className="min-h-dvh">
       <header className="sticky top-0 z-10 border-b border-line bg-surface/95 backdrop-blur">
         <div className="vk-container flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-1">
-          <Link to="/products" className="text-sm font-semibold tracking-tight">
-            {t('app.name')}
+          <Link
+            to="/products"
+            className="flex items-center gap-1.5 text-sm font-semibold tracking-tight text-accent"
+          >
+            <Logo size={17} />
+            <span className="text-ink">{t('app.name')}</span>
           </Link>
           <nav className="vk-scroll flex min-w-0 flex-1 gap-1 overflow-x-auto">
             <Link
