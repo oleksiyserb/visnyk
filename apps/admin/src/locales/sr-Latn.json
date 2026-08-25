@@ -67,7 +67,8 @@
     "access": "Ključevi i CI",
     "settings": "Podešavanja",
     "integration": "Integracija",
-    "stats": "Statistika"
+    "stats": "Statistika",
+    "devices": "Uređaji"
   },
   "releases": {
     "empty": "Još ništa nije objavljeno. Izdanja stižu iz CI-ja ili preko otpremanja iz admin panela.",
@@ -203,7 +204,8 @@
     "close": "Zatvori",
     "search": "Pretraga",
     "none": "—",
-    "more": "Više"
+    "more": "Više",
+    "done": "Gotovo"
   },
   "integration": {
     "step1": "Podesite proizvod",
@@ -250,7 +252,8 @@
     "protocolDoc": "sam protokol: upis, manifest, redosled provere, preuzimanje, objavljivanje.",
     "protocolVectors": "pripremljeni ulazi sa poznatim tačnim odgovorima, tamo gde portovi greše.",
     "protocolPorts": "tri implementacije koje ih sve prolaze, za čitanje uporedo.",
-    "protocolConformance": "Pustite vektore na svom portu pre nego što mu verujete. Tri implementacije prolaze sve; ako vaša ne prolazi, ima rupu."
+    "protocolConformance": "Pustite vektore na svom portu pre nego što mu verujete. Tri implementacije prolaze sve; ako vaša ne prolazi, ima rupu.",
+    "notPublished": "Nije objavljeno u registru, pa se ova komanda ne razrešava. U GitHub Actions koristite akciju — `uses: oleksiyserb/visnyk@v1` — kojoj ništa ne treba instalirati. Van CI-ja pokrenite iz klona Visnyk repozitorijuma."
   },
   "settings": {
     "product": "Proizvod",
@@ -475,5 +478,33 @@
     "companyExample": "Akme Instrumenti",
     "phoneExample": "+381 11 123 45 67",
     "phoneHint": "Samo cifre, razmaci i + ( ) -."
+  },
+  "devices": {
+    "title": "Flota",
+    "empty": "Nijedna ploča još nije prošla proviziju.",
+    "board": "Ploča",
+    "target": "Platforma",
+    "version": "Verzija",
+    "channel": "Kanal",
+    "suspend": "Privremeno isključi",
+    "restore": "Vrati",
+    "revoke": "Opozovi",
+    "allowReprovision": "Dozvoli ponovno flešovanje",
+    "awaitingReflash": "Sme ponovo u proviziju",
+    "refused_one": "{{count}} odbijen pokušaj",
+    "refused_few": "{{count}} odbijena pokušaja",
+    "refused_other": "{{count}} odbijenih pokušaja",
+    "hint": "Uređaj je jedna ploča koja sama ide po ažuriranja i iza koje nema nikoga. Predstavlja se identifikatorom s kojim je proizvedena i drži sopstvene akreditive, pa isključivanje jedne ne dira ostatak flote. Zauzeta ploča prolazi proviziju jednom: drugi pokušaj se odbija i broji ovde, a vi otključavate onu koja je zaista reflešovana.",
+    "keysTitle": "Ključevi provizije",
+    "keysEmpty": "Nema ključa provizije. Dok ga nema, nijedna ploča ne može proći proviziju.",
+    "keyPrefix": "Ključ",
+    "lastUsed": "Poslednja upotreba",
+    "neverUsed": "nikada",
+    "addKey": "Novi ključ",
+    "labelHint": "Koji ga imidž nosi, da se curenje može svesti na seriju.",
+    "labelExample": "kamera v3, fabrički imidž",
+    "keyIssued": "Ključ provizije",
+    "keyIssuedWarning": "Prikazano jednom. Ugradite ga u imidž firmvera; server čuva samo heš i ne može ga ponovo prikazati. Nije akreditiv — ploča ga jednom menja za sopstveni.",
+    "keysHint": "Jedan ključ po imidžu firmvera, zajednički za sve njegove primerke. Povlačenje ključa zaustavlja proviziju novih ploča i ne dira one koje su je već prošle."
   }
 }

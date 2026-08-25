@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { endpoints, type Product } from '../lib/api.js';
 import { Badge, Spinner } from '../components/ui.jsx';
 import { AccessTab } from './tabs/AccessTab.jsx';
+import { DevicesTab } from './tabs/DevicesTab.jsx';
 import { InstallationsTab } from './tabs/InstallationsTab.jsx';
 import { IntegrationTab } from './tabs/IntegrationTab.jsx';
 import { KeysTab } from './tabs/KeysTab.jsx';
@@ -18,6 +19,7 @@ const LABELS: Record<ProductTab, string> = {
   releases: 'product.releases',
   enrollments: 'product.enrollments',
   installations: 'product.installations',
+  devices: 'product.devices',
   stats: 'product.stats',
   access: 'product.access',
   integration: 'product.integration',
@@ -34,11 +36,14 @@ export function ProductPage() {
     queryFn: () => endpoints.product(slug),
   });
 
-  // A Firmware has no Members and no Installations of its own, so the two tabs that would
-  // report on them are not hidden detail -- there is nothing behind them. See ADR-0013.
+  /**
+   * An Application has Members and Installations; a Firmware has Devices. Neither has the
+   * other's, so those tabs are not hidden detail -- there is nothing behind them.
+   * See ADR-0013 and ADR-0017.
+   */
   const isFirmware = product.data?.kind === 'firmware';
-  const tabs = PRODUCT_TABS.filter(
-    (name) => !isFirmware || (name !== 'enrollments' && name !== 'installations'),
+  const tabs = PRODUCT_TABS.filter((name) =>
+    isFirmware ? name !== 'enrollments' && name !== 'installations' : name !== 'devices',
   );
 
   return (
@@ -82,6 +87,7 @@ export function ProductPage() {
       {tab === 'releases' ? <ReleasesTab slug={slug} /> : null}
       {tab === 'enrollments' && !isFirmware ? <AccessTab slug={slug} /> : null}
       {tab === 'installations' && !isFirmware ? <InstallationsTab slug={slug} /> : null}
+      {tab === 'devices' && isFirmware ? <DevicesTab slug={slug} /> : null}
       {tab === 'stats' ? <StatsTab slug={slug} /> : null}
       {tab === 'access' ? <KeysTab slug={slug} /> : null}
       {tab === 'integration' ? <IntegrationTab slug={slug} /> : null}

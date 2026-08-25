@@ -6,6 +6,7 @@ export const PRODUCT_TABS = [
   'releases',
   'enrollments',
   'installations',
+  'devices',
   'stats',
   'access',
   'integration',

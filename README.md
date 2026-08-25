@@ -76,6 +76,61 @@ manifest with them:
 curl -H "Authorization: Bearer $INSTALLATION_TOKEN" "http://localhost:3000/d/$PRODUCT_SLUG/manifest.json?target=windows-x64&version=1.4.0"
 ```
 
+## Running it
+
+Everything the server needs is in one image, built from this repository:
+
+```bash
+docker compose build api
+```
+
+```bash
+docker compose up -d
+```
+
+The container applies migrations before it starts, so a deploy is that and nothing else.
+It needs `.env` beside the compose file — `VISNYK_HOST`, `POSTGRES_PASSWORD`, and the two
+secrets below. Postgres and the artifact volume come up with it; nginx serves the admin
+interface from `apps/admin/dist`, which `pnpm build` produces.
+
+There is no `npx visnyk`: the server keeps a database and a pile of artifacts, so it is a
+container and a volume rather than a command.
+
+## Publishing from another repository
+
+This repository *is* the action. A product's pipeline says:
+
+```yaml
+- uses: oleksiyserb/visnyk@v1
+  with:
+    server: ${{ vars.VISNYK_SERVER }}
+    product: ${{ vars.VISNYK_PRODUCT_SLUG }}
+    version: ${{ github.ref_name }}
+    artifacts: |
+      windows-x64=dist/Setup.exe
+    signing-key: ${{ secrets.VISNYK_SIGNING_KEY }}
+    token: ${{ secrets.VISNYK_CI_TOKEN }}
+```
+
+Nothing is installed from a registry: the action runs a bundle committed at
+`action/dist/visnyk.mjs`, which CI rebuilds and compares, so it cannot drift from the
+sources it was built from. Signing happens in the caller's own runner and the key never
+reaches the server.
+
+While this repository is private, allow other repositories to use it under
+**Settings → Actions → General → Access**, and tag a release the callers can pin:
+
+```bash
+git tag -f v1 && git push -f origin v1
+```
+
+`@visnyk/manifest` itself is not published to any registry, so `npx @visnyk/manifest` does
+not resolve. Outside CI, run it from a checkout:
+
+```bash
+pnpm --filter @visnyk/manifest build && node packages/manifest/dist/cli.js keygen
+```
+
 ## Signing a release from CI
 
 The release signing key never reaches the server. Generate one, keep the private half in

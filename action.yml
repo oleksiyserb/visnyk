@@ -1,0 +1,101 @@
+name: Publish to Visnyk
+description: Signs a release in your own runner and publishes it. The signing key never leaves it.
+author: Visnyk
+
+# At the repository root so another repository can say `uses: <owner>/visnyk@v1`. A private
+# repository has to allow it first: Settings -> Actions -> Access.
+
+inputs:
+  server:
+    description: Base URL of the Visnyk server.
+    required: true
+  product:
+    description: Product slug, from the Integration tab.
+    required: true
+  version:
+    description: The version being released.
+    required: true
+  versioning:
+    description: semver or date. Must match what the Product declares.
+    default: semver
+  channel:
+    description: stable or beta.
+    default: stable
+  artifacts:
+    description: One `target=path` per line, e.g. `windows-x64=dist/Setup.exe`.
+    required: true
+  firmware:
+    description: >-
+      One `slug=version` per line. Required for a Product that carries firmware, and it
+      must name a version for every one of them. See ADR-0018.
+    default: ''
+  notes-file:
+    description: Path to the changelog for this release.
+    default: ''
+  released-at:
+    description: ISO timestamp to record instead of now.
+    default: ''
+  signing-key:
+    description: The release signing key. A secret, and never sent to the server.
+    required: true
+  token:
+    description: A `vsnk_ci_` publisher credential for this Product. A secret.
+    required: true
+
+outputs:
+  release-file:
+    description: Path to the signed descriptor, kept so a later step can attach it.
+    value: ${{ steps.sign.outputs.release-file }}
+
+runs:
+  using: composite
+  steps:
+    - id: sign
+      shell: bash
+      # Secrets go through the environment, never argv: an argument list is readable by
+      # any other process on the runner.
+      env:
+        VISNYK_SIGNING_KEY: ${{ inputs.signing-key }}
+        ARTIFACTS: ${{ inputs.artifacts }}
+        FIRMWARE: ${{ inputs.firmware }}
+      run: |
+        set -euo pipefail
+        args=(
+          --product "${{ inputs.product }}"
+          --version "${{ inputs.version }}"
+          --versioning "${{ inputs.versioning }}"
+          --channel "${{ inputs.channel }}"
+          --out "$RUNNER_TEMP/release.json"
+        )
+        while IFS= read -r line; do
+          if [ -n "$line" ]; then args+=(--artifact "$line"); fi
+        done <<< "$ARTIFACTS"
+        while IFS= read -r line; do
+          if [ -n "$line" ]; then args+=(--firmware "$line"); fi
+        done <<< "$FIRMWARE"
+        if [ -n "${{ inputs.notes-file }}" ]; then
+          args+=(--notes-file "${{ inputs.notes-file }}")
+        fi
+        if [ -n "${{ inputs.released-at }}" ]; then
+          args+=(--released-at "${{ inputs.released-at }}")
+        fi
+
+        node "$GITHUB_ACTION_PATH/action/dist/visnyk.mjs" sign "${args[@]}"
+        echo "release-file=$RUNNER_TEMP/release.json" >> "$GITHUB_OUTPUT"
+
+    - shell: bash
+      env:
+        VISNYK_CI_TOKEN: ${{ inputs.token }}
+        ARTIFACTS: ${{ inputs.artifacts }}
+      run: |
+        set -euo pipefail
+        args=(
+          --server "${{ inputs.server }}"
+          --product "${{ inputs.product }}"
+          --release "$RUNNER_TEMP/release.json"
+        )
+        while IFS= read -r line; do
+          if [ -n "$line" ]; then args+=(--artifact "$line"); fi
+        done <<< "$ARTIFACTS"
+
+        node "$GITHUB_ACTION_PATH/action/dist/visnyk.mjs" publish "${args[@]}"
