@@ -16,7 +16,7 @@ from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "examples"))
+sys.path.insert(0, str(HERE.parent.parent / "clients" / "python"))
 
 from visnyk_client import (  # noqa: E402
     VisnykError,

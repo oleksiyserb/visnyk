@@ -197,10 +197,7 @@ export function IntegrationTab({ slug }: { slug: string }) {
               [
                 ['docs/protocol.md', 'protocolDoc'],
                 ['docs/conformance/', 'protocolVectors'],
-                [
-                  'clients/cpp, docs/examples/visnyk_client.py, packages/client-sdk',
-                  'protocolPorts',
-                ],
+                ['clients/cpp, clients/python, packages/client-sdk', 'protocolPorts'],
               ] as const
             ).map(([where, key]) => (
               <div key={key} className="flex flex-wrap items-baseline gap-x-2">

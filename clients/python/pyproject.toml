@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "visnyk-client"
+version = "0.1.0"
+description = "Verifies Visnyk manifests and releases. The reference implementation of the protocol."
+requires-python = ">=3.11"
+dependencies = ["cryptography>=42"]
+
+[tool.setuptools]
+# One module, deliberately: what breaks a port is the canonical form and the verification
+# order, and both are easier to read in one file than to find across a package.
+py-modules = ["visnyk_client"]

@@ -9,5 +9,5 @@ apps/api/storage
 .env
 .env.*
 !.env.example
-docs/examples/__pycache__
+clients/python/__pycache__
 clients/cpp/build
