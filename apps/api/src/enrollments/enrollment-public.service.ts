@@ -102,7 +102,11 @@ export class EnrollmentPublicService {
         .limit(1);
 
       // An identifier already in use cannot be claimed by a stranger, whatever the policy.
-      if (existing && (!policy.requiresPassword || !input.password)) {
+      // Proving ownership is done by matching the account's password, so an account that
+      // holds no password can never be claimed this way -- otherwise a stranger enrolling
+      // with a password against a passwordless account (one opened by an admin or via
+      // single sign-on) would attach an Enrollment to somebody else's identity.
+      if (existing && (!policy.requiresPassword || !input.password || !existing.passwordHash)) {
         throw ApiException.conflict('enrollment.identifier_taken');
       }
       if (existing?.passwordHash && input.password) {
