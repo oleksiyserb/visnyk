@@ -1,5 +1,9 @@
 node_modules/
 dist/
+# The GitHub Action cannot install anything before it runs, so its bundle is committed.
+# CI rebuilds it and fails on drift -- a stale bundle is how an action ships code nobody
+# wrote. See action.yml.
+!/action/dist/
 build/
 /clients/cpp/build/
 coverage/

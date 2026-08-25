@@ -96,19 +96,40 @@ interface from `apps/admin/dist`, which `pnpm build` produces.
 There is no `npx visnyk`: the server keeps a database and a pile of artifacts, so it is a
 container and a volume rather than a command.
 
-## Getting the signing tool
+## Publishing from another repository
 
-`@visnyk/manifest` is **not published to any registry yet**, so `npx @visnyk/manifest` does
-not resolve. From a checkout of this repository:
+This repository *is* the action. A product's pipeline says:
+
+```yaml
+- uses: oleksiyserb/visnyk@v1
+  with:
+    server: ${{ vars.VISNYK_SERVER }}
+    product: ${{ vars.VISNYK_PRODUCT_SLUG }}
+    version: ${{ github.ref_name }}
+    artifacts: |
+      windows-x64=dist/Setup.exe
+    signing-key: ${{ secrets.VISNYK_SIGNING_KEY }}
+    token: ${{ secrets.VISNYK_CI_TOKEN }}
+```
+
+Nothing is installed from a registry: the action runs a bundle committed at
+`action/dist/visnyk.mjs`, which CI rebuilds and compares, so it cannot drift from the
+sources it was built from. Signing happens in the caller's own runner and the key never
+reaches the server.
+
+While this repository is private, allow other repositories to use it under
+**Settings → Actions → General → Access**, and tag a release the callers can pin:
+
+```bash
+git tag -f v1 && git push -f origin v1
+```
+
+`@visnyk/manifest` itself is not published to any registry, so `npx @visnyk/manifest` does
+not resolve. Outside CI, run it from a checkout:
 
 ```bash
 pnpm --filter @visnyk/manifest build && node packages/manifest/dist/cli.js keygen
 ```
-
-For CI in another repository, that is not enough, and there are three ways to fix it —
-GitHub Packages (private, free, needs a token), npm (public; the tool holds no secrets), or
-a reusable GitHub Action in this repository. None is chosen yet, so the pipelines below
-are written as if the package resolves.
 
 ## Signing a release from CI
 
