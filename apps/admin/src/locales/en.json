@@ -248,7 +248,8 @@
     "protocolDoc": "the protocol itself: enrolment, the manifest, the verification order, downloading, publishing.",
     "protocolVectors": "prepared inputs with known-correct answers, covering the places ports go wrong.",
     "protocolPorts": "three implementations that all pass them, to read alongside.",
-    "protocolConformance": "Run the vectors against your port before trusting it. Three implementations pass all of them; if yours does not, it has a hole."
+    "protocolConformance": "Run the vectors against your port before trusting it. Three implementations pass all of them; if yours does not, it has a hole.",
+    "notPublished": "Not published to a registry yet, so this does not resolve. Until it is, run it from a checkout: pnpm --filter @visnyk/manifest build, then node packages/manifest/dist/cli.js."
   },
   "settings": {
     "product": "Product",

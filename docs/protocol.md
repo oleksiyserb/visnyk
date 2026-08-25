@@ -399,8 +399,9 @@ the server told you separately.
 
 ## 6. Publishing (CI side)
 
-Only needed if you are not using `@visnyk/manifest`. Credential:
-`Authorization: Bearer vsnk_ci_…`.
+Only needed if you are not using `@visnyk/manifest` — which is **not published to a
+registry yet**, so `npx @visnyk/manifest` does not resolve; run it from a checkout, or
+implement the three calls below. Credential: `Authorization: Bearer vsnk_ci_…`.
 
 1. `POST /ci/{slug}/uploads` with `{target, filename, sizeBytes, sha256}` → `{uploadId}`.
 2. `PUT /ci/{slug}/uploads/{uploadId}?offset=N` with `Content-Type:

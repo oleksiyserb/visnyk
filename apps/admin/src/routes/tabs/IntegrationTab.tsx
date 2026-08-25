@@ -55,6 +55,8 @@ export function IntegrationTab({ slug }: { slug: string }) {
         <Steps>
           <Step n={1} title={t('integration.keygenTitle')} note={t('integration.keygenNote')}>
             <Snippet text="npx @visnyk/manifest keygen" />
+            {/* Saying so beats letting somebody find out from a 404. */}
+            <Callout tone="warning">{t('integration.notPublished')}</Callout>
           </Step>
           <Step
             n={2}
