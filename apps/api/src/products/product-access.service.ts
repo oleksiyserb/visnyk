@@ -41,6 +41,7 @@ export class ProductAccessService {
         return principal.productId === productId ? 'publish' : 'none';
 
       case 'installation':
+      case 'device':
         return principal.productId === productId ? 'member' : 'none';
 
       case 'user': {
