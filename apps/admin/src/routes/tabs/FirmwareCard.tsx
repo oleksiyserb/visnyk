@@ -11,8 +11,8 @@ import {
   Callout,
   Card,
   Cell,
-  Input,
   Row,
+  Select,
   Spinner,
   Table,
 } from '../../components/ui.jsx';
@@ -35,6 +35,12 @@ function Carries({ slug }: { slug: string }) {
     queryKey: ['carries', slug],
     queryFn: () => endpoints.carries(slug),
   });
+  const products = useQuery<Product[]>({ queryKey: ['products'], queryFn: endpoints.products });
+
+  const carried = new Set((carries.data ?? []).map((item) => item.slug));
+  const available = (products.data ?? []).filter(
+    (item) => item.kind === 'firmware' && !carried.has(item.slug),
+  );
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ['carries', slug] });
@@ -99,23 +105,37 @@ function Carries({ slug }: { slug: string }) {
         )}
       </Collection>
 
+      {/* Chosen from what exists rather than typed: a slug is unguessable by design, so
+          asking for one by hand could only ever produce "no such product". */}
       <div className="flex flex-wrap items-end gap-2 border-t border-line p-3">
-        <Input
+        <Select
           className="w-auto min-w-64 flex-1"
           value={firmwareSlug}
+          disabled={available.length === 0}
           onChange={(e) => setFirmwareSlug(e.target.value)}
-          placeholder={t('firmware.slugPlaceholder')}
           aria-label={t('firmware.add')}
-        />
+        >
+          <option value="">
+            {available.length === 0 ? t('firmware.noneLeft') : t('firmware.choose')}
+          </option>
+          {available.map((item) => (
+            <option key={item.id} value={item.slug}>
+              {item.name}
+            </option>
+          ))}
+        </Select>
         <Button
           variant="primary"
-          disabled={firmwareSlug.trim().length < 3 || add.isPending}
+          disabled={firmwareSlug === '' || add.isPending}
           onClick={() => add.mutate()}
         >
           {add.isPending ? <Spinner /> : null}
           {t('firmware.add')}
         </Button>
       </div>
+      {available.length === 0 && (carries.data?.length ?? 0) === 0 ? (
+        <p className="px-3 text-xs text-faint">{t('firmware.noFirmwareYet')}</p>
+      ) : null}
 
       <p className="px-3 pb-3 text-xs text-faint">{t('firmware.hint')}</p>
     </Card>
