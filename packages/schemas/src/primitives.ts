@@ -32,6 +32,20 @@ export const KNOWN_TARGETS = [
   'esp32c3',
 ] as const;
 
+/**
+ * Deliberately loose about shape and strict about characters: a telephone number is
+ * written differently in every country, and the only thing worth refusing is prose.
+ * One rule, so the form and the server agree on what they will take.
+ */
+export const Phone = z
+  .string()
+  .min(3)
+  .max(32)
+  .regex(/^[+0-9 ()-]+$/, 'digits, spaces and + ( ) - only');
+
+/** What a form should show under the field when it will not take what was typed. */
+export const PHONE_ALLOWED = '+0123456789 ()-';
+
 /** Product slugs are unguessable so Products cannot be enumerated by scanning. */
 export const ProductSlug = z
   .string()
