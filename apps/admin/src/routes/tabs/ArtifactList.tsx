@@ -13,9 +13,13 @@ export function ArtifactList({ slug, version }: { slug: string; version: string 
     queryFn: () => endpoints.release(slug, version),
   });
 
+  /**
+   * The same box whether it is waiting or full. A short spinner that grew into a tall
+   * panel moved everything below it a second time, after the reveal had already settled.
+   */
   if (detail.isPending) {
     return (
-      <div className="flex justify-center py-4">
+      <div className="flex min-h-40 items-center justify-center bg-sunken px-3 py-3">
         <Spinner />
       </div>
     );
@@ -25,7 +29,7 @@ export function ArtifactList({ slug, version }: { slug: string; version: string 
   const { artifacts, descriptor } = detail.data;
 
   return (
-    <div className="flex flex-col gap-3 bg-sunken px-3 py-3">
+    <div className="flex min-h-40 flex-col gap-3 bg-sunken px-3 py-3">
       {descriptor?.notes ? (
         <div>
           <h4 className="mb-1 text-xs font-medium text-muted">{t('releases.notes')}</h4>
@@ -58,10 +62,7 @@ export function ArtifactList({ slug, version }: { slug: string; version: string 
                   {formatBytes(artifact.sizeBytes)}
                 </td>
                 <td className="py-1.5 pr-3">
-                  <code
-                    className="font-mono text-xs text-faint select-all"
-                    title={artifact.sha256}
-                  >
+                  <code className="font-mono text-xs text-faint select-all" title={artifact.sha256}>
                     {artifact.sha256.slice(0, 12)}…
                   </code>
                 </td>

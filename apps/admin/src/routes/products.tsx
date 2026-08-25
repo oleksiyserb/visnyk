@@ -33,11 +33,13 @@ export function ProductsPage() {
   const [creating, setCreating] = useState(false);
 
   const products = useQuery<Product[]>({ queryKey: ['products'], queryFn: endpoints.products });
+  const applications = (products.data ?? []).filter((row) => row.kind !== 'firmware');
+  const firmware = (products.data ?? []).filter((row) => row.kind === 'firmware');
 
   return (
     <div className="flex flex-col gap-4">
       <Card
-        title={t('products.title')}
+        title={t('products.applications')}
         actions={
           me.data?.isServerAdmin ? (
             <Button size="sm" variant="primary" onClick={() => setCreating(true)}>
@@ -46,15 +48,20 @@ export function ProductsPage() {
           ) : null
         }
       >
-        <Collection query={products} empty={t('products.empty')}>
-          {(rows) => (
-            <ProductTables
-              applications={rows.filter((row) => row.kind !== 'firmware')}
-              firmware={rows.filter((row) => row.kind === 'firmware')}
-            />
-          )}
+        <Collection
+          query={products}
+          empty={t('products.empty')}
+          isEmpty={applications.length === 0}
+        >
+          {() => <ProductTable rows={applications} />}
         </Collection>
       </Card>
+
+      {firmware.length > 0 ? (
+        <Card title={t('products.firmware')}>
+          <ProductTable rows={firmware} />
+        </Card>
+      ) : null}
 
       <CreateProductDialog open={creating} onClose={() => setCreating(false)} />
     </div>
@@ -62,79 +69,53 @@ export function ProductsPage() {
 }
 
 /**
- * Two sections rather than two pages: administratively a Firmware is a Product and nothing
- * else, but what it is for is different enough to be visible at a glance. See ADR-0013.
+ * Two cards rather than two sections in one: administratively a Firmware is a Product and
+ * nothing else (ADR-0013), but two tables stacked under one heading each sized their own
+ * columns, so the same four headings landed in different places. Separate cards are
+ * separate objects, and nothing has to line up with anything.
  */
-function ProductTables({
-  applications,
-  firmware,
-}: {
-  applications: Product[];
-  firmware: Product[];
-}) {
-  const { t } = useTranslation();
-
-  return (
-    <div className="flex flex-col">
-      <ProductTable rows={applications} heading={t('products.applications')} />
-      {firmware.length > 0 ? (
-        <ProductTable rows={firmware} heading={t('products.firmware')} />
-      ) : null}
-    </div>
-  );
-}
-
-function ProductTable({ rows, heading }: { rows: Product[]; heading: string }) {
+function ProductTable({ rows }: { rows: Product[] }) {
   const { t } = useTranslation();
   if (rows.length === 0) return null;
 
   return (
-    <>
-      <p className="border-b border-line px-3 py-1.5 text-xs font-medium tracking-wide text-faint uppercase">
-        {heading}
-      </p>
-      <Table
-        head={[
-          t('products.name'),
-          t('products.audience'),
-          t('products.slug'),
-          t('products.current'),
-        ]}
-      >
-        {rows.map((product) => (
-          <Row key={product.id}>
-            <Cell>
-              <Link
-                to="/products/$slug"
-                params={{ slug: product.slug }}
-                search={{ tab: 'releases' as const }}
-                className="font-medium text-ink hover:text-accent"
-              >
-                {product.name}
-              </Link>
-              {product.description ? (
-                <span className="ml-2 text-xs text-faint">{product.description}</span>
-              ) : null}
-            </Cell>
-            <Cell>
-              <Badge tone={product.audience === 'external' ? 'warning' : 'neutral'}>
-                {product.audience}
-              </Badge>
-            </Cell>
-            <Cell>
-              <code className="font-mono text-xs text-muted select-all">{product.slug}</code>
-            </Cell>
-            <Cell className="tabular">
-              {product.currentVersion ? (
-                <code className="font-mono text-xs">{product.currentVersion}</code>
-              ) : (
-                <span className="text-faint">{t('products.nothingPublished')}</span>
-              )}
-            </Cell>
-          </Row>
-        ))}
-      </Table>
-    </>
+    <Table
+      widths={['38%', '12%', '30%', '20%']}
+      head={[t('products.name'), t('products.audience'), t('products.slug'), t('products.current')]}
+    >
+      {rows.map((product) => (
+        <Row key={product.id}>
+          <Cell>
+            <Link
+              to="/products/$slug"
+              params={{ slug: product.slug }}
+              search={{ tab: 'releases' as const }}
+              className="font-medium text-ink hover:text-accent"
+            >
+              {product.name}
+            </Link>
+            {product.description ? (
+              <span className="ml-2 text-xs text-faint">{product.description}</span>
+            ) : null}
+          </Cell>
+          <Cell>
+            <Badge tone={product.audience === 'external' ? 'warning' : 'neutral'}>
+              {product.audience}
+            </Badge>
+          </Cell>
+          <Cell>
+            <code className="font-mono text-xs text-muted select-all">{product.slug}</code>
+          </Cell>
+          <Cell className="tabular">
+            {product.currentVersion ? (
+              <code className="font-mono text-xs">{product.currentVersion}</code>
+            ) : (
+              <span className="text-faint">{t('products.nothingPublished')}</span>
+            )}
+          </Cell>
+        </Row>
+      ))}
+    </Table>
   );
 }
 

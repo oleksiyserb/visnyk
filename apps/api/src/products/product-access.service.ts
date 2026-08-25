@@ -2,12 +2,15 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, isNull } from 'drizzle-orm';
 import { DATABASE, type Database } from '../db/client.js';
 import { enrollments, productAdmins, products } from '../db/schema/index.js';
+import type { VersionScheme } from '@visnyk/schemas';
 import type { Principal, ProductAuthority } from '../auth/principal.js';
 
 export interface ProductRef {
   id: string;
   slug: string;
   name: string;
+  /** How this Product's versions are written, so a route can read what a client reports. */
+  versioning: VersionScheme;
 }
 
 @Injectable()
@@ -16,7 +19,12 @@ export class ProductAccessService {
 
   async findBySlug(slug: string): Promise<ProductRef | null> {
     const [row] = await this.db
-      .select({ id: products.id, slug: products.slug, name: products.name })
+      .select({
+        id: products.id,
+        slug: products.slug,
+        name: products.name,
+        versioning: products.versioning,
+      })
       .from(products)
       .where(and(eq(products.slug, slug), isNull(products.archivedAt)))
       .limit(1);
@@ -33,6 +41,7 @@ export class ProductAccessService {
         return principal.productId === productId ? 'publish' : 'none';
 
       case 'installation':
+      case 'device':
         return principal.productId === productId ? 'member' : 'none';
 
       case 'user': {

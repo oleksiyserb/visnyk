@@ -8,16 +8,7 @@ import { useDebounced } from '../../lib/useDebounced.js';
 import { useElevation } from '../../components/Elevation.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { Collection } from '../../components/Collection.jsx';
-import {
-  Button,
-  Callout,
-  Card,
-  Cell,
-  Input,
-  Row,
-  Select,
-  Table,
-} from '../../components/ui.jsx';
+import { Button, Callout, Card, Cell, Input, Row, Select, Table } from '../../components/ui.jsx';
 
 export function AccessTab({ slug }: { slug: string }) {
   const { t } = useTranslation();
@@ -182,6 +173,7 @@ export function AccessTab({ slug }: { slug: string }) {
       >
         {(rows) => (
           <Table
+            widths={['30%', '14%', '14%', '18%', '24%']}
             head={[
               t('enrollments.member'),
               t('enrollments.status'),

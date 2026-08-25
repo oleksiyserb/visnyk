@@ -114,14 +114,20 @@ every privileged action · English, Ukrainian and Serbian (Latin).
 
 ## Deferred to v2
 
-Pink palette · OIDC/OAuth sign-in · direct microcontroller enrollment with provisioning
-credentials · staged rollouts and percentage rings · delta updates · S3 storage driver.
+Pink palette · staged rollouts and percentage rings · delta updates.
+
+Delivered in v2 since: OIDC/OAuth sign-in ([ADR-0015](./adr/0015-the-identity-provider-vouches-instead-of-the-applicant.md)),
+the S3 storage driver ([ADR-0014](./adr/0014-object-storage-behind-a-staging-disk.md)) and
+device identity ([ADR-0017](./adr/0017-a-device-is-provisioned-not-enrolled.md)).
 
 ## Firmware delivery path
 
 Firmware for STM32 and ESP32 is fetched by an authenticated desktop tool or gateway that
-flashes the microcontroller locally. Microcontrollers do not reach Visnyk over the
-network themselves, so v1 has no `Device` identity and no provisioning credentials — the
-gateway authenticates as an Installation like any desktop copy. The Manifest already
-describes MCU targets, so if boards ever call Visnyk directly, the work is an
-authentication path, not a format change.
+flashes the microcontroller locally. The gateway authenticates as an Installation like any
+desktop copy, and that is still how every board reached over a wire is updated.
+
+**The assumption that this was the only path did not hold.** A camera is on the network and
+updates itself, so v2 adds a `Device`: a principal provisioned rather than enrolled, which
+fetches the same Manifest and is revoked one board at a time. It was an authentication
+change and not a format change, exactly as recorded here — the Manifest already described
+MCU targets. See [ADR-0017](./adr/0017-a-device-is-provisioned-not-enrolled.md).

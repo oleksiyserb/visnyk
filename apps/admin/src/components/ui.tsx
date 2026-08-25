@@ -1,6 +1,7 @@
 import {
   forwardRef,
   useEffect,
+  useId,
   useRef,
   useState,
   type ButtonHTMLAttributes,
@@ -263,6 +264,52 @@ export function Spinner() {
   );
 }
 
+/**
+ * The rest of a row's actions. A row with four buttons could not shrink, so the table
+ * grew a horizontal scrollbar and the rows stopped being one height; the common action
+ * stays visible and the rare ones move in here.
+ *
+ * Native popover, so dismissing on an outside click or Escape costs nothing. Only the
+ * placement needs code, since anchor positioning is not everywhere yet.
+ */
+export function MoreActions({ label, children }: { label: string; children: ReactNode }) {
+  const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  const place = () => {
+    const from = trigger.current?.getBoundingClientRect();
+    const to = panel.current;
+    if (!from || !to) return;
+    to.style.top = `${Math.round(from.bottom + 4)}px`;
+    to.style.left = `${Math.round(Math.max(8, from.right - to.offsetWidth))}px`;
+  };
+
+  return (
+    <>
+      <Button
+        ref={trigger}
+        size="sm"
+        aria-label={label}
+        title={label}
+        popoverTarget={id}
+        onClick={() => requestAnimationFrame(place)}
+      >
+        &#8943;
+      </Button>
+      <div
+        ref={panel}
+        id={id}
+        popover="auto"
+        onToggle={place}
+        className="vk-card fixed m-0 w-max min-w-40 p-1"
+      >
+        <div className="flex flex-col items-stretch gap-1">{children}</div>
+      </div>
+    </>
+  );
+}
+
 // --- Layout ---------------------------------------------------------------
 
 export function Card({
@@ -287,10 +334,31 @@ export function Card({
   );
 }
 
-export function Table({ head, children }: { head: ReactNode[]; children: ReactNode }) {
+/**
+ * `widths` declares the columns instead of letting the content discover them. Without it
+ * a browser sizes each table from what happens to be in it, so two tables of the same
+ * shape on one page line up only by luck -- and stop lining up when a row changes.
+ * Give every entry a width; they are shares of the table, so they should total 100%.
+ */
+export function Table({
+  head,
+  widths,
+  children,
+}: {
+  head: ReactNode[];
+  widths?: string[];
+  children: ReactNode;
+}) {
   return (
     <div className="vk-scroll overflow-x-auto">
-      <table className="w-full border-collapse text-sm">
+      <table className={cx('w-full border-collapse text-sm', widths && 'table-fixed')}>
+        {widths ? (
+          <colgroup>
+            {widths.map((width, i) => (
+              <col key={i} style={{ width }} />
+            ))}
+          </colgroup>
+        ) : null}
         <thead>
           <tr className="border-b border-line text-left">
             {head.map((cell, i) => (
@@ -313,8 +381,21 @@ export function Row({ children }: { children: ReactNode }) {
   return <tr className="border-b border-line last:border-0 hover:bg-hover">{children}</tr>;
 }
 
-export function Cell({ children, className }: { children: ReactNode; className?: string }) {
-  return <td className={cx('px-3 py-1.5 align-middle', className)}>{children}</td>;
+export function Cell({
+  children,
+  className,
+  title,
+}: {
+  children: ReactNode;
+  className?: string;
+  /** What a truncated cell hides, so nothing is lost to the ellipsis. */
+  title?: string | undefined;
+}) {
+  return (
+    <td className={cx('px-3 py-1.5 align-middle', className)} title={title}>
+      {children}
+    </td>
+  );
 }
 
 // --- Dialog ---------------------------------------------------------------

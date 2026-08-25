@@ -19,6 +19,7 @@ import {
   Row,
   Select,
   Spinner,
+  MoreActions,
   Table,
 } from '../components/ui.jsx';
 import { useMe } from './layout.jsx';
@@ -106,51 +107,59 @@ export function UsersPage() {
         <Collection query={users} empty={t('users.empty')} isEmpty={rows.length === 0}>
           {() => (
             <Table
-              head={[
-                t('users.user'),
-                t('users.roles'),
-                t('users.access'),
-                t('users.lastLogin'),
-                '',
-              ]}
+              widths={['26%', '17%', '13%', '12%', '32%']}
+              head={[t('users.user'), t('users.role'), t('users.access'), t('users.lastLogin'), '']}
             >
               {rows.map((user) => {
                 const isSelf = user.id === me.data?.userId;
                 return (
                   <Row key={user.id}>
+                    {/* Two lines whether or not there is an email, so every row is one height. */}
                     <Cell>
-                      <span className="font-medium">{user.identifier}</span>
-                      {isSelf ? (
-                        <span className="ml-2 text-xs text-faint">({t('users.you')})</span>
-                      ) : null}
-                      {user.email ? (
-                        <span className="ml-2 text-xs text-faint">{user.email}</span>
-                      ) : null}
-                    </Cell>
-                    <Cell>
-                      <div className="flex flex-wrap gap-1.5">
-                        {user.isServerAdmin ? (
-                          <Badge tone="accent">{t('users.serverAdmin')}</Badge>
-                        ) : null}
-                        {user.adminOfCount > 0 ? (
-                          <Badge>{t('users.productAdmin', { count: user.adminOfCount })}</Badge>
+                      <div className="flex items-center gap-2 truncate">
+                        <span className="truncate font-medium">{user.identifier}</span>
+                        {isSelf ? (
+                          <span className="text-xs whitespace-nowrap text-faint">
+                            ({t('users.you')})
+                          </span>
                         ) : null}
                         {user.status === 'suspended' ? (
                           <Badge tone="danger">{t('status.suspended')}</Badge>
                         ) : null}
+                      </div>
+                      <div className="truncate text-xs text-faint">
+                        {user.email ?? t('common.none')}
+                      </div>
+                    </Cell>
+                    {/* One badge, never a stack: four of them wrapped and rows stopped matching. */}
+                    <Cell>
+                      <div className="flex items-center gap-1.5">
+                        <Badge tone={user.isServerAdmin ? 'accent' : 'neutral'}>
+                          {user.isServerAdmin
+                            ? t('users.serverAdmin')
+                            : user.adminOfCount > 0
+                              ? t('users.productAdmin', { count: user.adminOfCount })
+                              : t('users.roleMember')}
+                        </Badge>
                         {!user.totpEnrolled && (user.isServerAdmin || user.adminOfCount > 0) ? (
-                          <Badge tone="warning">{t('users.noTotp')}</Badge>
+                          <span
+                            title={t('users.noTotp')}
+                            aria-label={t('users.noTotp')}
+                            className="text-warning"
+                          >
+                            &#9888;
+                          </span>
                         ) : null}
                       </div>
                     </Cell>
-                    <Cell className="text-muted">
+                    <Cell className="truncate text-muted">
                       {t('users.member', { count: user.productCount })}
                     </Cell>
-                    <Cell className="text-muted">
+                    <Cell className="truncate text-muted">
                       {formatRelative(user.lastLoginAt) ?? t('users.never')}
                     </Cell>
                     <Cell>
-                      <div className="flex flex-wrap justify-end gap-1.5">
+                      <div className="flex flex-nowrap justify-end gap-1.5 whitespace-nowrap">
                         <Button
                           size="sm"
                           onClick={() =>
@@ -161,14 +170,6 @@ export function UsersPage() {
                           {user.isServerAdmin
                             ? t('users.revokeServerAdmin')
                             : t('users.grantServerAdmin')}
-                        </Button>
-                        {user.totpEnrolled ? (
-                          <Button size="sm" onClick={() => resetTotp.mutate(user.id)}>
-                            {t('users.resetTotp')}
-                          </Button>
-                        ) : null}
-                        <Button size="sm" onClick={() => revokeSessions.mutate(user.id)}>
-                          {t('users.revokeSessions')}
                         </Button>
                         <Button
                           size="sm"
@@ -183,6 +184,16 @@ export function UsersPage() {
                         >
                           {user.status === 'active' ? t('users.suspend') : t('users.reactivate')}
                         </Button>
+                        <MoreActions label={t('common.more')}>
+                          <Button size="sm" onClick={() => revokeSessions.mutate(user.id)}>
+                            {t('users.revokeSessions')}
+                          </Button>
+                          {user.totpEnrolled ? (
+                            <Button size="sm" onClick={() => resetTotp.mutate(user.id)}>
+                              {t('users.resetTotp')}
+                            </Button>
+                          ) : null}
+                        </MoreActions>
                       </div>
                     </Cell>
                   </Row>
@@ -254,6 +265,7 @@ function CreatePersonDialog({ open, onClose }: { open: boolean; onClose: () => v
             id="new-identifier"
             required
             minLength={2}
+            placeholder={t('account.identifierExample')}
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
           />
@@ -261,14 +273,16 @@ function CreatePersonDialog({ open, onClose }: { open: boolean; onClose: () => v
         <Field label={t('users.fullName')} htmlFor="new-full-name">
           <Input
             id="new-full-name"
+            placeholder={t('account.fullNameExample')}
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
           />
         </Field>
-        <Field label={t('enrollments.email')} hint={t('users.createHint')} htmlFor="new-email">
+        <Field label={t('account.email')} hint={t('users.createHint')} htmlFor="new-email">
           <Input
             id="new-email"
             type="email"
+            placeholder={t('account.emailExample')}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />

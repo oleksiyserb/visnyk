@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
+import { Phone } from '@visnyk/schemas';
 import { AuditService } from '../audit/audit.service.js';
 import { zod } from '../common/zod.pipe.js';
 import { AccountService } from './account.service.js';
@@ -21,7 +22,8 @@ const optionalText = (max: number) =>
     .nullable()
     .optional();
 
-const UpdateBody = z.object({
+/** Exported so the wire contract is testable without standing a controller up. */
+export const UpdateBody = z.object({
   identifier: z
     .string()
     .min(2)
@@ -34,7 +36,12 @@ const UpdateBody = z.object({
     .optional(),
   fullName: optionalText(120),
   company: optionalText(120),
-  phone: optionalText(32),
+  // The same rule the form applies, so the two can never disagree about a number.
+  phone: z
+    .union([Phone, z.literal('')])
+    .transform((value) => value || null)
+    .nullable()
+    .optional(),
 });
 
 const PasswordBody = z.object({

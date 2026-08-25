@@ -201,7 +201,8 @@
     "cancel": "Otkaži",
     "close": "Zatvori",
     "search": "Pretraga",
-    "none": "—"
+    "none": "—",
+    "more": "Više"
   },
   "integration": {
     "step1": "Podesite proizvod",
@@ -227,7 +228,28 @@
     "updateNote": "Jedan poziv proverava potpis servera, potpis izdanja, rok važenja manifesta i serijski broj, pa zatim proverava heš preuzetog fajla.",
     "endpointsTitle": "Endpointi ovog proizvoda",
     "slugNote": "Slug se ne može pogoditi, pa se proizvodi ne mogu izlistati, ali on nije tajna i sam po sebi ništa ne daje. Pristup uvek dolazi od kredencijala.",
-    "language": "Jezik"
+    "language": "Jezik",
+    "keysTitle": "Koji ključ je koji",
+    "keysWhich": "Ključ",
+    "keysPrivate": "Privatna polovina",
+    "keysPublic": "Javna polovina",
+    "keysStops": "Šta sprečava",
+    "releaseKeyName": "Ključ izdanja",
+    "releaseKeyPrivate": "U vašem CI-ju, po jedan za svaki proizvod. Pravi ga keygen i nikada ne stiže ovamo.",
+    "releaseKeyPublic": "Registruje se pod „Ključevi i CI“ ovog proizvoda i ugrađuje u aplikaciju kao releaseKeys.",
+    "releaseKeyStops": "Server koji servira build koji niko nije potpisao. Aplikacija proverava potpis ključem iz sopstvenog binarnog fajla.",
+    "serverKeyName": "Ključ servera",
+    "serverKeyPrivate": "Na ovom serveru, jedan za celu instancu. Postavlja se kao VISNYK_MANIFEST_KEY, menja se na stranici „Server“.",
+    "serverKeyPublic": "Prikazana ispod i ugrađuje se u aplikaciju kao serverKeys — skup, a ne jedan ključ.",
+    "serverKeyStops": "Neko odgovara umesto ovog servera, ili se ponavlja stari manifest. Skup je ono što omogućava kasniju zamenu ključa.",
+    "keysNothingSecret": "U klijent se ne ugrađuje ništa tajno. Oba reda iznad su javne polovine; privatne ostaju tamo gde su napravljene. Ključ izdanja pripada jednom proizvodu, ključ servera celom serveru.",
+    "registeredKeysNote": "ID ključa je prvih 16 znakova otiska javnog ključa. Imenuje ključ bez otkrivanja, da klijent izabere pravi među njima. Ovo su oni čije potpise ovaj proizvod trenutno prihvata — objavljivanje bilo kojim drugim se odbija.",
+    "protocolTitle": "Protokol",
+    "protocolIntro": "Sve što klijent mora da radi, nezavisno od jezika. Pročitajte pre porta na nešto što isečci iznad ne pokrivaju.",
+    "protocolDoc": "sam protokol: upis, manifest, redosled provere, preuzimanje, objavljivanje.",
+    "protocolVectors": "pripremljeni ulazi sa poznatim tačnim odgovorima, tamo gde portovi greše.",
+    "protocolPorts": "tri implementacije koje ih sve prolaze, za čitanje uporedo.",
+    "protocolConformance": "Pustite vektore na svom portu pre nego što mu verujete. Tri implementacije prolaze sve; ako vaša ne prolazi, ima rupu."
   },
   "settings": {
     "product": "Proizvod",
@@ -290,7 +312,6 @@
     "empty": "Ovde još nema nikoga.",
     "search": "Pretraga po korisničkom imenu, e-mailu ili imenu",
     "user": "Korisnik",
-    "roles": "Uloge",
     "access": "Pristup",
     "lastLogin": "Poslednja prijava",
     "serverAdmin": "Admin servera",
@@ -303,9 +324,9 @@
     "noTotp": "Bez 2FA",
     "suspend": "Suspenduj",
     "reactivate": "Reaktiviraj",
-    "grantServerAdmin": "Postavi za admina servera",
-    "revokeServerAdmin": "Ukloni admina servera",
-    "revokeSessions": "Odjavi svuda",
+    "grantServerAdmin": "Postavi za admina",
+    "revokeServerAdmin": "Ukloni admina",
+    "revokeSessions": "Prekini sesije",
     "resetTotp": "Resetuj 2FA",
     "never": "nikad",
     "you": "vi",
@@ -313,11 +334,13 @@
     "filterActive": "Aktivni",
     "filterSuspended": "Suspendovani",
     "loadMore": "Učitaj još",
-    "createTitle": "Otvori nalog",
+    "createTitle": "Kreiraj korisnika",
     "create": "Dodaj osobu",
     "createHint": "Otvara nalog. Još nema nikakav kredencijal dok se ne prijavi ili mu ga ne postavite, ni pristup dok mu ga neko ne odobri.",
     "identifier": "Prijava",
-    "fullName": "Puno ime"
+    "fullName": "Puno ime",
+    "role": "Uloga",
+    "roleMember": "Član"
   },
   "audit": {
     "title": "Dnevnik revizije",
@@ -391,11 +414,13 @@
     "empty": "Ovaj proizvod ne nosi firmver.",
     "add": "Dodaj firmver",
     "remove": "Ukloni",
-    "slugPlaceholder": "slug firmver proizvoda",
     "hint": "Svako ko ima pristup ovoj aplikaciji dobija sav firmver koji ona nosi, dokle god ima pristup aplikaciji. Niko se ne prijavljuje za firmver posebno.",
     "carriedBy": "Deo je",
     "carriedByNobody": "Nijedna aplikacija još ne nosi ovaj firmver, pa niko ne može do njega.",
-    "carriedByHint": "Firmver nema članove. Ove aplikacije su jedini način na koji uopšte stiže do bilo koga."
+    "carriedByHint": "Firmver nema članove. Ove aplikacije su jedini način na koji uopšte stiže do bilo koga.",
+    "choose": "Izaberite firmver…",
+    "noneLeft": "Nema više šta da se doda",
+    "noFirmwareYet": "Nijedan firmver-proizvod još ne postoji. Napravite ga na stranici „Proizvodi“ i pojaviće se ovde."
   },
   "versions": {
     "versioning": "Verzije",
@@ -429,7 +454,7 @@
     "password": "Lozinka",
     "currentPassword": "Trenutna lozinka",
     "newPassword": "Nova lozinka",
-    "repeatPassword": "Ponovi",
+    "repeatPassword": "Ponovi novu lozinku",
     "passwordHint": "Najmanje 12 znakova.",
     "passwordMismatch": "Ne poklapaju se.",
     "changePassword": "Promeni lozinku",
@@ -442,6 +467,12 @@
     "confirmAuthenticator": "Potvrdi",
     "email": "E-pošta",
     "company": "Kompanija",
-    "phone": "Telefon"
+    "phone": "Telefon",
+    "identifierExample": "a.kovalenko",
+    "fullNameExample": "Ana Kovalenko",
+    "emailExample": "ana@company.com",
+    "companyExample": "Akme Instrumenti",
+    "phoneExample": "+381 11 123 45 67",
+    "phoneHint": "Samo cifre, razmaci i + ( ) -."
   }
 }

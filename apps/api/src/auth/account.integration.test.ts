@@ -3,6 +3,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { sessions, users } from '../db/schema/index.js';
 import { closeTestDb, resetTestDb, testDb, type TestDatabase } from '../test/db.js';
 import { makeSession, makeUser } from '../test/factories.js';
+import { UpdateBody } from './account.controller.js';
 import { AccountService } from './account.service.js';
 import { hashPassword } from './password.js';
 import { currentTotpCode } from './totp.js';
@@ -127,5 +128,32 @@ describe('replacing my authenticator', () => {
     await expect(service.confirmTotpChange(me.id, '123456')).rejects.toMatchObject({
       code: 'auth.totp_required',
     });
+  });
+});
+
+/**
+ * The rule the form applies and the rule the server applies are the same object, so a
+ * number that is really prose is refused on both sides rather than only the far one.
+ */
+describe('the shape of a telephone number', () => {
+  const body = (phone: string) => UpdateBody.safeParse({ phone });
+
+  it('takes a number written the way people write them', () => {
+    expect(body('+380 44 123 45 67').success).toBe(true);
+    expect(body('(044) 123-45-67').success).toBe(true);
+  });
+
+  it('refuses prose', () => {
+    expect(body('call me on tuesday').success).toBe(false);
+    expect(body('просто текст').success).toBe(false);
+  });
+
+  it('treats an empty field as nothing filled in, not as wrong', () => {
+    const parsed = body('');
+    expect(parsed.success && parsed.data.phone).toBeNull();
+  });
+
+  it('still bounds the length', () => {
+    expect(body('+'.repeat(33)).success).toBe(false);
   });
 });

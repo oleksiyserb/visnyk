@@ -151,6 +151,78 @@ Failure codes worth branching on: `enrollment.pending_approval` (wait),
 
 ---
 
+## 3b. A board that fetches for itself
+
+Firmware flashed by a desktop tool needs none of this: the tool is enrolled and the board
+is written to over a wire. This section is for hardware that reaches Visnyk over the
+network on its own — a camera, say — where there is nobody to type a login.
+
+Such a board is a **Device**: provisioned instead of enrolled. See
+[ADR-0017](./adr/0017-a-device-is-provisioned-not-enrolled.md).
+
+### 3b.1 What is in the image, and what is not
+
+Compiled in: the Product slug, the release signing key, and a **provisioning key**
+(`vsnk_p_…`) shared by every unit of that Product. The provisioning key is not a
+credential — it buys one thing once.
+
+Not compiled in, and not written at manufacture: anything per-unit. The board identifies
+itself with the id its part was born with — an ESP32 eFuse MAC, an STM32 96-bit UID.
+
+### 3b.2 `POST /device/{slug}/provision`
+
+Called on first boot, and only when no credential is stored.
+
+```json
+{
+  "provisioningKey": "vsnk_p_…",
+  "hardwareId": "aa:bb:cc:dd:ee:01",
+  "target": "esp32",
+  "label": "line 3, bay 7"
+}
+```
+
+→ `201 {"token": "vsnk_d_…", "channel": "stable"}`
+
+**Store the token in non-volatile storage before doing anything else with it.** It is this
+board's credential, and there is no second copy — the server keeps only its hash.
+
+| Failure | Means |
+|---|---|
+| `401 device.provisioning_key_invalid` | wrong key, or one that has been retired |
+| `409 device.already_provisioned` | this hardware id has a credential; an admin must unlock the board |
+| `403 device.revoked` | this board has been cut off, permanently |
+| `429 auth.rate_limited` | too many refused attempts from this address |
+
+`409` is the normal answer to a board that provisions when it already has a credential, so
+**do not call this on every boot.** Call it when storage is empty. A board that has
+genuinely been reflashed is unlocked once by an administrator, in the console.
+
+### 3b.3 Everything after that
+
+Identical to a desktop client. `GET /d/{slug}/manifest.json` with
+`Authorization: Bearer vsnk_d_…`, the same query parameters, the same verification
+algorithm in section 4, the same download rules in section 5. A Device reports its
+`version`, `target` and `serverKeys` exactly as an Installation does, and that is what
+fills the fleet view.
+
+Two things are worth saying out loud for hardware:
+
+**A clock.** Section 4 rejects a manifest past its `expiresAt` and needs about 300 seconds
+of skew. A part with no RTC must set its clock — NTP, or the `Date` header of a response —
+before that check means anything. A board that cannot tell the time cannot tell a replayed
+manifest from a current one.
+
+**The serial.** The rollback check needs the highest accepted `serial` to survive a reboot,
+so it belongs in the same non-volatile storage as the token. Skipping it is how a board
+gets talked back onto a version that was withdrawn.
+
+A `401` on any of these means the credential is gone — revoked, or suspended. It is not a
+reason to provision again; a suspended board is restored with the credential it already
+has, and the reprovision path is behind an administrator on purpose.
+
+---
+
 ## 4. Fetching and verifying the manifest
 
 ### `GET /d/{slug}/manifest.json?target=…&version=…`
@@ -346,3 +418,9 @@ Port these and you are done. Miss one and you have a hole:
 - [ ] `claimSecret` from a CSPRNG, stored, never sent in the clear beyond registration
 - [ ] `activate` retried on each start while pending
 - [ ] last good manifest cached for offline use, and re-verified when used
+
+For a Device (section 3b), additionally:
+
+- [ ] `provision` called only when no credential is stored, never on every boot
+- [ ] the credential and the highest accepted serial both in non-volatile storage
+- [ ] a clock set before `expiresAt` is checked, on parts without an RTC

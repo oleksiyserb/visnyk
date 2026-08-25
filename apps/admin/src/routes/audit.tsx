@@ -4,16 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { endpoints, type AuditEntry, type AuditPage } from '../lib/api.js';
 import { formatDate } from '../lib/format.js';
 import { Collection } from '../components/Collection.jsx';
-import {
-  Badge,
-  Button,
-  Card,
-  Cell,
-  Row,
-  Select,
-  Spinner,
-  Table,
-} from '../components/ui.jsx';
+import { Badge, Button, Card, Cell, Row, Select, Spinner, Table } from '../components/ui.jsx';
 
 const ACTOR_TONES = {
   user: 'accent',
@@ -68,6 +59,7 @@ export function AuditPage() {
         <Collection query={log} empty={t('audit.empty')} isEmpty={entries.length === 0}>
           {() => (
             <Table
+              widths={['15%', '20%', '18%', '12%', '15%', '20%']}
               head={[
                 t('audit.when'),
                 t('audit.actor'),
@@ -99,23 +91,40 @@ export function AuditPage() {
   );
 }
 
+/** One line of metadata, so a row with a lot of it is no taller than a row with none. */
+function details(entry: AuditEntry): string {
+  const pairs = Object.entries(entry.metadata ?? {}).map(([k, v]) => `${k}=${String(v)}`);
+  if (entry.ip) pairs.push(entry.ip);
+  return pairs.join(' ');
+}
+
 function AuditRow({ entry }: { entry: AuditEntry }) {
   const notable = NOTABLE.test(entry.action);
 
   return (
     <Row>
-      <Cell className="whitespace-nowrap text-muted">{formatDate(entry.createdAt)}</Cell>
+      <Cell className="truncate whitespace-nowrap text-muted">{formatDate(entry.createdAt)}</Cell>
+      {/* Every cell truncates to one line: a long label used to make its row twice as tall. */}
       <Cell>
-        <Badge tone={ACTOR_TONES[entry.actorType]}>{entry.actorType}</Badge>
-        <span className="ml-2">{entry.actorLabel ?? '—'}</span>
+        <div className="flex items-center gap-2">
+          <Badge tone={ACTOR_TONES[entry.actorType]}>{entry.actorType}</Badge>
+          <span className="truncate" title={entry.actorLabel ?? undefined}>
+            {entry.actorLabel ?? '—'}
+          </span>
+        </div>
       </Cell>
-      <Cell>
-        <code className={notable ? 'font-mono text-xs text-danger' : 'font-mono text-xs'}>
+      <Cell className="truncate">
+        <code
+          className={notable ? 'font-mono text-xs text-danger' : 'font-mono text-xs'}
+          title={entry.action}
+        >
           {entry.action}
         </code>
       </Cell>
-      <Cell className="text-muted">{entry.productName ?? '—'}</Cell>
-      <Cell>
+      <Cell className="truncate text-muted" title={entry.productName ?? undefined}>
+        {entry.productName ?? '—'}
+      </Cell>
+      <Cell className="truncate">
         {entry.targetId ? (
           <code className="font-mono text-xs text-faint" title={entry.targetId}>
             {entry.targetType}:{entry.targetId.slice(0, 12)}
@@ -124,15 +133,8 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
           '—'
         )}
       </Cell>
-      <Cell>
-        {entry.metadata ? (
-          <code className="font-mono text-xs text-faint">
-            {Object.entries(entry.metadata)
-              .map(([k, v]) => `${k}=${String(v)}`)
-              .join(' ')}
-          </code>
-        ) : null}
-        {entry.ip ? <span className="ml-2 text-xs text-faint">{entry.ip}</span> : null}
+      <Cell className="truncate" title={details(entry)}>
+        <code className="font-mono text-xs text-faint">{details(entry)}</code>
       </Cell>
     </Row>
   );
