@@ -6,6 +6,9 @@
 #                       Product in Visnyk. It must never appear anywhere else.
 #   VISNYK_CI_TOKEN     the Publisher credential, created in the admin UI. It can
 #                       publish to exactly one Product and do nothing else.
+#
+# The action lives in the Visnyk repository. If that repository is private, let other
+# repositories use it: Settings -> Actions -> General -> Access.
 name: Release
 
 on:
@@ -29,32 +32,24 @@ jobs:
           npm ci
           npm run build
 
-      # NOTE: @visnyk/manifest is not published to a registry yet, so `npx --yes
-      # @visnyk/manifest` does not resolve. Until it is, vendor the tool or check the
-      # Visnyk repository out in a step above. See "Getting the signing tool" in its README.
-      #
-      # A Product that carries firmware adds `--firmware <slug>=<version>` for every one
-      # of them, or the publish is refused. Publish the firmware first. See ADR-0018.
-      - name: Sign the release
-        env:
-          VISNYK_SIGNING_KEY: ${{ secrets.VISNYK_SIGNING_KEY }}
-        run: |
-          npx --yes @visnyk/manifest sign \
-            --product "${{ vars.VISNYK_PRODUCT_SLUG }}" \
-            --version "${GITHUB_REF_NAME#v}" \
-            --channel stable \
-            --notes-file CHANGELOG.md \
-            --artifact windows-x64=dist/Setup.exe \
-            --artifact linux-x64=dist/app.AppImage \
-            --out release.json
-
-      - name: Publish to Visnyk
-        env:
-          VISNYK_CI_TOKEN: ${{ secrets.VISNYK_CI_TOKEN }}
-        run: |
-          npx --yes @visnyk/manifest publish \
-            --server "${{ vars.VISNYK_SERVER }}" \
-            --product "${{ vars.VISNYK_PRODUCT_SLUG }}" \
-            --release release.json \
-            --artifact windows-x64=dist/Setup.exe \
-            --artifact linux-x64=dist/app.AppImage
+      - name: Sign and publish
+        uses: oleksiyserb/visnyk@v1
+        with:
+          server: ${{ vars.VISNYK_SERVER }}
+          product: ${{ vars.VISNYK_PRODUCT_SLUG }}
+          version: ${{ github.ref_name }}
+          channel: stable
+          notes-file: CHANGELOG.md
+          artifacts: |
+            windows-x64=dist/Setup.exe
+            linux-x64=dist/app.AppImage
+          # A Product that carries firmware names a version for every one of them, or the
+          # publish is refused. Publish the firmware first. See ADR-0018.
+          #
+          # firmware: |
+          #   sensor-firmware-91b2c4=2026.08.20
+          signing-key: ${{ secrets.VISNYK_SIGNING_KEY }}
+          token: ${{ secrets.VISNYK_CI_TOKEN }}
+# Signing happens inside your own runner; the key never reaches Visnyk. The server stores
+# the signature and cannot produce one itself, which is what stops a compromised server
+# from issuing a release. See ADR-0002.

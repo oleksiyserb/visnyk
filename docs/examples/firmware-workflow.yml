@@ -1,6 +1,10 @@
 # Firmware variant. Two microcontrollers, two Products, two publishes — because they
 # have separate version lines and a fix to one must not move the other's number.
 # Versions here are build dates, which each Product must be set to accept.
+#
+# Publish firmware before the applications that carry it: a build of a flasher names the
+# firmware version it ships with, and the publish is refused if that version is not there
+# yet. See ADR-0018.
 name: Firmware
 
 on:
@@ -12,37 +16,42 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
       - name: Build firmware
         run: |
           pio run -e esp32dev
           pio run -e stm32f411
 
-      - name: Sign and publish
-        env:
-          VISNYK_SIGNING_KEY: ${{ secrets.VISNYK_SIGNING_KEY }}
-          VISNYK_CI_TOKEN: ${{ secrets.VISNYK_CI_TOKEN }}
-          VISNYK_ESP32_SLUG: ${{ vars.VISNYK_ESP32_SLUG }}
-          VISNYK_STM32_SLUG: ${{ vars.VISNYK_STM32_SLUG }}
-        run: |
-          VERSION="$(date -u +%Y.%m.%d)"
+      - id: version
+        run: echo "value=$(date -u +%Y.%m.%d)" >> "$GITHUB_OUTPUT"
 
-          # Each board is its own Product, with its own slug and its own key. The
-          # applications that flash them link to these under their own settings.
-          for part in "$VISNYK_ESP32_SLUG:esp32dev" "$VISNYK_STM32_SLUG:stm32f411"; do
-            slug="${part%%:*}"
-            env_name="${part##*:}"
-            bin=".pio/build/${env_name}/firmware.bin"
+      # Each board is its own Product, with its own slug and its own key. The applications
+      # that flash them link to these under their own settings.
+      - name: Publish the ESP32 build
+        uses: oleksiyserb/visnyk@v1
+        with:
+          server: ${{ vars.VISNYK_SERVER }}
+          product: ${{ vars.VISNYK_ESP32_SLUG }}
+          versioning: date
+          version: ${{ steps.version.outputs.value }}
+          channel: beta
+          artifacts: esp32dev=.pio/build/esp32dev/firmware.bin
+          signing-key: ${{ secrets.VISNYK_SIGNING_KEY }}
+          token: ${{ secrets.VISNYK_ESP32_CI_TOKEN }}
 
-            npx --yes @visnyk/manifest sign \
-              --product "$slug" \
-              --versioning date --version "$VERSION" --channel beta \
-              --artifact "${env_name}=${bin}" \
-              --out "release-${env_name}.json"
-
-            npx --yes @visnyk/manifest publish \
-              --server "${{ vars.VISNYK_SERVER }}" \
-              --product "$slug" \
-              --release "release-${env_name}.json" \
-              --artifact "${env_name}=${bin}"
-          done
+      - name: Publish the STM32 build
+        uses: oleksiyserb/visnyk@v1
+        with:
+          server: ${{ vars.VISNYK_SERVER }}
+          product: ${{ vars.VISNYK_STM32_SLUG }}
+          versioning: date
+          version: ${{ steps.version.outputs.value }}
+          channel: beta
+          artifacts: stm32f411=.pio/build/stm32f411/firmware.bin
+          signing-key: ${{ secrets.VISNYK_SIGNING_KEY }}
+          token: ${{ secrets.VISNYK_STM32_CI_TOKEN }}
+# A Publisher credential publishes to exactly one Product, so two Products need two of
+# them. The signing key may be shared or separate; separate keys mean a leak is one board.

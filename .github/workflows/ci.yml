@@ -64,6 +64,13 @@ jobs:
       - run: pnpm -r typecheck
       - run: pnpm lint
 
+      # The action runs a checked-in bundle and cannot install anything first, so a stale
+      # bundle is code nobody wrote still going out. Rebuilding it must change nothing.
+      - name: The action's bundle matches its sources
+        run: |
+          pnpm --filter @visnyk/manifest bundle
+          git diff --exit-code -- action/dist
+
       - run: pnpm -r test
 
       # Every test builds the one service it is about, so a provider missing from a module
