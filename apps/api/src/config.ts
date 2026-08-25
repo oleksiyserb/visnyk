@@ -28,6 +28,17 @@ const Env = z
      */
     VISNYK_STORAGE_DIR: z.string().min(1),
     VISNYK_XACCEL_PREFIX: z.string().startsWith('/').default('/_artifacts/'),
+    /**
+     * How many reverse proxies stand in front, counted from this server outwards.
+     * Trusting the whole `X-Forwarded-For` chain means trusting whatever the client wrote
+     * at the front of it -- nginx appends rather than replaces -- so every counter keyed
+     * on the client address was keyed on a value the attacker chose.
+     *
+     * Defaults to one in production, which is the deployment in docker-compose.yml, and
+     * to none anywhere else, where nothing stands in front and a forwarded header is
+     * simply a claim.
+     */
+    VISNYK_TRUSTED_PROXIES: z.coerce.number().int().min(0).max(8).optional(),
     VISNYK_DOWNLOAD_TTL_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
 
     /** Set the endpoint and the rest becomes required: published artifacts move to S3. */
@@ -69,7 +80,11 @@ const Env = z
     },
   );
 
-export type Config = z.infer<typeof Env> & { isProduction: boolean };
+export type Config = z.infer<typeof Env> & {
+  isProduction: boolean;
+  /** Resolved: the schema leaves it optional so the default can depend on NODE_ENV. */
+  VISNYK_TRUSTED_PROXIES: number;
+};
 
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   const parsed = Env.safeParse(source);
@@ -79,7 +94,12 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
       .join('\n');
     throw new Error(`Invalid configuration:\n${problems}\n\nSee .env.example.`);
   }
-  return { ...parsed.data, isProduction: parsed.data.NODE_ENV === 'production' };
+  const isProduction = parsed.data.NODE_ENV === 'production';
+  return {
+    ...parsed.data,
+    VISNYK_TRUSTED_PROXIES: parsed.data.VISNYK_TRUSTED_PROXIES ?? (isProduction ? 1 : 0),
+    isProduction,
+  };
 }
 
 export const CONFIG = Symbol('visnyk.config');
