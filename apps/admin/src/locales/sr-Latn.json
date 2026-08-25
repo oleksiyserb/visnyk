@@ -447,7 +447,8 @@
     "hashing": "Računamo heš za {{target}}…",
     "uploading": "Otpremamo {{target}} — {{percent}}%",
     "publishing": "Objavljujemo…",
-    "submit": "Otpremi i objavi"
+    "submit": "Otpremi i objavi",
+    "noPlatforms": "Fajl je potpisan, ali ne navodi nijednu platformu. Izdanje mora nositi build za bar jednu — inače nema šta da se instalira."
   },
   "account": {
     "title": "Moj nalog",

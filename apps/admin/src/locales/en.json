@@ -439,7 +439,8 @@
     "hashing": "Hashing {{target}}…",
     "uploading": "Uploading {{target}} — {{percent}}%",
     "publishing": "Publishing…",
-    "submit": "Upload and publish"
+    "submit": "Upload and publish",
+    "noPlatforms": "That file is signed, but names no platform. A release has to carry a build for at least one — otherwise there is nothing for anybody to install."
   },
   "account": {
     "title": "My account",

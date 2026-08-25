@@ -13,11 +13,23 @@ async function sha256Of(file: File): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-function parseRelease(text: string): SignedRelease {
+/**
+ * Exported so the wire contract is testable: a file that is a signed release but names no
+ * platform used to be reported as not being one, which is both untrue and no help.
+ */
+export type ReleaseProblem = 'not-a-release' | 'no-platforms';
+
+export function parseRelease(text: string): SignedRelease {
   const parsed: unknown = JSON.parse(text);
   const release = parsed as SignedRelease;
-  if (!release?.descriptor?.artifacts?.length || !release.signature || !release.keyId) {
-    throw new Error('not a signed release');
+
+  if (!release?.descriptor || !release.signature || !release.keyId) {
+    throw new Error('not-a-release' satisfies ReleaseProblem);
+  }
+  // A release nobody can install is not a release. The server refuses it too, and so does
+  // the signer -- this is the one place a person finds out why.
+  if (!release.descriptor.artifacts?.length) {
+    throw new Error('no-platforms' satisfies ReleaseProblem);
   }
   return release;
 }
@@ -70,13 +82,17 @@ export function PublishDialog({
       }
       setRelease(parsed);
       setFiles({});
-    } catch {
-      setError(t('publish.notARelease'));
+    } catch (cause) {
+      const problem = cause instanceof Error ? cause.message : '';
+      setError(t(problem === 'no-platforms' ? 'publish.noPlatforms' : 'publish.notARelease'));
     }
   };
 
   const targets = release?.descriptor.artifacts.map((a) => a.target) ?? [];
-  const ready = release !== null && targets.every((target) => files[target] !== undefined);
+  const ready =
+    release !== null &&
+    targets.length > 0 &&
+    targets.every((target) => files[target] !== undefined);
 
   const submit = async () => {
     if (!release) return;
