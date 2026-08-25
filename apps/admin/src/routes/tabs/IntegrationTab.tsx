@@ -64,7 +64,10 @@ export function IntegrationTab({ slug }: { slug: string }) {
             {keyIds.length === 0 ? (
               <Callout tone="warning">{t('integration.noKeys')}</Callout>
             ) : (
-              <Snippet text={keyIds.join('\n')} label={t('integration.registeredKeys')} />
+              <>
+                <Snippet text={keyIds.join('\n')} label={t('integration.registeredKeys')} />
+                <p className="text-xs text-faint">{t('integration.registeredKeysNote')}</p>
+              </>
             )}
           </Step>
           <Step n={3} title={t('integration.ciTokenTitle')} note={t('integration.ciTokenNote')} />
@@ -129,6 +132,83 @@ export function IntegrationTab({ slug }: { slug: string }) {
         </Steps>
       </Card>
 
+      {/* Answers the questions the steps above kept raising: which key is which, which
+          half is secret, where each one comes from, and where the protocol is written. */}
+      <Card title={t('integration.keysTitle')}>
+        <div className="vk-scroll overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <colgroup>
+              <col style={{ width: '20%' }} />
+              <col style={{ width: '26%' }} />
+              <col style={{ width: '26%' }} />
+              <col style={{ width: '28%' }} />
+            </colgroup>
+            <thead>
+              <tr className="border-b border-line text-left">
+                {[
+                  t('integration.keysWhich'),
+                  t('integration.keysPrivate'),
+                  t('integration.keysPublic'),
+                  t('integration.keysStops'),
+                ].map((heading) => (
+                  <th
+                    key={heading}
+                    className="px-3 py-1.5 text-xs font-medium tracking-wide text-faint uppercase"
+                  >
+                    {heading}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {(['release', 'server'] as const).map((kind) => (
+                <tr key={kind} className="border-b border-line last:border-0">
+                  <td className="px-3 py-2 align-top font-medium">
+                    {t(`integration.${kind}KeyName`)}
+                  </td>
+                  <td className="px-3 py-2 align-top text-muted">
+                    {t(`integration.${kind}KeyPrivate`)}
+                  </td>
+                  <td className="px-3 py-2 align-top text-muted">
+                    {t(`integration.${kind}KeyPublic`)}
+                  </td>
+                  <td className="px-3 py-2 align-top text-muted">
+                    {t(`integration.${kind}KeyStops`)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="border-t border-line px-3 py-2 text-xs text-faint">
+          {t('integration.keysNothingSecret')}
+        </p>
+      </Card>
+
+      <Card title={t('integration.protocolTitle')}>
+        <div className="flex flex-col gap-2 p-3 text-xs text-muted">
+          <p>{t('integration.protocolIntro')}</p>
+          <dl className="flex flex-col gap-1">
+            {(
+              [
+                ['docs/protocol.md', 'protocolDoc'],
+                ['docs/conformance/', 'protocolVectors'],
+                [
+                  'clients/cpp, docs/examples/visnyk_client.py, packages/client-sdk',
+                  'protocolPorts',
+                ],
+              ] as const
+            ).map(([where, key]) => (
+              <div key={key} className="flex flex-wrap items-baseline gap-x-2">
+                <dt className="font-mono text-ink select-all">{where}</dt>
+                <dd>{t(`integration.${key}`)}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>{t('integration.protocolConformance')}</p>
+        </div>
+      </Card>
+
       <Card title={t('integration.endpointsTitle')}>
         <dl className="divide-y divide-line">
           {Object.entries(data.endpoints).map(([name, url]) => (
@@ -179,19 +259,23 @@ function Snippet({ text, label }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false);
 
   return (
-    <div className="relative">
+    <div>
       {label ? <p className="mb-1 text-xs text-faint">{label}</p> : null}
-      <pre className="vk-scroll overflow-x-auto rounded-[--radius-md] border border-line bg-sunken p-2 font-mono text-xs text-ink">
-        {text}
-      </pre>
-      <Button
-        size="sm"
-        variant="ghost"
-        className="absolute top-0 right-0"
-        onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}
-      >
-        {copied ? t('keys.copied') : t('keys.copy')}
-      </Button>
+      {/* Positioned against the code, not the block: with a label above it, the button
+          used to sit over the label instead of over what it copies. */}
+      <div className="relative">
+        <pre className="vk-scroll overflow-x-auto rounded-[--radius-md] border border-line bg-sunken p-2 pr-24 font-mono text-xs text-ink">
+          {text}
+        </pre>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="absolute top-1 right-1 w-auto bg-sunken"
+          onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}
+        >
+          {copied ? t('keys.copied') : t('keys.copy')}
+        </Button>
+      </div>
     </div>
   );
 }
