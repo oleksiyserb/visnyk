@@ -13,13 +13,14 @@ import pg from 'pg';
 import { issueToken } from '../auth/tokens.js';
 import { loadConfig } from '../config.js';
 import * as schema from '../db/schema/index.js';
+import { buildSlug } from '../products/products.service.js';
 
 /** Development convenience only: fabricates one Product with a signed Release. */
 const config = loadConfig();
 const pool = new pg.Pool({ connectionString: config.DATABASE_URL });
 const db = drizzle(pool, { schema, casing: 'snake_case' });
 
-const slug = `atlas-desktop-${randomBytes(4).toString('hex')}`;
+const slug = buildSlug('Atlas Desktop');
 const ci = generateKeyPair();
 
 const [admin] = await db
