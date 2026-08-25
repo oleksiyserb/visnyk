@@ -225,11 +225,7 @@ export interface Artifact {
 }
 
 export interface ReleaseDetail extends Release {
-  descriptor: {
-    notes?: string;
-    /** The Firmware versions this build was made against. See ADR-0018. */
-    firmware?: { productSlug: string; version: string }[];
-  };
+  descriptor: { notes?: string };
   artifacts: Artifact[];
 }
 
@@ -299,8 +295,6 @@ export interface Installation {
 
 export interface Integration {
   productSlug: string;
-  /** The Firmware this Product carries; every build must name a version for each. */
-  carries: string[];
   serverUrl: string;
   serverKeys: Record<string, string>;
   releaseKeys: Record<string, string>;

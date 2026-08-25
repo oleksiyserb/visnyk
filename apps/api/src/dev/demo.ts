@@ -55,10 +55,6 @@ interface Plan {
   releases: [version: string, channel: Channel][];
 }
 
-/**
- * Firmware first: an application build names the Firmware versions it ships with, and
- * those have to exist before it does. See ADR-0018.
- */
 const plans: Plan[] = [
   {
     firmware: 'esp32',
@@ -99,8 +95,6 @@ const plans: Plan[] = [
   },
 ];
 
-/** What each Firmware published, so the application can name one build per release. */
-const carried: { slug: string; versions: string[] }[] = [];
 
 const dayString = (daysBack: number): string =>
   new Date(Date.now() - daysBack * 86_400_000).toISOString().slice(0, 10);
@@ -200,16 +194,6 @@ for (const plan of plans) {
       releasedAt: releasedAt.toISOString(),
       notes: `Demo ${channel} build of ${owner.name}.`,
       artifacts,
-      // An older application stays on the firmware it was built against, which is the
-      // whole point of pinning: it is not handed whatever was published this morning.
-      ...(plan.firmware === null && carried.length > 0
-        ? {
-            firmware: carried.map(({ slug, versions }) => ({
-              productSlug: slug,
-              version: versions[Math.min(index, versions.length - 1)]!,
-            })),
-          }
-        : {}),
     };
     const signed = signDescriptor(descriptor, signing.privateKey);
     const order = sortKey(plan.versioning, version);
@@ -268,14 +252,6 @@ for (const plan of plans) {
       }
       if (channel === 'stable') publishedBuilds.push({ version, target: entry.target });
     }
-  }
-
-  if (plan.firmware !== null) {
-    carried.push({
-      slug: owner.slug,
-      // Stable only: a stable application does not ship a beta firmware.
-      versions: plan.releases.filter(([, channel]) => channel === 'stable').map(([v]) => v),
-    });
   }
 }
 
