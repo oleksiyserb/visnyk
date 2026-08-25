@@ -1,6 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { buildDownloadUrl, signDownload, verifyDownload, type DownloadGrant } from './download-url.js';
+import {
+  buildDownloadUrl,
+  signDownload,
+  verifyDownload,
+  type DownloadGrant,
+} from './download-url.js';
 
 const SEED = randomBytes(32).toString('base64url');
 const OTHER_SEED = randomBytes(32).toString('base64url');
@@ -31,7 +36,10 @@ describe('verifyDownload', () => {
     const g = grant();
     const signature = signDownload(g, SEED);
     const stolen = { ...g, subjectId: 'installation-2' };
-    expect(verifyDownload(stolen, signature, SEED, NOW)).toEqual({ ok: false, reason: 'signature' });
+    expect(verifyDownload(stolen, signature, SEED, NOW)).toEqual({
+      ok: false,
+      reason: 'signature',
+    });
   });
 
   it('rejects a swapped artifact id', () => {
@@ -46,10 +54,12 @@ describe('verifyDownload', () => {
   it('rejects an extended expiry', () => {
     const g = grant();
     const signature = signDownload(g, SEED);
-    expect(verifyDownload({ ...g, expiresAt: g.expiresAt + 86_400 }, signature, SEED, NOW)).toEqual({
-      ok: false,
-      reason: 'signature',
-    });
+    expect(verifyDownload({ ...g, expiresAt: g.expiresAt + 86_400 }, signature, SEED, NOW)).toEqual(
+      {
+        ok: false,
+        reason: 'signature',
+      },
+    );
   });
 
   it('rejects a genuine grant once it has expired', () => {
@@ -69,7 +79,9 @@ describe('verifyDownload', () => {
 describe('buildDownloadUrl', () => {
   it('produces a URL that verifies from its own parameters', () => {
     const g = grant();
-    const url = new URL(buildDownloadUrl('https://updates.example.com', 'my-product-abc123', g, SEED));
+    const url = new URL(
+      buildDownloadUrl('https://updates.example.com', 'my-product-abc123', g, SEED),
+    );
 
     expect(url.pathname).toBe(`/d/my-product-abc123/artifact/${g.artifactId}`);
     const parsed: DownloadGrant = {

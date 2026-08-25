@@ -2,7 +2,14 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 export interface DownloadGrant {
   artifactId: string;
-  /** Binds the URL to one caller, so a leaked link is useless to anyone else. */
+  /**
+   * Who the link was minted for. It is inside the signature, so nobody can change it --
+   * but nothing checks it against whoever presents the link, because this route takes no
+   * credential: the caller may be an installer or a bootloader that never saw one.
+   *
+   * So this attributes a download; it does not restrict one. **Anyone holding the URL can
+   * fetch the bytes until it expires**, which is what VISNYK_DOWNLOAD_TTL_SECONDS is for.
+   */
   subjectId: string;
   expiresAt: number;
 }
@@ -21,9 +28,7 @@ export function signDownload(grant: DownloadGrant, seed: string): string {
   return createHmac('sha256', hmacKey(seed)).update(encode(grant)).digest('base64url');
 }
 
-export type DownloadCheck =
-  | { ok: true }
-  | { ok: false; reason: 'signature' | 'expired' };
+export type DownloadCheck = { ok: true } | { ok: false; reason: 'signature' | 'expired' };
 
 export function verifyDownload(
   grant: DownloadGrant,

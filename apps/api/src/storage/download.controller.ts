@@ -1,17 +1,16 @@
-import { createReadStream } from 'node:fs';
-import { join } from 'node:path';
 import { Controller, Get, Inject, Param, Query, Res } from '@nestjs/common';
 import { and, eq, or, sql } from 'drizzle-orm';
 import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { CONFIG, type Config } from '../config.js';
 import { ApiException } from '../common/api-exception.js';
+import { zod } from '../common/zod.pipe.js';
 import { DATABASE, type Database } from '../db/client.js';
 import { artifacts, products, releases } from '../db/schema/index.js';
 import { DownloadTally } from './download-tally.service.js';
-import { isRemote } from './storage.provider.js';
 import { STORAGE, type StorageDriver } from './storage.driver.js';
 import { verifyDownload } from './download-url.js';
+import { sendArtifact } from './send-artifact.js';
 
 const DownloadQuery = z.object({
   exp: z.coerce.number().int().positive(),
@@ -35,7 +34,8 @@ export class DownloadController {
   @Get('artifact/:artifactId')
   async download(
     @Param('productSlug') productSlug: string,
-    @Param('artifactId') artifactId: string,
+    // A uuid, so the dots joining the signed fields cannot be shifted by one of them.
+    @Param('artifactId', zod(z.uuid())) artifactId: string,
     @Query() query: unknown,
     @Res() reply: FastifyReply,
   ): Promise<void> {
@@ -87,37 +87,6 @@ export class DownloadController {
     if (!file) throw ApiException.notFound('artifact.missing_for_target');
 
     await this.tally.record(artifactId);
-
-    void reply
-      .header('Content-Type', file.contentType)
-      .header('Content-Disposition', `attachment; filename="${file.filename}"`)
-      .header('X-Content-Type-Options', 'nosniff');
-
-    if (isRemote(this.storage)) {
-      /**
-       * There is no X-Accel-Redirect for object storage. The client is sent to a URL
-       * signed for this one object and this one moment, and fetches the bytes from there
-       * without ever touching this process. See ADR-0014.
-       */
-      void reply.redirect(
-        this.storage.downloadUrl(file.storageKey, this.config.VISNYK_DOWNLOAD_TTL_SECONDS),
-        302,
-      );
-      return;
-    }
-
-    if (this.config.isProduction) {
-      // nginx streams the bytes; the application never touches them. See ADR-0003.
-      void reply.header(
-        'X-Accel-Redirect',
-        `${this.config.VISNYK_XACCEL_PREFIX}${file.storageKey}`,
-      );
-      void reply.send();
-      return;
-    }
-
-    void reply
-      .header('Content-Length', String(file.sizeBytes))
-      .send(createReadStream(join(this.config.VISNYK_STORAGE_DIR, file.storageKey)));
+    sendArtifact(reply, file, this.storage, this.config);
   }
 }
