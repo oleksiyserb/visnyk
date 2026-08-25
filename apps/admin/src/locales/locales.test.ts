@@ -43,7 +43,9 @@ describe('every language says the same things', () => {
   });
 
   it.each(TRANSLATED)('%s keeps every placeholder, in every plural form', (language) => {
-    const expected = new Map([...strings('en')].map(([key, text]) => [stem(key), placeholders(text)]));
+    const expected = new Map(
+      [...strings('en')].map(([key, text]) => [stem(key), placeholders(text)]),
+    );
     for (const [key, text] of strings(language)) {
       expect(placeholders(text), key).toEqual(expected.get(stem(key)));
     }
@@ -86,6 +88,20 @@ describe('i18next serves them', () => {
       expect(text).not.toBe('enrollments.pendingCount');
     }
   });
+
+  /**
+   * The repository this is published from is configuration, because it can change hands.
+   * A placeholder misspelt in one language ships that language a literal `{{repo}}`.
+   */
+  it.each(SUPPORTED_LANGUAGES)(
+    '%s puts the repository into the publishing note',
+    async (language) => {
+      const i18n = await instance(language);
+      const text = i18n.t('integration.notPublished', { repo: 'someone/visnyk' });
+      expect(text, language).toContain('someone/visnyk');
+      expect(text, language).not.toContain('{{');
+    },
+  );
 
   it('picks the Ukrainian form the number actually calls for', async () => {
     const i18n = await instance('uk');

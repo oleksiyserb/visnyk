@@ -15,6 +15,10 @@ services:
       retries: 20
 
   api:
+    # Named as well as built: `build` is for a host that builds its own, `image` is what a
+    # deploy pulls. Both halves are configuration -- the repository can change hands, and
+    # nothing here should have to be edited when it does.
+    image: ${VISNYK_IMAGE:-visnyk-api}:${VISNYK_IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: apps/api/Dockerfile

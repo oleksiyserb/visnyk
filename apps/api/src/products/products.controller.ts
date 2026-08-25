@@ -250,6 +250,7 @@ export class ProductsController {
       product.slug,
       this.config.VISNYK_PUBLIC_URL,
       this.config.VISNYK_MANIFEST_KEY,
+      this.config.VISNYK_SOURCE_REPO,
     );
   }
 

@@ -86,6 +86,77 @@ Run it on the host, as somebody who already has the machine. It is deliberately 
 endpoint: an unauthenticated way to replace an administrator's password is the thing this
 server exists to not have.
 
+## Deploying automatically
+
+A version tag is the only thing that reaches the server. `.github/workflows/deploy.yml`
+builds the image once, pushes it to `ghcr.io/<owner>/visnyk-api`, and the host pulls it —
+so what runs in production is the artifact CI tested, not one the server built for itself.
+
+### On the server, once
+
+```bash
+sudo mkdir -p /srv/visnyk && cd /srv/visnyk
+```
+
+Put `.env` there and obtain the certificate as in the first deploy above. The host needs
+Docker, the compose file and `deploy/` — which the workflow keeps in step — and nothing
+else: no clone, no Node, no pnpm.
+
+Log in to the registry once, with a token that may only read packages:
+
+```bash
+docker login ghcr.io -u <your-github-user>
+```
+
+### In the repository
+
+Secrets:
+
+| | |
+|---|---|
+| `VPS_HOST` | address the workflow connects to |
+| `VPS_USER` | the account it connects as |
+| `VPS_SSH_KEY` | its private key, whose public half is in that account's `authorized_keys` |
+| `VPS_HOST_KEY` | the server's public host key, one `known_hosts` line |
+
+`VPS_HOST_KEY` is what keeps the deploy from trusting whatever answers on the day.
+Read it off the server with `ssh-keyscan <host>`, once, and check it against
+`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` there.
+
+Variables, all optional: `VPS_PORT` (22), `VPS_PATH` (`/srv/visnyk`), and `VISNYK_HOST`,
+which if set makes the workflow check the console answers afterwards.
+
+### Deploying
+
+```bash
+git tag v1.0.1 && git push origin v1.0.1
+```
+
+Rolling back is the same pull with an older tag:
+
+```bash
+VISNYK_IMAGE_TAG=v1.0.0 deploy/remote-update.sh
+```
+
+Every version stays in the registry, so this is always available.
+
+## Transferring the repository
+
+Nothing in the code names the account that owns it — `apps/api/src/ops/owner-not-baked-in.test.ts`
+fails if that changes. The deploy workflow reads the owner from the repository it runs in,
+and the console reads it from configuration. What is left is:
+
+- **`VISNYK_SOURCE_REPO` in `.env`** — the console quotes it when it tells a developer to
+  use `uses: <owner>/visnyk@v1`. Unset it and the page explains the CLI instead.
+- **`VISNYK_IMAGE` in `.env`** — only if you pull by hand; the workflow passes its own.
+- **The registry**: packages move with the repository, but the first deploy under the new
+  owner pushes to a new path, so `docker login` again on the host.
+- **Prose**: `README.md`, this file and `docs/examples/` quote a concrete owner because a
+  reader needs something to copy. They are wrong after a transfer and nothing enforces it.
+
+Anything that already installed a client keeps working: a client pins keys and a server
+URL, neither of which is a repository.
+
 ## Backups
 
 Visnyk's state is in two places that must be restored together: artifact bytes on the

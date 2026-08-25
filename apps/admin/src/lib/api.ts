@@ -296,6 +296,8 @@ export interface Installation {
 export interface Integration {
   productSlug: string;
   serverUrl: string;
+  /** `owner/repo` of the Visnyk source, or null when the server has not been told. */
+  sourceRepo: string | null;
   serverKeys: Record<string, string>;
   releaseKeys: Record<string, string>;
   endpoints: Record<string, string>;

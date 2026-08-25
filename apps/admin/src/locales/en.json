@@ -251,7 +251,8 @@
     "protocolVectors": "prepared inputs with known-correct answers, covering the places ports go wrong.",
     "protocolPorts": "three implementations that all pass them, to read alongside.",
     "protocolConformance": "Run the vectors against your port before trusting it. Three implementations pass all of them; if yours does not, it has a hole.",
-    "notPublished": "Not published to a registry, so this does not resolve. In GitHub Actions use the action instead — `uses: oleksiyserb/visnyk@v1` — which needs nothing installed. Elsewhere, run it from a checkout of the Visnyk repository."
+    "notPublished": "Not published to a registry, so this does not resolve. In GitHub Actions use the action instead — `uses: {{repo}}@v1` — which needs nothing installed. Elsewhere, run it from a checkout of the Visnyk repository.",
+    "notPublishedNoRepo": "Not published to a registry, so this does not resolve. Run it from a checkout of the Visnyk repository, or set VISNYK_SOURCE_REPO so this page can name the GitHub action."
   },
   "settings": {
     "product": "Product",
