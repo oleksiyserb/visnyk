@@ -7,7 +7,7 @@ Three implementations exist to read alongside it:
 
 - [clients/cpp](../clients/cpp) — the verification core in C++, no dependencies, crypto
   behind a two-method interface. Written for Qt applications.
-- [docs/examples/visnyk_client.py](./examples/visnyk_client.py) — ~230 lines, stdlib plus
+- [clients/python](../clients/python) — ~230 lines, stdlib plus
   `cryptography`. The clearest thing to port from.
 - [packages/client-sdk](../packages/client-sdk) — the TypeScript version, for Electron.
 
@@ -27,11 +27,11 @@ else. In particular it does not trust the server it is talking to.
 
 That gives three guarantees, and each costs one specific check:
 
-| Threat | Check |
-|---|---|
-| Server serves a build nobody signed | Verify the release signature against the pinned key |
-| Server replays an old, vulnerable build it once signed | Reject a manifest serial below one already accepted |
-| Bytes altered in transit or at rest | Compare SHA-256 against the hash *inside* the signature |
+| Threat                                                 | Check                                                   |
+| ------------------------------------------------------ | ------------------------------------------------------- |
+| Server serves a build nobody signed                    | Verify the release signature against the pinned key     |
+| Server replays an old, vulnerable build it once signed | Reject a manifest serial below one already accepted     |
+| Bytes altered in transit or at rest                    | Compare SHA-256 against the hash _inside_ the signature |
 
 Skip any of them and the corresponding guarantee is gone. They are not optional layers.
 
@@ -142,7 +142,7 @@ from `403 enrollment.pending_approval` to `200` on its own once an admin decides
 user re-types nothing.
 
 Store `token` as securely as your platform allows; it is this machine's credential. Each
-call issues a *new* Installation, so call it once per machine, not once per launch after
+call issues a _new_ Installation, so call it once per machine, not once per launch after
 you already hold a token.
 
 Failure codes worth branching on: `enrollment.pending_approval` (wait),
@@ -187,12 +187,12 @@ Called on first boot, and only when no credential is stored.
 **Store the token in non-volatile storage before doing anything else with it.** It is this
 board's credential, and there is no second copy — the server keeps only its hash.
 
-| Failure | Means |
-|---|---|
-| `401 device.provisioning_key_invalid` | wrong key, or one that has been retired |
-| `409 device.already_provisioned` | this hardware id has a credential; an admin must unlock the board |
-| `403 device.revoked` | this board has been cut off, permanently |
-| `429 auth.rate_limited` | too many refused attempts from this address |
+| Failure                               | Means                                                             |
+| ------------------------------------- | ----------------------------------------------------------------- |
+| `401 device.provisioning_key_invalid` | wrong key, or one that has been retired                           |
+| `409 device.already_provisioned`      | this hardware id has a credential; an admin must unlock the board |
+| `403 device.revoked`                  | this board has been cut off, permanently                          |
+| `429 auth.rate_limited`               | too many refused attempts from this address                       |
 
 `409` is the normal answer to a board that provisions when it already has a credential, so
 **do not call this on every boot.** Call it when storage is empty. A board that has
@@ -231,10 +231,10 @@ Header: `Authorization: Bearer <installation token>`.
 
 Query parameters:
 
-| Parameter | Purpose |
-|---|---|
-| `target` | which build variant this copy is |
-| `version` | what is installed now |
+| Parameter    | Purpose                                    |
+| ------------ | ------------------------------------------ |
+| `target`     | which build variant this copy is           |
+| `version`    | what is installed now                      |
 | `serverKeys` | comma-separated key ids this build accepts |
 
 All three are how an admin sees the state of the fleet. `serverKeys` in particular is what
@@ -263,8 +263,12 @@ unknown, never as ready.
           "version": "1.4.2",
           "releasedAt": "2026-08-01T00:00:00.000Z",
           "artifacts": [
-            { "target": "windows-x64", "filename": "Setup.exe",
-              "sizeBytes": 31457280, "sha256": "c706…" }
+            {
+              "target": "windows-x64",
+              "filename": "Setup.exe",
+              "sizeBytes": 31457280,
+              "sha256": "c706…"
+            }
           ]
         },
         "signature": "…86 chars…",
@@ -282,8 +286,7 @@ unknown, never as ready.
           "version": "2026.08.19",
           "releasedAt": "2026-08-19T00:00:00.000Z",
           "artifacts": [
-            { "target": "esp32", "filename": "sensor.bin",
-              "sizeBytes": 1048576, "sha256": "41ba…" }
+            { "target": "esp32", "filename": "sensor.bin", "sizeBytes": 1048576, "sha256": "41ba…" }
           ]
         },
         "signature": "…86 chars…",
@@ -320,6 +323,7 @@ Run these in order. Any failure means: do not install anything from this respons
    Pin a set, not one key. It costs nothing while there is one entry, and it is the only
    thing that lets the server's key ever be replaced — see
    [ADR-0009](./adr/0009-server-key-rotation-by-client-key-set.md).
+
 3. **Expiry.** If `expiresAt` + clock skew < now → reject (`auth.token_expired`). Allow
    about 300 s of skew.
 4. **Rollback.** If `serial` < the highest serial you have ever accepted → reject. Persist
@@ -334,7 +338,7 @@ Run these in order. Any failure means: do not install anything from this respons
      `manifest.carries` → reject. Someone spliced in a release from another product. A
      firmware entry is legitimate **only** when the manifest declares it, and `carries` is
      inside the server signature, so it cannot be added on the way through.
-5. **Persist** the accepted serial.
+6. **Persist** the accepted serial.
 
 ### Firmware a build was made against
 
@@ -405,11 +409,11 @@ implement the three calls below. Credential: `Authorization: Bearer vsnk_ci_…`
 
 1. `POST /ci/{slug}/uploads` with `{target, filename, sizeBytes, sha256}` → `{uploadId}`.
 2. `PUT /ci/{slug}/uploads/{uploadId}?offset=N` with `Content-Type:
-   application/octet-stream` and the raw chunk. `offset` must equal the bytes already
+application/octet-stream` and the raw chunk. `offset` must equal the bytes already
    stored; the response returns `receivedBytes`, which is where the next chunk goes. A
    dropped connection is resumed by re-sending from `receivedBytes`.
 3. `POST /ci/{slug}/releases` with `{release: <signed descriptor>, uploads: {target:
-   uploadId}}`.
+uploadId}}`.
 
 If the Product carries Firmware, the descriptor must name a version for **every** one of
 them, and each must already be published. `visnyk-sign` takes `--firmware

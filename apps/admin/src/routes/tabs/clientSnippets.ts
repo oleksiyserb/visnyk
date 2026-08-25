@@ -77,7 +77,7 @@ function python(context: SnippetContext): ClientSnippets {
 
   return {
     create: [
-      '# docs/examples/visnyk_client.py — copy it in; it has no dependency beyond',
+      '# pip install "visnyk-client @ git+ssh://git@github.com/oleksiyserb/visnyk.git#subdirectory=clients/python"',
       '# `cryptography`, so it drops into a PySide or PyQt application unchanged.',
       'from pathlib import Path',
       'from visnyk_client import VisnykClient, VisnykError',

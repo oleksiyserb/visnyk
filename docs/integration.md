@@ -168,7 +168,7 @@ What each language actually gets:
 |            | What ships                                                              | What you write        |
 | ---------- | ----------------------------------------------------------------------- | --------------------- |
 | TypeScript | `@visnyk/client-sdk`, the whole chain                                   | the three calls below |
-| Python     | `docs/examples/visnyk_client.py`, the whole chain                       | the same three calls  |
+| Python     | `clients/python`, the whole chain                                       | the same three calls  |
 | C++        | `clients/cpp`, verification only — no HTTP, no storage, no dependencies | the fetching, with Qt |
 
 The C++ core is deliberately not a client: it takes a parsed manifest and pinned keys and
@@ -182,7 +182,7 @@ signature chain and the rollback checks.
 
 - **C++/Qt** — use [clients/cpp](../clients/cpp). It does the verification chain and leaves
   HTTP and the choice of crypto library to you, which is what a Qt application wants.
-- **Python/Qt** — [docs/examples/visnyk_client.py](./examples/visnyk_client.py) is a
+- **Python/Qt** — [clients/python](../clients/python) is a
   complete client in about 230 lines.
 - **Anything else** — [the protocol](./protocol.md), then run the
   [conformance vectors](./conformance/) before you trust the port.
