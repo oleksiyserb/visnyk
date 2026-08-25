@@ -12,6 +12,7 @@ export const ERROR_CODES = [
   'auth.invalid_credentials',
   'auth.totp_required',
   'auth.totp_invalid',
+  'auth.totp_reused',
   'auth.reauth_required',
   'auth.token_expired',
   'auth.token_revoked',

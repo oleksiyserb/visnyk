@@ -1,5 +1,6 @@
 import { relations, sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   index,
   inet,
@@ -32,6 +33,11 @@ export const users = pgTable(
     totpSecret: text(),
     /** A replacement being set up. The current one keeps working until this is confirmed. */
     pendingTotpSecret: text(),
+    /**
+     * The last TOTP step this account spent. A code stays arithmetically valid for up to
+     * ninety seconds, so without this the same six digits are accepted twice.
+     */
+    lastTotpStep: bigint({ mode: 'number' }),
     totpConfirmedAt: timestamp({ withTimezone: true }),
     isServerAdmin: boolean().notNull().default(false),
     status: userStatusEnum().notNull().default('active'),
