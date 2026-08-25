@@ -66,7 +66,10 @@ function Carries({ slug }: { slug: string }) {
 
       <Collection query={carries} empty={t('firmware.empty')}>
         {(rows) => (
-          <Table head={[t('products.name'), t('versions.versioning'), t('product.releases'), '']}>
+          <Table
+            widths={['45%', '20%', '15%', '20%']}
+            head={[t('products.name'), t('versions.versioning'), t('product.releases'), '']}
+          >
             {rows.map((item) => (
               <Row key={item.id}>
                 <Cell>
@@ -130,7 +133,7 @@ function CarriedBy({ slug }: { slug: string }) {
     <Card title={t('firmware.carriedBy')}>
       <Collection query={carriers} empty={t('firmware.carriedByNobody')}>
         {(rows) => (
-          <Table head={[t('products.name'), '']}>
+          <Table widths={['70%', '30%']} head={[t('products.name'), '']}>
             {rows.map((item) => (
               <Row key={item.id}>
                 <Cell>

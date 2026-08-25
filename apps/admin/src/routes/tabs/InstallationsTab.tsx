@@ -36,6 +36,7 @@ export function InstallationsTab({ slug }: { slug: string }) {
       <Collection query={installations} empty={t('installations.empty')}>
         {(rows) => (
           <Table
+            widths={['18%', '16%', '12%', '12%', '14%', '14%', '14%']}
             head={[
               t('installations.member'),
               t('installations.machine'),

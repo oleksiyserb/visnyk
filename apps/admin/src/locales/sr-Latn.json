@@ -201,7 +201,8 @@
     "cancel": "Otkaži",
     "close": "Zatvori",
     "search": "Pretraga",
-    "none": "—"
+    "none": "—",
+    "more": "Više"
   },
   "integration": {
     "step1": "Podesite proizvod",
@@ -290,7 +291,6 @@
     "empty": "Ovde još nema nikoga.",
     "search": "Pretraga po korisničkom imenu, e-mailu ili imenu",
     "user": "Korisnik",
-    "roles": "Uloge",
     "access": "Pristup",
     "lastLogin": "Poslednja prijava",
     "serverAdmin": "Admin servera",
@@ -303,9 +303,9 @@
     "noTotp": "Bez 2FA",
     "suspend": "Suspenduj",
     "reactivate": "Reaktiviraj",
-    "grantServerAdmin": "Postavi za admina servera",
-    "revokeServerAdmin": "Ukloni admina servera",
-    "revokeSessions": "Odjavi svuda",
+    "grantServerAdmin": "Postavi za admina",
+    "revokeServerAdmin": "Ukloni admina",
+    "revokeSessions": "Prekini sesije",
     "resetTotp": "Resetuj 2FA",
     "never": "nikad",
     "you": "vi",
@@ -313,11 +313,13 @@
     "filterActive": "Aktivni",
     "filterSuspended": "Suspendovani",
     "loadMore": "Učitaj još",
-    "createTitle": "Otvori nalog",
+    "createTitle": "Kreiraj korisnika",
     "create": "Dodaj osobu",
     "createHint": "Otvara nalog. Još nema nikakav kredencijal dok se ne prijavi ili mu ga ne postavite, ni pristup dok mu ga neko ne odobri.",
     "identifier": "Prijava",
-    "fullName": "Puno ime"
+    "fullName": "Puno ime",
+    "role": "Uloga",
+    "roleMember": "Član"
   },
   "audit": {
     "title": "Dnevnik revizije",

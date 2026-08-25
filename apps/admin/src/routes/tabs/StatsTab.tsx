@@ -39,9 +39,7 @@ export function StatsTab({ slug }: { slug: string }) {
             label={t('stats.onLatest', { version: data.latestVersion ?? t('common.none') })}
             value={adoption === null ? t('common.none') : `${adoption}%`}
             hint={
-              adoption === null
-                ? undefined
-                : `${data.onLatest} / ${data.installationsReporting}`
+              adoption === null ? undefined : `${data.onLatest} / ${data.installationsReporting}`
             }
           />
           <Figure label={t('stats.reporting')} value={data.installationsReporting} />
@@ -68,7 +66,10 @@ export function StatsTab({ slug }: { slug: string }) {
 
       <Card title={t('stats.installedVersions')}>
         {data.installedVersions.length > 0 ? (
-          <Table head={[t('installations.version'), t('product.installations'), '']}>
+          <Table
+            widths={['40%', '30%', '30%']}
+            head={[t('installations.version'), t('product.installations'), '']}
+          >
             {data.installedVersions.map((row) => (
               <Row key={row.label}>
                 <Cell className="tabular font-medium">

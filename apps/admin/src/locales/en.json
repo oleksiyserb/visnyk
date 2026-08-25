@@ -199,7 +199,8 @@
     "cancel": "Cancel",
     "close": "Close",
     "search": "Search",
-    "none": "—"
+    "none": "—",
+    "more": "More"
   },
   "integration": {
     "step1": "Set the product up",
@@ -287,7 +288,6 @@
     "empty": "Nobody here yet.",
     "search": "Search by login, email or name",
     "user": "User",
-    "roles": "Roles",
     "access": "Access",
     "lastLogin": "Last login",
     "serverAdmin": "Server admin",
@@ -298,9 +298,9 @@
     "noTotp": "No 2FA",
     "suspend": "Suspend",
     "reactivate": "Reactivate",
-    "grantServerAdmin": "Make server admin",
-    "revokeServerAdmin": "Remove server admin",
-    "revokeSessions": "Sign out everywhere",
+    "grantServerAdmin": "Make admin",
+    "revokeServerAdmin": "Remove admin",
+    "revokeSessions": "End sessions",
     "resetTotp": "Reset 2FA",
     "never": "never",
     "you": "you",
@@ -308,11 +308,13 @@
     "filterActive": "Active",
     "filterSuspended": "Suspended",
     "loadMore": "Load more",
-    "createTitle": "Open an account",
+    "createTitle": "Create a user",
     "create": "Add a person",
     "createHint": "Opens the account. They still hold no credential until they enrol or you set one, and no access until somebody grants it.",
     "identifier": "Login",
-    "fullName": "Full name"
+    "fullName": "Full name",
+    "role": "Role",
+    "roleMember": "Member"
   },
   "audit": {
     "title": "Audit log",
