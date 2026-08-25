@@ -336,6 +336,26 @@ Run these in order. Any failure means: do not install anything from this respons
      inside the server signature, so it cannot be added on the way through.
 5. **Persist** the accepted serial.
 
+### Firmware a build was made against
+
+A Release of an application that carries Firmware names the Firmware versions it ships
+with, inside its own signature:
+
+```json
+"firmware": [
+  { "productSlug": "sensor-firmware-91b2c4", "version": "2026.08.20" }
+]
+```
+
+The server offers those versions rather than whatever was published most recently, so a
+flasher is never handed firmware it was never built against. Nothing is asked of the
+client: the entries in `releases` are already the right ones, and the field is there so
+you can show a person which firmware goes with the update they are being offered.
+
+A release published before this existed has no `firmware` and keeps the older answer —
+the last few versions, with the client choosing. See
+[ADR-0018](./adr/0018-a-release-pins-the-firmware-it-ships-with.md).
+
 ### Choosing an update
 
 Decide **which Product** you are asking about first: the one you fetched the manifest for,
@@ -389,6 +409,12 @@ Only needed if you are not using `@visnyk/manifest`. Credential:
    dropped connection is resumed by re-sending from `receivedBytes`.
 3. `POST /ci/{slug}/releases` with `{release: <signed descriptor>, uploads: {target:
    uploadId}}`.
+
+If the Product carries Firmware, the descriptor must name a version for **every** one of
+them, and each must already be published. `visnyk-sign` takes `--firmware
+<slug>=<version>`, repeated. The publish is refused with `release.firmware_not_pinned`,
+`release.firmware_not_carried` or `release.firmware_version_missing` — so publish the
+firmware first, then the application that ships it.
 
 The server refuses the publish unless the signature is by a key registered on that
 Product, the signature verifies, every uploaded artifact hashes to exactly what the

@@ -29,6 +29,8 @@ jobs:
           npm ci
           npm run build
 
+      # A Product that carries firmware adds `--firmware <slug>=<version>` for every one
+      # of them, or the publish is refused. Publish the firmware first. See ADR-0018.
       - name: Sign the release
         env:
           VISNYK_SIGNING_KEY: ${{ secrets.VISNYK_SIGNING_KEY }}

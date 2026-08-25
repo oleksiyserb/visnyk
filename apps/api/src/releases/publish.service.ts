@@ -14,6 +14,7 @@ import { ApiException } from '../common/api-exception.js';
 import { DATABASE, type Database } from '../db/client.js';
 import {
   artifacts,
+  productDependencies,
   productSigningKeys,
   products,
   releases,
@@ -165,6 +166,7 @@ export class PublishService {
     if (!verified.ok) throw ApiException.badRequest(verified.code, verified.details);
 
     await this.checkVersionScheme(productId, descriptor);
+    await this.checkFirmwarePins(productId, descriptor);
     const uniqueKey = versionKey(descriptor.versioning, descriptor.version);
 
     const [clash] = await this.db
@@ -223,6 +225,53 @@ export class PublishService {
 
       return { id: release!.id, version: descriptor.version, channel: descriptor.channel };
     });
+  }
+
+  /**
+   * A build that ships firmware says which firmware, by version, and says it for every
+   * Firmware the Product carries. Otherwise an application released last year is handed
+   * whatever firmware was published this morning, which it was never built against.
+   * See ADR-0018.
+   */
+  private async checkFirmwarePins(productId: string, descriptor: ReleaseDescriptor) {
+    const carried = await this.db
+      .select({ id: products.id, slug: products.slug })
+      .from(productDependencies)
+      .innerJoin(products, eq(products.id, productDependencies.dependsOnId))
+      .where(eq(productDependencies.productId, productId));
+
+    const pinned = new Map((descriptor.firmware ?? []).map((f) => [f.productSlug, f.version]));
+
+    const stray = [...pinned.keys()].filter((slug) => !carried.some((c) => c.slug === slug));
+    if (stray.length > 0) {
+      throw ApiException.badRequest('release.firmware_not_carried', { firmware: stray });
+    }
+
+    const missing = carried.filter((c) => !pinned.has(c.slug)).map((c) => c.slug);
+    if (missing.length > 0) {
+      throw ApiException.badRequest('release.firmware_not_pinned', { firmware: missing });
+    }
+
+    for (const item of carried) {
+      const version = pinned.get(item.slug)!;
+      const [found] = await this.db
+        .select({ id: releases.id })
+        .from(releases)
+        .where(
+          and(
+            eq(releases.productId, item.id),
+            eq(releases.version, version),
+            eq(releases.status, 'published'),
+          ),
+        )
+        .limit(1);
+      if (!found) {
+        throw ApiException.badRequest('release.firmware_version_missing', {
+          productSlug: item.slug,
+          version,
+        });
+      }
+    }
   }
 
   /**

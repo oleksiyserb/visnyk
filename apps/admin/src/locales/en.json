@@ -91,7 +91,8 @@
     "noArtifacts": "This release has no files.",
     "expand": "Show the files in this release",
     "collapse": "Hide files",
-    "notes": "Changelog"
+    "notes": "Changelog",
+    "shipsFirmware": "Ships with firmware"
   },
   "enrollments": {
     "empty": "Nobody has asked for access yet.",
