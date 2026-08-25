@@ -67,7 +67,8 @@
     "access": "Keys & CI",
     "settings": "Settings",
     "integration": "Integration",
-    "stats": "Statistics"
+    "stats": "Statistics",
+    "devices": "Devices"
   },
   "releases": {
     "empty": "Nothing published yet. Releases arrive from CI or the admin upload.",
@@ -201,7 +202,8 @@
     "close": "Close",
     "search": "Search",
     "none": "—",
-    "more": "More"
+    "more": "More",
+    "done": "Done"
   },
   "integration": {
     "step1": "Set the product up",
@@ -468,5 +470,32 @@
     "companyExample": "Acme Instruments",
     "phoneExample": "+380 44 123 45 67",
     "phoneHint": "Digits, spaces and + ( ) - only."
+  },
+  "devices": {
+    "title": "Fleet",
+    "empty": "No board has provisioned yet.",
+    "board": "Board",
+    "target": "Target",
+    "version": "Version",
+    "channel": "Channel",
+    "suspend": "Suspend",
+    "restore": "Restore",
+    "revoke": "Revoke",
+    "allowReprovision": "Allow a reflash",
+    "awaitingReflash": "May provision again",
+    "refused_one": "{{count}} refused attempt",
+    "refused_other": "{{count}} refused attempts",
+    "hint": "A device is one board that fetches for itself, with nobody behind it. It identifies itself with the id its part was born with and holds a credential of its own, so cutting one off leaves the rest of the fleet alone. A claimed board provisions once: a second attempt is refused and counted here, and you unlock the one board that was genuinely reflashed.",
+    "keysTitle": "Provisioning keys",
+    "keysEmpty": "No provisioning key. No board can provision until there is one.",
+    "keyPrefix": "Key",
+    "lastUsed": "Last used",
+    "neverUsed": "never",
+    "addKey": "New key",
+    "labelHint": "Which image carries it, so a leak can be traced to a batch.",
+    "labelExample": "camera v3 factory image",
+    "keyIssued": "The provisioning key",
+    "keyIssuedWarning": "Shown once. Compile it into the firmware image; the server keeps only its hash and cannot show it again. It is not a credential — a board exchanges it once for one of its own.",
+    "keysHint": "One key per firmware image, shared by every unit of it. Retiring a key stops new boards provisioning with it and leaves the boards that already did untouched."
   }
 }
