@@ -37,6 +37,24 @@ export function ArtifactList({ slug, version }: { slug: string; version: string 
         </div>
       ) : null}
 
+      {descriptor?.firmware && descriptor.firmware.length > 0 ? (
+        <div>
+          <h4 className="mb-1 text-xs font-medium text-muted">{t('releases.shipsFirmware')}</h4>
+          <ul className="flex flex-wrap gap-2">
+            {descriptor.firmware.map((item) => (
+              <li
+                key={item.productSlug}
+                className="rounded-[--radius-sm] border border-line px-2 py-0.5 font-mono text-xs"
+              >
+                {item.productSlug}
+                <span className="text-muted"> @ </span>
+                <span className="text-ink">{item.version}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {artifacts.length === 0 ? (
         <p className="text-xs text-faint">{t('releases.noArtifacts')}</p>
       ) : (

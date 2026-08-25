@@ -10,6 +10,7 @@ import {
   RELEASE_DESCRIPTOR_SCHEMA,
   SignedReleaseDescriptor,
   type DescriptorArtifact,
+  type DescriptorFirmware,
   type ReleaseDescriptor,
 } from '@visnyk/schemas';
 import { digestFile } from './hash.js';
@@ -30,6 +31,7 @@ const USAGE = `visnyk-sign — build and sign a Release Descriptor
   sign --product <slug> --version <version>
        [--versioning semver|date] [--channel stable|beta]
        --artifact <target>=<path> [--artifact ...]
+       [--firmware <slug>=<version> ...]
        [--notes-file <path>] [--released-at <iso>] [--out <path>]
       Reads the private key from VISNYK_SIGNING_KEY.
 
@@ -64,6 +66,7 @@ async function sign(argv: string[]): Promise<void> {
       versioning: { type: 'string', default: 'semver' },
       channel: { type: 'string', default: 'stable' },
       artifact: { type: 'string', multiple: true, default: [] },
+      firmware: { type: 'string', multiple: true, default: [] },
       'notes-file': { type: 'string' },
       'released-at': { type: 'string' },
       out: { type: 'string', default: 'release.json' },
@@ -91,6 +94,13 @@ async function sign(argv: string[]): Promise<void> {
     artifacts.push({ target, filename: basename(path), sizeBytes, sha256 });
   }
 
+  // Which firmware this build was made against, pinned inside the signature. ADR-0018.
+  const firmware: DescriptorFirmware[] = values.firmware.map((entry) => {
+    const separator = entry.indexOf('=');
+    if (separator < 1) throw new Error(`--firmware must be <slug>=<version>, got "${entry}"`);
+    return { productSlug: entry.slice(0, separator), version: entry.slice(separator + 1) };
+  });
+
   const notes = values['notes-file'] ? await readFile(values['notes-file'], 'utf8') : undefined;
 
   const descriptor: ReleaseDescriptor = {
@@ -102,6 +112,7 @@ async function sign(argv: string[]): Promise<void> {
     releasedAt: values['released-at'] ?? new Date().toISOString(),
     ...(notes !== undefined ? { notes } : {}),
     artifacts,
+    ...(firmware.length > 0 ? { firmware } : {}),
   };
 
   const signed = signDescriptor(descriptor, seed);
