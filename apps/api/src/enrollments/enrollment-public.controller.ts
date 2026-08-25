@@ -7,7 +7,16 @@ import type { AuthenticatedRequest } from '../auth/decorators.js';
 import { OidcService } from '../auth/oidc/oidc.service.js';
 import { EnrollmentPublicService } from './enrollment-public.service.js';
 
-const Identifier = z.string().min(1).max(254).trim();
+// Trimmed of surrounding whitespace, then held to visible characters only: this reaches
+// notification email bodies and the audit log's actor label, where a newline or control
+// character would be content injection into a line somebody else reads.
+const Identifier = z
+  .string()
+  .min(1)
+  .max(254)
+  .trim()
+  // eslint-disable-next-line no-control-regex -- rejecting control characters is the point
+  .regex(/^[^\s\u0000-\u001f\u007f]+$/, 'no spaces or control characters');
 /** Generated on the client and never reused; 32 random bytes as base64url. */
 const ClaimSecret = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const Password = z.string().min(8).max(1024);

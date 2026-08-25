@@ -32,7 +32,19 @@ async function bootstrap(): Promise<void> {
     );
 
   await app.register(cookie);
-  await app.register(helmet, { contentSecurityPolicy: false });
+  // This process serves JSON and file redirects, never a document that loads sub-resources.
+  // A `default-src 'none'` policy costs nothing here and is the backstop if a response ever
+  // reflects HTML: the admin SPA carries its own, richer policy from nginx. See ADR-0006.
+  await app.register(helmet, {
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        'default-src': ["'none'"],
+        'frame-ancestors': ["'none'"],
+        'base-uri': ["'none'"],
+      },
+    },
+  });
   app.useGlobalFilters(new ApiExceptionFilter());
   app.enableShutdownHooks();
 

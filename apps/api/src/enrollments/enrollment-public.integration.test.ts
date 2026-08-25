@@ -108,7 +108,11 @@ describe('register', () => {
       requiredFields: ['email', 'company'],
     });
     await expect(
-      publicService.register(product.slug, { identifier: 'ada', claimSecret: secret(), fields: {} }),
+      publicService.register(product.slug, {
+        identifier: 'ada',
+        claimSecret: secret(),
+        fields: {},
+      }),
     ).rejects.toMatchObject({
       code: 'enrollment.missing_required_fields',
       details: { missing: ['email', 'company'] },
@@ -118,7 +122,11 @@ describe('register', () => {
   it('refuses when self-enrollment is closed', async () => {
     const product = await productWith({ allowSelfEnrollment: false });
     await expect(
-      publicService.register(product.slug, { identifier: 'ada', claimSecret: secret(), fields: {} }),
+      publicService.register(product.slug, {
+        identifier: 'ada',
+        claimSecret: secret(),
+        fields: {},
+      }),
     ).rejects.toMatchObject({ code: 'enrollment.closed' });
   });
 
@@ -128,6 +136,33 @@ describe('register', () => {
     await publicService.register(a.slug, { identifier: 'ada', claimSecret: secret(), fields: {} });
     await expect(
       publicService.register(b.slug, { identifier: 'ADA', claimSecret: secret(), fields: {} }),
+    ).rejects.toMatchObject({ code: 'enrollment.identifier_taken' });
+  });
+
+  it('will not let a password enrollment claim an existing passwordless account', async () => {
+    // 'ada' exists with no password, opened on a product that asks for none.
+    const open = await productWith({});
+    await publicService.register(open.slug, {
+      identifier: 'ada',
+      claimSecret: secret(),
+      fields: {},
+    });
+
+    // A stranger cannot claim that identity by enrolling with a password of their own: an
+    // account with no password has nothing to prove ownership against.
+    const guarded = await productWith({
+      collectFields: ['email'],
+      requiredFields: ['email'],
+      requiresPassword: true,
+      requiresApproval: false,
+    });
+    await expect(
+      publicService.register(guarded.slug, {
+        identifier: 'ADA',
+        claimSecret: secret(),
+        password: 'a-long-enough-password',
+        fields: { email: 'ada@company.com' },
+      }),
     ).rejects.toMatchObject({ code: 'enrollment.identifier_taken' });
   });
 });
@@ -189,9 +224,9 @@ describe('activate', () => {
       claimSecret: secret(),
       fields: {},
     });
-    await expect(
-      publicService.activate(product.slug, { identifier: 'ada' }),
-    ).rejects.toMatchObject({ code: 'enrollment.claim_invalid' });
+    await expect(publicService.activate(product.slug, { identifier: 'ada' })).rejects.toMatchObject(
+      { code: 'enrollment.claim_invalid' },
+    );
   });
 
   it('reports suspension and revocation distinctly, so a client can explain itself', async () => {
