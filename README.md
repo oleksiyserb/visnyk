@@ -96,9 +96,43 @@ interface from `apps/admin/dist`, which `pnpm build` produces.
 There is no `npx visnyk`: the server keeps a database and a pile of artifacts, so it is a
 container and a volume rather than a command.
 
+## Using the client in another product
+
+The verification core is consumed straight from this repository. There is nothing to
+publish and nothing to copy, which matters more than convenience: a copied verification
+core drifts, and a drifted one is a hole nobody is looking at.
+
+**C++/Qt** — CMake takes the subdirectory directly:
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(visnyk
+  GIT_REPOSITORY git@github.com:oleksiyserb/visnyk.git
+  GIT_TAG v1
+  SOURCE_SUBDIR clients/cpp
+)
+FetchContent_MakeAvailable(visnyk)
+target_link_libraries(your_app PRIVATE visnyk_client)
+```
+
+**Python** — pip takes it the same way:
+
+```bash
+pip install "visnyk-client @ git+ssh://git@github.com/oleksiyserb/visnyk.git@v1#subdirectory=clients/python"
+```
+
+**Electron/TypeScript** — `packages/client-sdk`, the same repository, the same tag.
+
+Pin a tag rather than a branch, so a protocol change is something a product takes
+deliberately. Then run the vectors against whatever you built:
+
+```bash
+python docs/conformance/run.py
+```
+
 ## Publishing from another repository
 
-This repository *is* the action. A product's pipeline says:
+This repository _is_ the action. A product's pipeline says:
 
 ```yaml
 - uses: oleksiyserb/visnyk@v1
@@ -154,19 +188,19 @@ publishes the Release; Visnyk stores the signature but cannot produce one.
 Routes are split by prefix so the admin surface can be taken private with one nginx rule
 (see [ADR-0006](./docs/adr/0006-public-admin-surface.md)).
 
-| Prefix | Caller | Notes |
-|---|---|---|
-| `/admin/auth/*` | staff | password, then mandatory TOTP; `elevate` opens the re-auth window |
-| `/admin/products/*` | Server Admin, Product Admin | products, admins, signing keys, publishers |
-| `/admin/products/:slug/releases/*` | Product Admin | list, inspect, yank, unyank |
-| `/admin/products/:slug/enrollments/*` | Product Admin | approve, suspend, revoke, set channel |
-| `/admin/products/:slug/installations` | Product Admin | reported versions, revoke a machine |
-| `/admin/products/:slug/devices` | Product Admin | the fleet; suspend, revoke, unlock a reflash |
-| `/admin/products/:slug/provisioning-keys` | Product Admin | the key compiled into a firmware image |
-| `/enroll/:slug/*` | anyone with the link | register, activate, sign in |
-| `/device/:slug/provision` | an unprovisioned board | a shared key, exchanged once for its own |
-| `/d/:slug/manifest.json` | Installation, Member, Device | signed manifest |
-| `/d/:slug/artifact/:id` | signed URL only | no bearer token; the URL is the credential |
+| Prefix                                    | Caller                       | Notes                                                             |
+| ----------------------------------------- | ---------------------------- | ----------------------------------------------------------------- |
+| `/admin/auth/*`                           | staff                        | password, then mandatory TOTP; `elevate` opens the re-auth window |
+| `/admin/products/*`                       | Server Admin, Product Admin  | products, admins, signing keys, publishers                        |
+| `/admin/products/:slug/releases/*`        | Product Admin                | list, inspect, yank, unyank                                       |
+| `/admin/products/:slug/enrollments/*`     | Product Admin                | approve, suspend, revoke, set channel                             |
+| `/admin/products/:slug/installations`     | Product Admin                | reported versions, revoke a machine                               |
+| `/admin/products/:slug/devices`           | Product Admin                | the fleet; suspend, revoke, unlock a reflash                      |
+| `/admin/products/:slug/provisioning-keys` | Product Admin                | the key compiled into a firmware image                            |
+| `/enroll/:slug/*`                         | anyone with the link         | register, activate, sign in                                       |
+| `/device/:slug/provision`                 | an unprovisioned board       | a shared key, exchanged once for its own                          |
+| `/d/:slug/manifest.json`                  | Installation, Member, Device | signed manifest                                                   |
+| `/d/:slug/artifact/:id`                   | signed URL only              | no bearer token; the URL is the credential                        |
 
 Destructive routes — retiring a key, revoking a publisher or an enrollment, yanking a
 release, archiving a product — additionally require an elevated session and answer

@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.21)
 project(visnyk_client CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -30,7 +30,9 @@ if(VISNYK_WITH_OPENSSL)
   target_compile_definitions(visnyk_client PUBLIC VISNYK_WITH_OPENSSL)
 endif()
 
-option(VISNYK_BUILD_CONFORMANCE "Build the conformance runner" ON)
+# On when this is the project being built, off when somebody has pulled the library into
+# theirs -- a consumer has no use for the runner and no vectors to point it at.
+option(VISNYK_BUILD_CONFORMANCE "Build the conformance runner" ${PROJECT_IS_TOP_LEVEL})
 if(VISNYK_BUILD_CONFORMANCE)
   add_executable(visnyk-conformance conformance/main.cpp conformance/cli_crypto.cpp)
   target_link_libraries(visnyk-conformance PRIVATE visnyk_client)
