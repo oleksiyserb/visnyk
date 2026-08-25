@@ -8,7 +8,17 @@ import { useDebounced } from '../../lib/useDebounced.js';
 import { useElevation } from '../../components/Elevation.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { Collection } from '../../components/Collection.jsx';
-import { Button, Callout, Card, Cell, Input, Row, Select, Table } from '../../components/ui.jsx';
+import {
+  Button,
+  Callout,
+  Card,
+  Cell,
+  Input,
+  MoreActions,
+  Row,
+  Select,
+  Table,
+} from '../../components/ui.jsx';
 
 export function AccessTab({ slug }: { slug: string }) {
   const { t } = useTranslation();
@@ -202,21 +212,6 @@ export function AccessTab({ slug }: { slug: string }) {
                 <Cell className="text-muted">{formatDate(enrollment.createdAt)}</Cell>
                 <Cell>
                   <div className="flex justify-end gap-1.5">
-                    {enrollment.status === 'approved' ? (
-                      <Button
-                        size="sm"
-                        onClick={() =>
-                          setChannel.mutate({
-                            id: enrollment.id,
-                            channel: enrollment.channel === 'beta' ? 'stable' : 'beta',
-                          })
-                        }
-                      >
-                        {enrollment.channel === 'beta'
-                          ? t('enrollments.revokeBeta')
-                          : t('enrollments.grantBeta')}
-                      </Button>
-                    ) : null}
                     {enrollment.status !== 'approved' ? (
                       <Button
                         size="sm"
@@ -225,11 +220,7 @@ export function AccessTab({ slug }: { slug: string }) {
                       >
                         {t('enrollments.approve')}
                       </Button>
-                    ) : (
-                      <Button size="sm" onClick={() => suspend.mutate(enrollment.id)}>
-                        {t('enrollments.suspend')}
-                      </Button>
-                    )}
+                    ) : null}
                     {enrollment.status !== 'revoked' ? (
                       <Button
                         size="sm"
@@ -238,6 +229,26 @@ export function AccessTab({ slug }: { slug: string }) {
                       >
                         {t('enrollments.revoke')}
                       </Button>
+                    ) : null}
+                    {enrollment.status === 'approved' ? (
+                      <MoreActions label={t('common.more')}>
+                        <Button
+                          size="sm"
+                          onClick={() =>
+                            setChannel.mutate({
+                              id: enrollment.id,
+                              channel: enrollment.channel === 'beta' ? 'stable' : 'beta',
+                            })
+                          }
+                        >
+                          {enrollment.channel === 'beta'
+                            ? t('enrollments.revokeBeta')
+                            : t('enrollments.grantBeta')}
+                        </Button>
+                        <Button size="sm" onClick={() => suspend.mutate(enrollment.id)}>
+                          {t('enrollments.suspend')}
+                        </Button>
+                      </MoreActions>
                     ) : null}
                   </div>
                 </Cell>
