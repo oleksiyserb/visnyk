@@ -306,14 +306,24 @@ class VisnykClient:
     # -- updates --
 
     def check_for_update(
-        self, product_slug: str | None = None, current_version: str | None = None
+        self,
+        product_slug: str | None = None,
+        current_version: str | None = None,
+        target: str | None = None,
     ) -> Update | None:
-        """Defaults to this Product; name a Firmware the manifest carries to ask about it."""
+        """
+        Defaults to this Product; name a Firmware the manifest carries to ask about it.
+
+        `target` defaults to this build's own, and has to be given for carried Firmware:
+        a flashing tool runs on windows-x64 and the board it writes does not. One manifest
+        carries firmware for several kinds of hardware and they are told apart by it.
+        """
         if not self.state.installation_token:
             raise VisnykError("auth.invalid_credentials")
 
         wanted = product_slug or self.product_slug
         installed = current_version or self.current_version
+        for_target = target or self.target
 
         params = {"target": self.target, "version": self.current_version}
         if self.server_keys:
@@ -339,9 +349,9 @@ class VisnykClient:
                 continue
             if not is_newer(descriptor["version"], installed):
                 continue
-            download = entry.get("downloads", {}).get(self.target)
+            download = entry.get("downloads", {}).get(for_target)
             artifact = next(
-                (a for a in descriptor["artifacts"] if a["target"] == self.target), None
+                (a for a in descriptor["artifacts"] if a["target"] == for_target), None
             )
             if not download or not artifact:
                 continue
