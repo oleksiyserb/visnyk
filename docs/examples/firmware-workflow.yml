@@ -1,10 +1,6 @@
 # Firmware variant. Two microcontrollers, two Products, two publishes — because they
 # have separate version lines and a fix to one must not move the other's number.
 # Versions here are build dates, which each Product must be set to accept.
-#
-# Publish firmware before the applications that carry it: a build of a flasher names the
-# firmware version it ships with, and the publish is refused if that version is not there
-# yet. See ADR-0018.
 name: Firmware
 
 on:

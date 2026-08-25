@@ -7,7 +7,6 @@ import {
   type Download,
   type Manifest,
   type ManifestRelease,
-  type ReleaseDescriptor,
   type SignedManifest,
   type Target,
 } from '@visnyk/schemas';
@@ -16,14 +15,6 @@ import { CONFIG, type Config } from '../config.js';
 import { DATABASE, type Database } from '../db/client.js';
 import { artifacts, productDependencies, products, releases } from '../db/schema/index.js';
 import { buildDownloadUrl } from '../storage/download-url.js';
-
-/** One release as it comes out of the database, before download links are attached. */
-interface ManifestRow {
-  id: string;
-  descriptor: ReleaseDescriptor;
-  signature: string;
-  keyId: string;
-}
 
 /**
  * Per Product, per Channel. Enough history that a Target missing from the newest build is
@@ -63,11 +54,13 @@ export class ManifestService {
     // The Firmware this Product carries rides along in the same document, so a flasher
     // learns about every part it manages in the one request it already made. ADR-0013.
     const carried = await this.carriedBy(request.productId);
+    const productIds = [request.productId, ...carried.map((c) => c.id)];
 
-    const own = (
-      await Promise.all(channels.map((channel) => this.recentReleases(request.productId, channel)))
+    const rows = (
+      await Promise.all(
+        channels.flatMap((channel) => productIds.map((id) => this.recentReleases(id, channel))),
+      )
     ).flat();
-    const rows = [...own, ...(await this.firmwareFor(own, carried, channels))];
 
     const files = rows.length > 0 ? await this.artifactsFor(rows.map((r) => r.id)) : [];
     const issuedAt = new Date();
@@ -117,69 +110,6 @@ export class ManifestService {
     };
 
     return signManifest(manifest, this.config.VISNYK_MANIFEST_KEY);
-  }
-
-  /**
-   * The Firmware that goes with these builds: the versions they pinned, not whatever was
-   * published most recently. A release from before pinning existed has nothing to say, so
-   * for those the newest is still the answer -- one behaviour per release, never a mix.
-   * See ADR-0018.
-   */
-  private async firmwareFor(
-    own: ManifestRow[],
-    carried: { id: string; slug: string }[],
-    channels: readonly Channel[],
-  ): Promise<ManifestRow[]> {
-    if (carried.length === 0) return [];
-
-    const wanted = new Map<string, Set<string>>();
-    let anyUnpinned = false;
-    for (const row of own) {
-      const pins = row.descriptor.firmware;
-      if (pins === undefined || pins.length === 0) {
-        anyUnpinned = true;
-        continue;
-      }
-      for (const pin of pins) {
-        const versions = wanted.get(pin.productSlug) ?? new Set<string>();
-        versions.add(pin.version);
-        wanted.set(pin.productSlug, versions);
-      }
-    }
-
-    const found = await Promise.all(
-      carried.map(async (firmware) => {
-        const versions = wanted.get(firmware.slug);
-        if (versions !== undefined && versions.size > 0) {
-          return this.releasesByVersion(firmware.id, [...versions]);
-        }
-        if (!anyUnpinned) return [];
-        const newest = await Promise.all(
-          channels.map((channel) => this.recentReleases(firmware.id, channel)),
-        );
-        return newest.flat();
-      }),
-    );
-    return found.flat();
-  }
-
-  /** Exactly these versions of one Product, whatever channel they were published on. */
-  private releasesByVersion(productId: string, versions: string[]) {
-    return this.db
-      .select({
-        id: releases.id,
-        descriptor: releases.descriptor,
-        signature: releases.signature,
-        keyId: releases.keyId,
-      })
-      .from(releases)
-      .where(
-        and(
-          eq(releases.productId, productId),
-          inArray(releases.version, versions),
-          eq(releases.status, 'published'),
-        ),
-      );
   }
 
   /** The Firmware Products this one carries, in a stable order so the document is stable. */
