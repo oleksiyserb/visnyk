@@ -115,6 +115,6 @@ describe.skipIf(!reachable)('publishing with artifacts kept in object storage', 
       s3,
       stagingDir,
     );
-    expect(() => storage.append('published/x.bin', 0, Readable.from(FIRMWARE))).toThrow();
+    expect(() => storage.append('published/x.bin', 0, Readable.from(FIRMWARE), FIRMWARE.byteLength)).toThrow();
   });
 });
