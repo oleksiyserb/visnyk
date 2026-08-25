@@ -85,6 +85,9 @@ jobs:
       # spec is a promise nothing keeps.
       - run: pip install cryptography
       - run: python docs/conformance/run.py
+      # The vectors check verification. This checks the one thing a flashing tool does
+      # that nothing else does: ask for another board's target.
+      - run: python clients/python/test_carried_firmware.py
 
       # A third implementation of the same protocol. If it drifts, the published spec is
       # no longer something a C++ shop can rely on.

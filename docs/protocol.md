@@ -347,6 +347,11 @@ or one of the Firmware it carries. Entries for anything else are not older versi
 yours, and their versions may not even be comparable — a build date and a semver share no
 ordering.
 
+Then decide **which target**, which is not necessarily your own. A flashing tool runs on
+`windows-x64` and writes an `esp32`: it asks for its own update under its own target and
+for each board's firmware under that board's. A client that fixes the target to the one it
+runs on can never see the firmware it exists to install.
+
 From the surviving releases for that Product, take the one that is:
 
 - in a channel you are entitled to — `stable` subscribers get `stable` only; `beta`
