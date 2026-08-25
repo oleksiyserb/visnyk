@@ -9,7 +9,7 @@ import { issueChallenge, readChallenge } from './challenge.js';
 import { hashPassword, verifyPassword } from './password.js';
 import type { UserPrincipal } from './principal.js';
 import { issueToken } from './tokens.js';
-import { createTotpEnrolment, verifyTotp, type TotpEnrolment } from './totp.js';
+import { createTotpEnrolment, isReplay, verifyTotp, type TotpEnrolment } from './totp.js';
 
 const SESSION_TTL_HOURS = 12;
 const ELEVATION_MINUTES = 5;
@@ -79,7 +79,12 @@ export class SessionService implements OnModuleInit {
     if (!claim) throw ApiException.unauthorized('auth.invalid_credentials');
 
     const [account] = await this.db
-      .select({ id: users.id, secret: users.totpSecret, confirmed: users.totpConfirmedAt })
+      .select({
+        id: users.id,
+        secret: users.totpSecret,
+        confirmed: users.totpConfirmedAt,
+        lastTotpStep: users.lastTotpStep,
+      })
       .from(users)
       .where(and(eq(users.id, claim.userId), eq(users.status, 'active')))
       .limit(1);
@@ -87,10 +92,14 @@ export class SessionService implements OnModuleInit {
     if (!account?.secret || account.confirmed === null) {
       throw ApiException.unauthorized('auth.invalid_credentials');
     }
-    if (!verifyTotp(account.secret, code)) {
+    const step = verifyTotp(account.secret, code);
+    // A code is spent once. Without this the same digits work for up to ninety seconds.
+    if (step === null || isReplay(step, account.lastTotpStep)) {
       await this.lockout.recordFailure(`totp|${account.id}`);
-      throw ApiException.unauthorized('auth.totp_invalid');
+      // Told apart so a person waiting for the next code is not hunting a typo.
+      throw ApiException.unauthorized(step === null ? 'auth.totp_invalid' : 'auth.totp_reused');
     }
+    await this.spendTotpStep(account.id, step);
 
     return this.createSession(account.id, context);
   }
@@ -136,11 +145,12 @@ export class SessionService implements OnModuleInit {
     if (!account?.secret || account.confirmed !== null) {
       throw ApiException.unauthorized('auth.invalid_credentials');
     }
-    if (!verifyTotp(account.secret, code)) throw ApiException.unauthorized('auth.totp_invalid');
+    const step = verifyTotp(account.secret, code);
+    if (step === null) throw ApiException.unauthorized('auth.totp_invalid');
 
     await this.db
       .update(users)
-      .set({ totpConfirmedAt: sql`now()`, updatedAt: sql`now()` })
+      .set({ totpConfirmedAt: sql`now()`, lastTotpStep: step, updatedAt: sql`now()` })
       .where(eq(users.id, claim.userId));
 
     const session = await this.createSession(claim.userId, context);
@@ -150,16 +160,25 @@ export class SessionService implements OnModuleInit {
   /** Opens the re-authentication window that destructive actions require (ADR-0006). */
   async elevate(principal: UserPrincipal, password: string, code: string): Promise<Date> {
     const [account] = await this.db
-      .select({ passwordHash: users.passwordHash, secret: users.totpSecret })
+      .select({
+        passwordHash: users.passwordHash,
+        secret: users.totpSecret,
+        lastTotpStep: users.lastTotpStep,
+      })
       .from(users)
       .where(eq(users.id, principal.userId))
       .limit(1);
 
     const matches = await verifyPassword(account?.passwordHash ?? this.decoyHash, password);
     if (!account || !matches) throw ApiException.unauthorized('auth.invalid_credentials');
-    if (!account.secret || !verifyTotp(account.secret, code)) {
-      throw ApiException.unauthorized('auth.totp_invalid');
+
+    const step = account.secret ? verifyTotp(account.secret, code) : null;
+    // Elevation is the second lock on everything destructive, so a spent code is refused
+    // here as well -- otherwise the code used to sign in opens it again minutes later.
+    if (step === null || isReplay(step, account.lastTotpStep)) {
+      throw ApiException.unauthorized(step === null ? 'auth.totp_invalid' : 'auth.totp_reused');
     }
+    await this.spendTotpStep(principal.userId, step);
 
     const until = new Date(Date.now() + ELEVATION_MINUTES * 60_000);
     await this.db
@@ -202,6 +221,11 @@ export class SessionService implements OnModuleInit {
       )
       .limit(1);
     return row?.passwordHash ? row : null;
+  }
+
+  /** Marks the step as spent, so the same code cannot be presented again. */
+  private async spendTotpStep(userId: string, step: number): Promise<void> {
+    await this.db.update(users).set({ lastTotpStep: step }).where(eq(users.id, userId));
   }
 
   private async createSession(

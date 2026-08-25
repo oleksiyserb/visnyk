@@ -192,7 +192,8 @@
     "auth.password_unchanged": "That is the password you already have.",
     "oidc.not_configured": "Single sign-on is not available for this product.",
     "oidc.email_unverified": "Your identity provider would not confirm that address.",
-    "oidc.token_invalid": "That sign-in could not be verified."
+    "oidc.token_invalid": "That sign-in could not be verified.",
+    "auth.totp_reused": "That code has already been used. Wait for your authenticator to show the next one."
   },
   "common": {
     "loading": "Loading…",
