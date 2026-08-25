@@ -257,6 +257,31 @@ export type EnrollmentFilter = {
   target?: string | undefined;
 };
 
+/** One board that fetches for itself, with no Member behind it. See ADR-0017. */
+export interface Device {
+  id: string;
+  hardwareId: string;
+  label: string | null;
+  target: string | null;
+  currentVersion: string | null;
+  channel: 'stable' | 'beta';
+  status: 'active' | 'suspended' | 'revoked';
+  reprovisionAllowed: boolean;
+  /** Attempts to provision an id that already has a credential: a reflash, or a stranger. */
+  refusedProvisions: number;
+  provisionedAt: string;
+  lastSeenAt: string | null;
+}
+
+export interface ProvisioningKey {
+  id: string;
+  prefix: string;
+  label: string;
+  lastUsedAt: string | null;
+  retiredAt: string | null;
+  createdAt: string;
+}
+
 export interface Installation {
   id: string;
   /** null when the client is too old to report a key set, which is not the same as false. */
@@ -478,6 +503,23 @@ export const endpoints = {
   stats: (slug: string) => api.get<ProductStats>(`${p(slug)}/stats`),
   revokeInstallation: (slug: string, id: string) =>
     api.post<void>(`${p(slug)}/installations/${id}/revoke`),
+
+  devices: (slug: string) => api.get<Device[]>(`${p(slug)}/devices`),
+  suspendDevice: (slug: string, id: string) => api.post<void>(`${p(slug)}/devices/${id}/suspend`),
+  restoreDevice: (slug: string, id: string) => api.post<void>(`${p(slug)}/devices/${id}/restore`),
+  revokeDevice: (slug: string, id: string) => api.post<void>(`${p(slug)}/devices/${id}/revoke`),
+  allowReprovision: (slug: string, id: string) =>
+    api.post<void>(`${p(slug)}/devices/${id}/allow-reprovision`),
+  setDeviceChannel: (slug: string, id: string, channel: 'stable' | 'beta') =>
+    api.post<void>(`${p(slug)}/devices/${id}/channel`, { channel }),
+
+  provisioningKeys: (slug: string) => api.get<ProvisioningKey[]>(`${p(slug)}/provisioning-keys`),
+  addProvisioningKey: (slug: string, label: string) =>
+    api.post<{ id: string; key: string; prefix: string }>(`${p(slug)}/provisioning-keys`, {
+      label,
+    }),
+  retireProvisioningKey: (slug: string, id: string) =>
+    api.delete<void>(`${p(slug)}/provisioning-keys/${id}`),
 
   integration: (slug: string) => api.get<Integration>(`${p(slug)}/integration`),
 
