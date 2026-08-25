@@ -54,7 +54,9 @@ export function NotificationsCard() {
           {data.enabled ? t('notifications.on') : t('notifications.off')}
         </Callout>
 
-        {!data.enabled ? <p className="text-xs text-faint">{t('notifications.configure')}</p> : null}
+        {!data.enabled ? (
+          <p className="text-xs text-faint">{t('notifications.configure')}</p>
+        ) : null}
 
         <p className="text-sm text-muted">
           {data.requestsWaiting > 0

@@ -87,7 +87,10 @@ function SigningKeys({ slug }: { slug: string }) {
 
       <Collection query={keys} empty={t('keys.empty')}>
         {(rows) => (
-          <Table head={[t('keys.keyId'), t('keys.label'), t('products.created'), '']}>
+          <Table
+            widths={['30%', '30%', '22%', '18%']}
+            head={[t('keys.keyId'), t('keys.label'), t('products.created'), '']}
+          >
             {rows.map((key) => (
               <Row key={key.keyId}>
                 <Cell>
@@ -193,7 +196,10 @@ function Publishers({ slug }: { slug: string }) {
 
       <Collection query={list} empty={t('keys.publishersEmpty')}>
         {(rows) => (
-          <Table head={[t('keys.publisherName'), 'Token', t('keys.lastUsed'), '']}>
+          <Table
+            widths={['30%', '28%', '22%', '20%']}
+            head={[t('keys.publisherName'), 'Token', t('keys.lastUsed'), '']}
+          >
             {rows.map((publisher) => (
               <Row key={publisher.id}>
                 <Cell className="font-medium">{publisher.name}</Cell>

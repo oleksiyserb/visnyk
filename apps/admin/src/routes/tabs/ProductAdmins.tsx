@@ -6,16 +6,7 @@ import { messageFor } from '../../lib/errors.js';
 import { useDebounced } from '../../lib/useDebounced.js';
 import { useElevation } from '../../components/Elevation.jsx';
 import { Collection } from '../../components/Collection.jsx';
-import {
-  Button,
-  Callout,
-  Card,
-  Cell,
-  Input,
-  Row,
-  Spinner,
-  Table,
-} from '../../components/ui.jsx';
+import { Button, Callout, Card, Cell, Input, Row, Spinner, Table } from '../../components/ui.jsx';
 import { useMe } from '../layout.jsx';
 
 const RESULT_LIMIT = 8;
@@ -104,7 +95,7 @@ export function ProductAdmins({ slug }: { slug: string }) {
         isEmpty={shown.length === 0}
       >
         {() => (
-          <Table head={[t('users.user'), '']}>
+          <Table widths={['70%', '30%']} head={[t('users.user'), '']}>
             {shown.map((admin) => (
               <Row key={admin.userId}>
                 <Cell>

@@ -79,7 +79,10 @@ export function RotationPage() {
           <p className="border-b border-line px-3 py-2 text-xs text-faint">
             {t('rotation.blockersHint')}
           </p>
-          <Table head={[t('products.name'), t('rotation.stale'), t('rotation.unknown'), '']}>
+          <Table
+            widths={['46%', '18%', '18%', '18%']}
+            head={[t('products.name'), t('rotation.stale'), t('rotation.unknown'), '']}
+          >
             {data.blockers.map((blocker) => (
               <Row key={blocker.productSlug}>
                 <Cell className="font-medium">{blocker.product}</Cell>
@@ -137,7 +140,10 @@ function ServerAdmins() {
     <Card title={t('rotation.admins')}>
       <Collection query={holders} empty={t('rotation.noAdmins')} isEmpty={rows.length === 0}>
         {() => (
-          <Table head={[t('users.user'), t('users.roles'), t('users.lastLogin'), '']}>
+          <Table
+            widths={['34%', '24%', '22%', '20%']}
+            head={[t('users.user'), t('users.role'), t('users.lastLogin'), '']}
+          >
             {rows.map((person) => (
               <Row key={person.id}>
                 <Cell>

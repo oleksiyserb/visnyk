@@ -38,6 +38,13 @@ export function ReleasesTab({ slug }: { slug: string }) {
     queryFn: () => endpoints.product(slug),
   });
 
+  const prefetch = (version: string) =>
+    void queryClient.prefetchQuery({
+      queryKey: ['release', slug, version],
+      queryFn: () => endpoints.release(slug, version),
+      staleTime: 30_000,
+    });
+
   const releases = useQuery<Release[]>({
     queryKey: ['releases', slug],
     queryFn: () => endpoints.releases(slug),
@@ -86,6 +93,7 @@ export function ReleasesTab({ slug }: { slug: string }) {
         <Collection query={releases} empty={t('releases.empty')}>
           {(rows) => (
             <Table
+              widths={['20%', '12%', '14%', '20%', '20%', '14%']}
               head={[
                 t('releases.version'),
                 t('releases.channel'),
@@ -102,6 +110,10 @@ export function ReleasesTab({ slug }: { slug: string }) {
                       onClick={() =>
                         setExpanded(expanded === release.version ? null : release.version)
                       }
+                      /* Fetched before it is asked for, so opening it settles at one height
+                         instead of animating open and then growing again. */
+                      onMouseEnter={() => prefetch(release.version)}
+                      onFocus={() => prefetch(release.version)}
                       aria-expanded={expanded === release.version}
                       className="vk-disclosure text-sm"
                       title={t('releases.expand')}

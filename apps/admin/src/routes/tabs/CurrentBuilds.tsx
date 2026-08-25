@@ -22,6 +22,7 @@ export function CurrentBuilds({ slug }: { slug: string }) {
       <Collection query={builds} empty={t('current.empty')}>
         {(rows) => (
           <Table
+            widths={['25%', '20%', '25%', '30%']}
             head={[
               t('releases.target'),
               t('releases.channel'),
