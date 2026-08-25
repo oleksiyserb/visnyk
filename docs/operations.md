@@ -68,6 +68,24 @@ Migrations run inside the container before the server starts, and the console is
 republished from the image on every boot, so this is the whole procedure. Take a backup
 first — see below.
 
+## Getting back in
+
+The bootstrap variables create the first Server Admin on an *empty* instance and do
+nothing afterwards, and changing a password requires the current one. A sole administrator
+who forgets theirs has no way back in through the interface.
+
+```bash
+docker compose exec api node dist/ops/reset-password.js <identifier>
+```
+
+It asks for the new password twice, without echoing it, and drops every existing session
+for that account. TOTP stays enrolled — add `--clear-totp` if the authenticator is gone
+too, and the next login will ask to enrol again.
+
+Run it on the host, as somebody who already has the machine. It is deliberately not an
+endpoint: an unauthenticated way to replace an administrator's password is the thing this
+server exists to not have.
+
 ## Backups
 
 Visnyk's state is in two places that must be restored together: artifact bytes on the

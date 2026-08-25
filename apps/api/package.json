@@ -15,7 +15,8 @@
     "db:seed": "tsx --env-file=../../.env src/dev/seed.ts",
     "verify:storage": "node --env-file=../../.env dist/ops/verify-storage.js",
     "db:demo": "tsx --env-file=../../.env src/dev/demo.ts",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "reset-password": "tsx --env-file=../../.env src/ops/reset-password.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.2",
