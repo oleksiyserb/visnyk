@@ -14578,10 +14578,6 @@ var DescriptorArtifact = external_exports.object({
   sizeBytes: external_exports.int().positive().max(8 * 1024 * 1024 * 1024),
   sha256: Sha256Hex
 });
-var DescriptorFirmware = external_exports.object({
-  productSlug: ProductSlug,
-  version: external_exports.string().min(1).max(64)
-});
 var ReleaseDescriptor = external_exports.object({
   schema: external_exports.literal(RELEASE_DESCRIPTOR_SCHEMA),
   productSlug: ProductSlug,
@@ -14595,19 +14591,14 @@ var ReleaseDescriptor = external_exports.object({
   version: external_exports.string().min(1).max(64),
   releasedAt: Timestamp,
   notes: external_exports.string().max(2e4).optional(),
-  artifacts: external_exports.array(DescriptorArtifact).min(1).max(64),
-  /**
-   * The Firmware versions this build was made against. Absent on a Product that
-   * carries none, and on releases published before pinning existed.
-   */
-  firmware: external_exports.array(DescriptorFirmware).max(32).optional()
+  artifacts: external_exports.array(DescriptorArtifact).min(1).max(64)
 }).refine((d) => isValidVersion(d.versioning, d.version), {
   message: "version does not match the declared scheme",
   path: ["version"]
 }).refine((d) => new Set(d.artifacts.map((a) => a.target)).size === d.artifacts.length, {
   message: "each target may appear at most once",
   path: ["artifacts"]
-}).refine((d) => d.firmware === void 0 || new Set(d.firmware.map((f) => f.productSlug)).size === d.firmware.length, { message: "each firmware may be pinned at most once", path: ["firmware"] });
+});
 var KeyId = external_exports.string().regex(/^[A-Za-z0-9_-]{16}$/, "must be a 16-character key id");
 var SignedReleaseDescriptor = external_exports.object({
   descriptor: ReleaseDescriptor,
@@ -14923,7 +14914,6 @@ var USAGE = `visnyk-sign \u2014 build and sign a Release Descriptor
   sign --product <slug> --version <version>
        [--versioning semver|date] [--channel stable|beta]
        --artifact <target>=<path> [--artifact ...]
-       [--firmware <slug>=<version> ...]
        [--notes-file <path>] [--released-at <iso>] [--out <path>]
       Reads the private key from VISNYK_SIGNING_KEY.
 
@@ -14958,7 +14948,6 @@ async function sign(argv) {
       versioning: { type: "string", default: "semver" },
       channel: { type: "string", default: "stable" },
       artifact: { type: "string", multiple: true, default: [] },
-      firmware: { type: "string", multiple: true, default: [] },
       "notes-file": { type: "string" },
       "released-at": { type: "string" },
       out: { type: "string", default: "release.json" }
@@ -14982,11 +14971,6 @@ async function sign(argv) {
     const { sha256, sizeBytes } = await digestFile(path);
     artifacts.push({ target, filename: basename(path), sizeBytes, sha256 });
   }
-  const firmware = values.firmware.map((entry) => {
-    const separator = entry.indexOf("=");
-    if (separator < 1) throw new Error(`--firmware must be <slug>=<version>, got "${entry}"`);
-    return { productSlug: entry.slice(0, separator), version: entry.slice(separator + 1) };
-  });
   const notes = values["notes-file"] ? await readFile(values["notes-file"], "utf8") : void 0;
   const descriptor = {
     schema: RELEASE_DESCRIPTOR_SCHEMA,
@@ -14996,8 +14980,7 @@ async function sign(argv) {
     version: values.version,
     releasedAt: values["released-at"] ?? (/* @__PURE__ */ new Date()).toISOString(),
     ...notes !== void 0 ? { notes } : {},
-    artifacts,
-    ...firmware.length > 0 ? { firmware } : {}
+    artifacts
   };
   const signed = signDescriptor(descriptor, seed);
   await writeFile(values.out, `${JSON.stringify(signed, null, 2)}

@@ -92,8 +92,7 @@
     "noArtifacts": "This release has no files.",
     "expand": "Show the files in this release",
     "collapse": "Hide files",
-    "notes": "Changelog",
-    "shipsFirmware": "Ships with firmware"
+    "notes": "Changelog"
   },
   "enrollments": {
     "empty": "Nobody has asked for access yet.",
@@ -439,7 +438,8 @@
     "hashing": "Hashing {{target}}…",
     "uploading": "Uploading {{target}} — {{percent}}%",
     "publishing": "Publishing…",
-    "submit": "Upload and publish"
+    "submit": "Upload and publish",
+    "noPlatforms": "That file is signed, but names no platform. A release has to carry a build for at least one — otherwise there is nothing for anybody to install."
   },
   "account": {
     "title": "My account",

@@ -54,35 +54,6 @@ describe('the bundle the action runs', () => {
     if (result.ok) expect(result.value.version).toBe('1.4.2');
   });
 
-  it('carries the firmware a build pins, which is what the action passes through', () => {
-    const { privateKey } = generateKeyPair();
-    const directory = mkdtempSync(join(tmpdir(), 'visnyk-bundle-'));
-    const artifact = join(directory, 'app.bin');
-    const out = join(directory, 'release.json');
-    writeFileSync(artifact, 'bytes');
-
-    run(
-      [
-        'sign',
-        '--product',
-        'atlas-desktop-7f3a91',
-        '--version',
-        '1.4.2',
-        '--artifact',
-        `windows-x64=${artifact}`,
-        '--firmware',
-        'sensor-firmware-91b2c4=2026.08.20',
-        '--out',
-        out,
-      ],
-      { VISNYK_SIGNING_KEY: privateKey },
-    );
-
-    expect(JSON.parse(readFileSync(out, 'utf8')).descriptor.firmware).toEqual([
-      { productSlug: 'sensor-firmware-91b2c4', version: '2026.08.20' },
-    ]);
-  });
-
   it('refuses to sign without a key, rather than producing an unsigned file', () => {
     expect(() => run(['sign', '--product', 'x', '--version', '1.0.0'], {})).toThrow();
   });

@@ -134,8 +134,6 @@ export interface MakeReleaseOptions {
   signingSeed: string;
   productSlug: string;
   versioning?: VersionScheme;
-  /** The Firmware versions this build was made against. See ADR-0018. */
-  firmware?: { productSlug: string; version: string }[];
 }
 
 export async function makeRelease(
@@ -162,7 +160,6 @@ export async function makeRelease(
       sizeBytes: 4096,
       sha256: createHash('sha256').update(`${options.version}:${target}`).digest('hex'),
     })),
-    ...(options.firmware ? { firmware: options.firmware } : {}),
   };
   const signed = signDescriptor(descriptor, options.signingSeed);
   const sort = sortKey(versioning, options.version);
