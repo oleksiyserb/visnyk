@@ -91,7 +91,8 @@
     "noArtifacts": "Ovo izdanje nema datoteka.",
     "expand": "Prikaži datoteke ovog izdanja",
     "collapse": "Sakrij datoteke",
-    "notes": "Spisak izmena"
+    "notes": "Spisak izmena",
+    "shipsFirmware": "Isporučuje se sa firmverom"
   },
   "enrollments": {
     "empty": "Niko još nije zatražio pristup.",

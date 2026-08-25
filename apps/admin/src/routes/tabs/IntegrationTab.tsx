@@ -90,6 +90,8 @@ export function IntegrationTab({ slug }: { slug: string }) {
                 'npx @visnyk/manifest sign \\',
                 `  --product ${data.productSlug} --version 1.4.2 --channel stable \\`,
                 '  --artifact windows-x64=dist/Setup.exe \\',
+                // A build that carries firmware names a version for each of them. ADR-0018.
+                ...data.carries.map((firmware) => `  --firmware ${firmware}=2026.08.20 \\`),
                 '  --out release.json',
                 '',
                 'npx @visnyk/manifest publish \\',

@@ -289,8 +289,17 @@ export class ProductsService {
       .where(eq(products.id, productId))
       .limit(1);
 
+    // What a build of this Product must name a version for, so the snippet can say so.
+    const carries = await this.db
+      .select({ slug: products.slug })
+      .from(productDependencies)
+      .innerJoin(products, eq(products.id, productDependencies.dependsOnId))
+      .where(eq(productDependencies.productId, productId))
+      .orderBy(products.slug);
+
     return {
       productSlug: slug,
+      carries: carries.map((item) => item.slug),
       serverUrl: publicUrl,
       // Keyed like releaseKeys, so a client pins a set and rotation is possible.
       serverKeys: { [keyIdOf(publicKeyOf(manifestKey))]: publicKeyOf(manifestKey) },
