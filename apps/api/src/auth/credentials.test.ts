@@ -33,21 +33,21 @@ describe('password hashing', () => {
 describe('TOTP', () => {
   it('accepts the current code', () => {
     const { secret } = createTotpEnrolment('ada@example.com');
-    expect(verifyTotp(secret, currentTotpCode(secret))).toBe(true);
+    expect(verifyTotp(secret, currentTotpCode(secret))).not.toBeNull();
   });
 
   it('rejects a code from a different secret', () => {
     const mine = createTotpEnrolment('ada@example.com');
     const theirs = createTotpEnrolment('bob@example.com');
-    expect(verifyTotp(mine.secret, currentTotpCode(theirs.secret))).toBe(false);
+    expect(verifyTotp(mine.secret, currentTotpCode(theirs.secret))).toBeNull();
   });
 
   it('rejects malformed input without throwing', () => {
     const { secret } = createTotpEnrolment('ada@example.com');
-    expect(verifyTotp(secret, '')).toBe(false);
-    expect(verifyTotp(secret, '12345')).toBe(false);
-    expect(verifyTotp(secret, 'abcdef')).toBe(false);
-    expect(verifyTotp(secret, '1234567')).toBe(false);
+    expect(verifyTotp(secret, '')).toBeNull();
+    expect(verifyTotp(secret, '12345')).toBeNull();
+    expect(verifyTotp(secret, 'abcdef')).toBeNull();
+    expect(verifyTotp(secret, '1234567')).toBeNull();
   });
 
   it('produces a scannable otpauth URL carrying the issuer', () => {

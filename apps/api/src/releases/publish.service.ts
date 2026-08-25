@@ -19,7 +19,7 @@ import {
   releases,
   uploadSessions,
 } from '../db/schema/index.js';
-import { STORAGE, type StorageDriver } from '../storage/storage.driver.js';
+import { STORAGE, TooLarge, type StorageDriver } from '../storage/storage.driver.js';
 import { STAGING_PREFIX } from '../storage/staged.driver.js';
 
 const UPLOAD_TTL_HOURS = 12;
@@ -81,13 +81,21 @@ export class PublishService {
 
     let received: number;
     try {
-      received = await this.storage.append(session.storageKey, offset, data);
-    } catch {
+      // What is left of what this session declared. The stream is cut there, so bytes
+      // past it never reach the disk instead of being deleted after they arrive.
+      const remaining = session.declaredSize - session.receivedBytes;
+      received = await this.storage.append(session.storageKey, offset, data, remaining);
+    } catch (cause) {
+      if (cause instanceof TooLarge) {
+        await this.abort(productId, uploadId);
+        throw ApiException.badRequest('upload.too_large');
+      }
       throw ApiException.badRequest('upload.chunk_out_of_order', {
         expectedOffset: session.receivedBytes,
       });
     }
 
+    // The stream was cut at `remaining`, so this only fires for a driver that did not.
     if (received > session.declaredSize) {
       await this.abort(productId, uploadId);
       throw ApiException.badRequest('upload.too_large');

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream, type Dirent } from 'node:fs';
 import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
 import { dirname, join, normalize, relative, sep } from 'node:path';
-import type { Readable } from 'node:stream';
+import { Transform, type Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { Inject, Injectable } from '@nestjs/common';
 import { CONFIG, type Config } from '../config.js';
@@ -10,8 +10,13 @@ import { CONFIG, type Config } from '../config.js';
 export const STORAGE = Symbol('visnyk.storage');
 
 export interface StorageDriver {
-  /** Appends at `offset`, refusing anything that would leave a hole. Returns the new size. */
-  append(key: string, offset: number, data: Readable): Promise<number>;
+  /**
+   * Appends at `offset`, refusing anything that would leave a hole. Returns the new size.
+   * `limit` is how many more bytes this object may take: without it a session that
+   * declared one byte could be sent a hundred gigabytes, because the check afterwards
+   * only ever found out once they were already on the disk.
+   */
+  append(key: string, offset: number, data: Readable, limit: number): Promise<number>;
   size(key: string): Promise<number>;
   digest(key: string): Promise<string>;
   move(from: string, to: string): Promise<void>;
@@ -20,11 +25,36 @@ export interface StorageDriver {
   list(prefix?: string): AsyncIterable<string>;
 }
 
+/**
+ * Fails the stream the moment it goes past what was declared, so the bytes never reach
+ * the disk. Thrown as `TooLarge` because the caller answers differently to a chunk that
+ * is out of order.
+ */
+export class TooLarge extends Error {
+  constructor() {
+    super('upload exceeds the declared size');
+  }
+}
+
+function stopAfter(limit: number): Transform {
+  let seen = 0;
+  return new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      seen += chunk.byteLength;
+      if (seen > limit) {
+        done(new TooLarge());
+        return;
+      }
+      done(null, chunk);
+    },
+  });
+}
+
 @Injectable()
 export class FilesystemStorage implements StorageDriver {
   constructor(@Inject(CONFIG) private readonly config: Config) {}
 
-  async append(key: string, offset: number, data: Readable): Promise<number> {
+  async append(key: string, offset: number, data: Readable, limit: number): Promise<number> {
     const path = this.pathFor(key);
     await mkdir(dirname(path), { recursive: true });
 
@@ -33,7 +63,11 @@ export class FilesystemStorage implements StorageDriver {
       throw new Error(`chunk offset ${offset} does not continue from ${current}`);
     }
 
-    await pipeline(data, createWriteStream(path, { flags: offset === 0 ? 'w' : 'a' }));
+    await pipeline(
+      data,
+      stopAfter(limit),
+      createWriteStream(path, { flags: offset === 0 ? 'w' : 'a' }),
+    );
     return this.size(key);
   }
 

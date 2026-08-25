@@ -8,11 +8,7 @@ import { zod } from '../common/zod.pipe.js';
 import { DATABASE, type Database } from '../db/client.js';
 import { productAdmins, products } from '../db/schema/index.js';
 import { AuthGuard } from './auth.guard.js';
-import {
-  AllowPrincipals,
-  CurrentPrincipal,
-  type AuthenticatedRequest,
-} from './decorators.js';
+import { AllowPrincipals, CurrentPrincipal, type AuthenticatedRequest } from './decorators.js';
 import { isElevated, type UserPrincipal } from './principal.js';
 import { clearSessionCookie, setSessionCookie } from './session-cookie.js';
 import { SessionService, type LoginOutcome } from './session.service.js';

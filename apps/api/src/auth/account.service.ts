@@ -134,7 +134,8 @@ export class AccountService {
       .limit(1);
 
     if (!account?.pending) throw ApiException.badRequest('auth.totp_required');
-    if (!verifyTotp(account.pending, code)) throw ApiException.unauthorized('auth.totp_invalid');
+    const step = verifyTotp(account.pending, code);
+    if (step === null) throw ApiException.unauthorized('auth.totp_invalid');
 
     await this.db
       .update(users)
@@ -142,6 +143,8 @@ export class AccountService {
         totpSecret: account.pending,
         totpConfirmedAt: sql`now()`,
         pendingTotpSecret: null,
+        // The new authenticator starts from this step, so its first code is spent.
+        lastTotpStep: step,
         updatedAt: sql`now()`,
       })
       .where(eq(users.id, userId));

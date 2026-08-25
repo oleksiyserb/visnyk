@@ -202,6 +202,12 @@ Routes are split by prefix so the admin surface can be taken private with one ng
 | `/d/:slug/manifest.json`                  | Installation, Member, Device | signed manifest                                                   |
 | `/d/:slug/artifact/:id`                   | signed URL only              | no bearer token; the URL is the credential                        |
 
+Rate limiting lives in nginx, not in the application, and is keyed on the address nginx
+saw rather than on a forwarded header anybody can write: 5 requests a minute to `/enroll/`
+and `/device/`, 60 to `/admin/`, 600 to `/d/` — loose, because a whole factory of boards
+can sit behind one address. On top of that the application counts failed sign-ins per
+account and per address, and refused provisioning attempts per address.
+
 Destructive routes — retiring a key, revoking a publisher or an enrollment, yanking a
 release, archiving a product — additionally require an elevated session and answer
 `auth.reauth_required` without one.

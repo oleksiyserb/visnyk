@@ -28,9 +28,9 @@ export class StagedStorage implements StorageDriver {
     return this.isStaged(key) ? this.staging : this.durable;
   }
 
-  append(key: string, offset: number, data: Parameters<StorageDriver['append']>[2]) {
+  append(key: string, offset: number, data: Parameters<StorageDriver['append']>[2], limit: number) {
     if (!this.isStaged(key)) throw new Error(`cannot append to a stored object: ${key}`);
-    return this.staging.append(key, offset, data);
+    return this.staging.append(key, offset, data, limit);
   }
 
   size(key: string): Promise<number> {

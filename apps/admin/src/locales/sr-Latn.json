@@ -194,7 +194,8 @@
     "auth.password_unchanged": "To je lozinka koju već imaš.",
     "oidc.not_configured": "Jedinstvena prijava nije dostupna za ovaj proizvod.",
     "oidc.email_unverified": "Vaš provajder identiteta nije potvrdio tu adresu.",
-    "oidc.token_invalid": "Ta prijava nije mogla da se potvrdi."
+    "oidc.token_invalid": "Ta prijava nije mogla da se potvrdi.",
+    "auth.totp_reused": "Taj kod je već iskorišćen. Sačekajte da autentifikator prikaže sledeći."
   },
   "common": {
     "loading": "Učitavanje…",

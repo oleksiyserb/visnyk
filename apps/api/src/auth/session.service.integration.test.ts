@@ -9,7 +9,7 @@ import { grantProductAdmin, makeProduct, makeSession, makeUser } from '../test/f
 import { AuthService } from './auth.service.js';
 import { hashPassword } from './password.js';
 import { SessionService } from './session.service.js';
-import { currentTotpCode } from './totp.js';
+import { currentTotpCode, nextStepCode } from './totp.js';
 
 const PASSWORD = 'a-very-long-admin-password';
 // Sessions only ever touch the internal secret; the manifest key is here to prove it.
@@ -158,7 +158,8 @@ describe('TOTP enrolment and sign-in', () => {
       .where(eq(users.id, admin.id));
 
     const login = await sessions.login(admin.identifier, PASSWORD);
-    const session = await sessions.completeTotp(login.challenge, currentTotpCode(row!.secret!), {});
+    // The code that finished enrolment is spent, so signing in needs the next one.
+    const session = await sessions.completeTotp(login.challenge, nextStepCode(row!.secret!), {});
     expect(await auth.resolve(session.token)).toMatchObject({ userId: admin.id });
   });
 
@@ -193,7 +194,7 @@ describe('elevation and logout', () => {
       .select({ secret: users.totpSecret })
       .from(users)
       .where(eq(users.id, admin.id));
-    await sessions.elevate(principal, PASSWORD, currentTotpCode(row!.secret!));
+    await sessions.elevate(principal, PASSWORD, nextStepCode(row!.secret!));
 
     const after = await auth.resolve(token);
     expect(after?.kind === 'user' && after.elevatedUntil).toBeInstanceOf(Date);

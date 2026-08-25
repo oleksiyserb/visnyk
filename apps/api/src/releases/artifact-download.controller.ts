@@ -1,5 +1,3 @@
-import { createReadStream } from 'node:fs';
-import { join } from 'node:path';
 import { Controller, Get, Inject, Param, Req, Res, UseGuards } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import type { FastifyReply } from 'fastify';
@@ -20,6 +18,8 @@ import { zod } from '../common/zod.pipe.js';
 import { CONFIG, type Config } from '../config.js';
 import { DATABASE, type Database } from '../db/client.js';
 import { artifacts, releases } from '../db/schema/index.js';
+import { sendArtifact } from '../storage/send-artifact.js';
+import { STORAGE, type StorageDriver } from '../storage/storage.driver.js';
 
 /**
  * Admin-side download. Unlike the public route it needs no signed URL — the session
@@ -34,6 +34,7 @@ export class ArtifactDownloadController {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     @Inject(CONFIG) private readonly config: Config,
+    @Inject(STORAGE) private readonly storage: StorageDriver,
     private readonly audit: AuditService,
   ) {}
 
@@ -71,19 +72,6 @@ export class ArtifactDownloadController {
       requestId: request.id,
     });
 
-    void reply
-      .header('Content-Type', file.contentType)
-      .header('Content-Disposition', `attachment; filename="${file.filename}"`)
-      .header('X-Content-Type-Options', 'nosniff');
-
-    if (this.config.isProduction) {
-      void reply.header('X-Accel-Redirect', `${this.config.VISNYK_XACCEL_PREFIX}${file.storageKey}`);
-      void reply.send();
-      return;
-    }
-
-    void reply
-      .header('Content-Length', String(file.sizeBytes))
-      .send(createReadStream(join(this.config.VISNYK_STORAGE_DIR, file.storageKey)));
+    sendArtifact(reply, file, this.storage, this.config);
   }
 }
