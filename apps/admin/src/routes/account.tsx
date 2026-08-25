@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { endpoints, type AccountDetails } from '../lib/api.js';
 import { formatRelative } from '../lib/format.js';
+import { Phone } from '@visnyk/schemas';
 import { messageFor } from '../lib/errors.js';
 import { useElevation } from '../components/Elevation.jsx';
 import { EnrolmentSecret } from '../components/EnrolmentSecret.jsx';
@@ -75,6 +76,11 @@ function Details({ account }: { account: AccountDetails }) {
   });
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(account);
+  /**
+   * The same rule the server applies, so a number is refused while it is being typed
+   * rather than after a round trip. Empty is not wrong -- it is a field nobody filled in.
+   */
+  const badPhone = (draft.phone ?? '') !== '' && !Phone.safeParse(draft.phone).success;
   const patch = (change: Partial<AccountDetails>) => {
     setDraft((current) => ({ ...current, ...change }));
     setSaved(false);
@@ -92,6 +98,7 @@ function Details({ account }: { account: AccountDetails }) {
         <Field label={t('users.identifier')} hint={t('account.identifierHint')} htmlFor="a-login">
           <Input
             id="a-login"
+            placeholder={t('account.identifierExample')}
             value={draft.identifier}
             onChange={(e) => patch({ identifier: e.target.value })}
           />
@@ -99,6 +106,7 @@ function Details({ account }: { account: AccountDetails }) {
         <Field label={t('users.fullName')} htmlFor="a-name">
           <Input
             id="a-name"
+            placeholder={t('account.fullNameExample')}
             value={draft.fullName ?? ''}
             onChange={(e) => patch({ fullName: e.target.value })}
           />
@@ -107,6 +115,7 @@ function Details({ account }: { account: AccountDetails }) {
           <Input
             id="a-email"
             type="email"
+            placeholder={t('account.emailExample')}
             value={draft.email ?? ''}
             onChange={(e) => patch({ email: e.target.value })}
           />
@@ -114,13 +123,23 @@ function Details({ account }: { account: AccountDetails }) {
         <Field label={t('account.company')} htmlFor="a-company">
           <Input
             id="a-company"
+            placeholder={t('account.companyExample')}
             value={draft.company ?? ''}
             onChange={(e) => patch({ company: e.target.value })}
           />
         </Field>
-        <Field label={t('account.phone')} htmlFor="a-phone">
+        <Field
+          label={t('account.phone')}
+          {...(badPhone ? { hint: t('account.phoneHint') } : {})}
+          htmlFor="a-phone"
+        >
           <Input
             id="a-phone"
+            type="tel"
+            inputMode="tel"
+            placeholder={t('account.phoneExample')}
+            aria-invalid={badPhone}
+            className={badPhone ? 'border-danger' : undefined}
             value={draft.phone ?? ''}
             onChange={(e) => patch({ phone: e.target.value })}
           />
@@ -137,7 +156,7 @@ function Details({ account }: { account: AccountDetails }) {
           {saved ? <Badge tone="success">{t('account.saved')}</Badge> : null}
           <Button
             variant="primary"
-            disabled={!dirty || save.isPending}
+            disabled={!dirty || badPhone || save.isPending}
             onClick={() => save.mutate()}
           >
             {save.isPending ? <Spinner /> : null}

@@ -439,7 +439,7 @@
     "password": "Пароль",
     "currentPassword": "Поточний пароль",
     "newPassword": "Новий пароль",
-    "repeatPassword": "Повтори",
+    "repeatPassword": "Повторити новий пароль",
     "passwordHint": "Щонайменше 12 символів.",
     "passwordMismatch": "Не збігаються.",
     "changePassword": "Змінити пароль",
@@ -452,6 +452,12 @@
     "confirmAuthenticator": "Підтвердити",
     "email": "Пошта",
     "company": "Компанія",
-    "phone": "Телефон"
+    "phone": "Телефон",
+    "identifierExample": "a.kovalenko",
+    "fullNameExample": "Анна Коваленко",
+    "emailExample": "anna@company.com",
+    "companyExample": "Акме Прилади",
+    "phoneExample": "+380 44 123 45 67",
+    "phoneHint": "Лише цифри, пробіли та + ( ) -."
   }
 }

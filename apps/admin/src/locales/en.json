@@ -423,7 +423,7 @@
     "password": "Password",
     "currentPassword": "Current password",
     "newPassword": "New password",
-    "repeatPassword": "Repeat it",
+    "repeatPassword": "Repeat the new password",
     "passwordHint": "At least 12 characters.",
     "passwordMismatch": "These do not match.",
     "changePassword": "Change password",
@@ -436,6 +436,12 @@
     "confirmAuthenticator": "Confirm",
     "email": "Email",
     "company": "Company",
-    "phone": "Phone"
+    "phone": "Phone",
+    "identifierExample": "a.kovalenko",
+    "fullNameExample": "Anna Kovalenko",
+    "emailExample": "anna@company.com",
+    "companyExample": "Acme Instruments",
+    "phoneExample": "+380 44 123 45 67",
+    "phoneHint": "Digits, spaces and + ( ) - only."
   }
 }

@@ -431,7 +431,7 @@
     "password": "Lozinka",
     "currentPassword": "Trenutna lozinka",
     "newPassword": "Nova lozinka",
-    "repeatPassword": "Ponovi",
+    "repeatPassword": "Ponovi novu lozinku",
     "passwordHint": "Najmanje 12 znakova.",
     "passwordMismatch": "Ne poklapaju se.",
     "changePassword": "Promeni lozinku",
@@ -444,6 +444,12 @@
     "confirmAuthenticator": "Potvrdi",
     "email": "E-pošta",
     "company": "Kompanija",
-    "phone": "Telefon"
+    "phone": "Telefon",
+    "identifierExample": "a.kovalenko",
+    "fullNameExample": "Ana Kovalenko",
+    "emailExample": "ana@company.com",
+    "companyExample": "Akme Instrumenti",
+    "phoneExample": "+381 11 123 45 67",
+    "phoneHint": "Samo cifre, razmaci i + ( ) -."
   }
 }

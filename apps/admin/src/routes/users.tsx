@@ -265,6 +265,7 @@ function CreatePersonDialog({ open, onClose }: { open: boolean; onClose: () => v
             id="new-identifier"
             required
             minLength={2}
+            placeholder={t('account.identifierExample')}
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
           />
@@ -272,14 +273,16 @@ function CreatePersonDialog({ open, onClose }: { open: boolean; onClose: () => v
         <Field label={t('users.fullName')} htmlFor="new-full-name">
           <Input
             id="new-full-name"
+            placeholder={t('account.fullNameExample')}
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
           />
         </Field>
-        <Field label={t('enrollments.email')} hint={t('users.createHint')} htmlFor="new-email">
+        <Field label={t('account.email')} hint={t('users.createHint')} htmlFor="new-email">
           <Input
             id="new-email"
             type="email"
+            placeholder={t('account.emailExample')}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
