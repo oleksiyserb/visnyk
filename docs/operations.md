@@ -1,5 +1,73 @@
 # Running Visnyk
 
+## The first deploy
+
+One VPS, one hostname, and Docker. Nothing else has to be installed — the image carries
+the built console, and the entrypoint applies the migrations.
+
+### Before you start
+
+Point an `A` record at the machine and let it resolve before going further. Let's Encrypt
+checks the name from the outside; a certificate cannot be issued for a hostname that does
+not yet point here. Open 80 and 443, and keep 5432 shut — Postgres never leaves the
+compose network.
+
+### The steps
+
+```bash
+git clone https://github.com/oleksiyserb/visnyk.git && cd visnyk
+cp .env.example .env
+```
+
+Fill in `.env`. `VISNYK_HOST` and `VISNYK_PUBLIC_URL` are the hostname you just pointed
+here; `POSTGRES_PASSWORD` is yours to invent; the two secrets are generated:
+
+```bash
+docker run --rm -it node:22-alpine sh -c 'node -e "console.log(require(\"crypto\").randomBytes(32).toString(\"base64url\"))"'
+```
+
+Run it twice — once for `VISNYK_MANIFEST_KEY`, once for `VISNYK_SECRET_KEY`. Back the
+first one up somewhere else: restoring onto an instance with a different manifest key
+makes every client reject every manifest, correctly. Set
+`VISNYK_BOOTSTRAP_ADMIN_IDENTIFIER` and `VISNYK_BOOTSTRAP_ADMIN_PASSWORD` too; they create
+the first Server Admin and are removed afterwards.
+
+Then the certificate, once:
+
+```bash
+deploy/init-tls.sh you@example.com
+```
+
+nginx names the certificate file in its 443 block and will not start without it, and until
+nginx is up nothing answers the ACME challenge on port 80. The script breaks that circle
+with certbot's standalone listener, which brings its own. Rehearse it with `--staging`
+first if you like: the real endpoint allows five failures per hostname per hour.
+
+The compose `certbot` service renews from then on, every twelve hours, and needs no
+attention.
+
+Now bring it up:
+
+```bash
+docker compose build api
+docker compose up -d
+```
+
+Open `https://<your host>/`, sign in as the bootstrap admin, and enrol TOTP — the first
+login requires it. Then **remove both bootstrap variables from `.env`** and
+`docker compose up -d` again. They only ever act on an empty instance, but leaving a
+password in a file that nothing reads is how it ends up somewhere it should not be.
+
+### Deploying a later version
+
+```bash
+git pull && docker compose build api && docker compose up -d
+```
+
+Migrations run inside the container before the server starts, and the console is
+republished from the image on every boot, so this is the whole procedure. Take a backup
+first — see below.
+
 ## Backups
 
 Visnyk's state is in two places that must be restored together: artifact bytes on the

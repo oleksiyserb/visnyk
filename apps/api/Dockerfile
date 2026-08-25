@@ -40,7 +40,7 @@ COPY --from=build /app/apps/api/drizzle.config.ts ./
 # Served by nginx from a volume, and kept here so an image is enough to deploy from.
 COPY --from=build /app/apps/admin/dist admin
 
-RUN mkdir -p /var/lib/visnyk/storage && chown -R visnyk:visnyk /var/lib/visnyk /app
+RUN mkdir -p /var/lib/visnyk/storage /srv/visnyk-admin \n && chown -R visnyk:visnyk /var/lib/visnyk /srv/visnyk-admin /app
 USER visnyk
 
 ENV NODE_ENV=production

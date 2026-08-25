@@ -88,10 +88,13 @@ docker compose build api
 docker compose up -d
 ```
 
-The container applies migrations before it starts, so a deploy is that and nothing else.
-It needs `.env` beside the compose file — `VISNYK_HOST`, `POSTGRES_PASSWORD`, and the two
-secrets below. Postgres and the artifact volume come up with it; nginx serves the admin
-interface from `apps/admin/dist`, which `pnpm build` produces.
+The container applies migrations before it starts and publishes the console it was built
+with, so a deploy is that and nothing else — the host needs Docker and nothing more. It
+needs `.env` beside the compose file: `VISNYK_HOST`, `POSTGRES_PASSWORD`, and the two
+secrets below.
+
+A first deploy also needs its certificate before nginx will start. The whole procedure,
+from a bare VPS, is in [docs/operations.md](./docs/operations.md#the-first-deploy).
 
 There is no `npx visnyk`: the server keeps a database and a pile of artifacts, so it is a
 container and a volume rather than a command.
