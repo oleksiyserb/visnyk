@@ -59,6 +59,17 @@ const Env = z
     VISNYK_OIDC_JWKS_URI: z.url().optional(),
 
     /** Anything nodemailer accepts, e.g. smtp://user:pass@host:587. Unset disables mail. */
+    /**
+     * `owner/repo` of the Visnyk source, which the console quotes when it tells a
+     * developer how to publish: `uses: <owner>/visnyk@v1`. Configuration rather than a
+     * constant because a repository changes hands, and the instructions people follow
+     * should not have to be found in three translation files when it does.
+     */
+    VISNYK_SOURCE_REPO: z
+      .string()
+      .regex(/^[\w.-]+\/[\w.-]+$/, 'must look like owner/repo')
+      .optional(),
+
     VISNYK_SMTP_URL: z.string().min(1).optional(),
     VISNYK_MAIL_FROM: z.string().min(1).default('Visnyk <visnyk@localhost>'),
 

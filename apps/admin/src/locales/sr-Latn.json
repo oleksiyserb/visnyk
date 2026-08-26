@@ -253,7 +253,8 @@
     "protocolVectors": "pripremljeni ulazi sa poznatim tačnim odgovorima, tamo gde portovi greše.",
     "protocolPorts": "tri implementacije koje ih sve prolaze, za čitanje uporedo.",
     "protocolConformance": "Pustite vektore na svom portu pre nego što mu verujete. Tri implementacije prolaze sve; ako vaša ne prolazi, ima rupu.",
-    "notPublished": "Nije objavljeno u registru, pa se ova komanda ne razrešava. U GitHub Actions koristite akciju — `uses: oleksiyserb/visnyk@v1` — kojoj ništa ne treba instalirati. Van CI-ja pokrenite iz klona Visnyk repozitorijuma."
+    "notPublished": "Nije objavljeno u registru, pa se ova komanda ne razrešava. U GitHub Actions koristite akciju — `uses: {{repo}}@v1` — kojoj ništa ne treba instalirati. Van CI-ja pokrenite iz klona Visnyk repozitorijuma.",
+    "notPublishedNoRepo": "Nije objavljeno u registru, pa se ova komanda ne razrešava. Pokrenite iz klona Visnyk repozitorijuma, ili postavite VISNYK_SOURCE_REPO da bi ova stranica imenovala akciju."
   },
   "settings": {
     "product": "Proizvod",

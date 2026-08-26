@@ -275,7 +275,13 @@ export class ProductsService {
   }
 
   /** Everything a developer needs to wire a client, gathered in one place. */
-  async integrationFor(productId: string, slug: string, publicUrl: string, manifestKey: string) {
+  async integrationFor(
+    productId: string,
+    slug: string,
+    publicUrl: string,
+    manifestKey: string,
+    sourceRepo: string | undefined,
+  ) {
     const keys = await this.db
       .select({ keyId: productSigningKeys.keyId, publicKey: productSigningKeys.publicKey })
       .from(productSigningKeys)
@@ -292,6 +298,8 @@ export class ProductsService {
     return {
       productSlug: slug,
       serverUrl: publicUrl,
+      /** Null when unset: the console then explains the CLI instead of naming an action. */
+      sourceRepo: sourceRepo ?? null,
       // Keyed like releaseKeys, so a client pins a set and rotation is possible.
       serverKeys: { [keyIdOf(publicKeyOf(manifestKey))]: publicKeyOf(manifestKey) },
       releaseKeys: Object.fromEntries(keys.map((k) => [k.keyId, k.publicKey])),

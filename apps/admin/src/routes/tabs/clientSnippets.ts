@@ -10,6 +10,8 @@ export const CLIENT_LANGUAGE_NAMES: Record<ClientLanguage, string> = {
 export interface SnippetContext {
   serverUrl: string;
   productSlug: string;
+  /** `owner/repo` of the Visnyk source, or null when the server has not been told. */
+  sourceRepo: string | null;
   releaseKeys: Record<string, string>;
   serverKeys: Record<string, string>;
 }
@@ -77,7 +79,9 @@ function python(context: SnippetContext): ClientSnippets {
 
   return {
     create: [
-      '# pip install "visnyk-client @ git+ssh://git@github.com/oleksiyserb/visnyk.git#subdirectory=clients/python"',
+      context.sourceRepo
+        ? `# pip install "visnyk-client @ git+ssh://git@github.com/${context.sourceRepo}.git#subdirectory=clients/python"`
+        : '# pip install the client from a checkout of the Visnyk repository, subdirectory clients/python',
       '# `cryptography`, so it drops into a PySide or PyQt application unchanged.',
       'from pathlib import Path',
       'from visnyk_client import VisnykClient, VisnykError',

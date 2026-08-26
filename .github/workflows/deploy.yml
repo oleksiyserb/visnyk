@@ -1,0 +1,90 @@
+name: Deploy
+
+# A version tag is the only thing that reaches the server. The image is built here, once,
+# and the host runs the bytes that were tested rather than building its own.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Version tag to deploy, e.g. v1.0.0'
+        required: true
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/visnyk-api
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - id: version
+        run: echo "value=${{ inputs.tag || github.ref_name }}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.version.outputs.value }}
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.version.outputs.value }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  server:
+    needs: image
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.image.outputs.version }}
+
+      - name: Trust this host and no other
+        # ssh-keyscan would accept whatever answers on the day. The key is a secret so a
+        # substituted host fails the connection instead of being learned.
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "${{ secrets.VPS_HOST_KEY }}" > ~/.ssh/known_hosts
+
+      - name: Send the configuration
+        # Everything but .env, which holds the secrets and is the operator's to edit.
+        run: |
+          rsync -az --delete -e "ssh -i ~/.ssh/id_ed25519 -p ${{ vars.VPS_PORT || 22 }}" \
+            docker-compose.yml deploy \
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:${{ vars.VPS_PATH || '/srv/visnyk' }}/"
+
+      - name: Pull and restart
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -p "${{ vars.VPS_PORT || 22 }}" \
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            "cd '${{ vars.VPS_PATH || '/srv/visnyk' }}' && VISNYK_IMAGE='${{ env.IMAGE }}' VISNYK_IMAGE_TAG='${{ needs.image.outputs.version }}' ./deploy/remote-update.sh"
+
+      - name: Check the console is served
+        if: vars.VISNYK_HOST != ''
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://${{ vars.VISNYK_HOST }}/")
+          [ "$code" = "200" ] || { echo "the console answered $code" >&2; exit 1; }
+          echo "console: 200"

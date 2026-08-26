@@ -45,6 +45,7 @@ export function IntegrationTab({ slug }: { slug: string }) {
   const snippets = snippetsFor(language, {
     serverUrl: data.serverUrl,
     productSlug: data.productSlug,
+    sourceRepo: data.sourceRepo,
     releaseKeys: data.releaseKeys,
     serverKeys: data.serverKeys,
   });
@@ -56,7 +57,11 @@ export function IntegrationTab({ slug }: { slug: string }) {
           <Step n={1} title={t('integration.keygenTitle')} note={t('integration.keygenNote')}>
             <Snippet text="npx @visnyk/manifest keygen" />
             {/* Saying so beats letting somebody find out from a 404. */}
-            <Callout tone="warning">{t('integration.notPublished')}</Callout>
+            <Callout tone="warning">
+              {data.sourceRepo
+                ? t('integration.notPublished', { repo: data.sourceRepo })
+                : t('integration.notPublishedNoRepo')}
+            </Callout>
           </Step>
           <Step
             n={2}
