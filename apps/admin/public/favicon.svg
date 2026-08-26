@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!--
+    A signed update, which is the whole product in one mark: the arrow is what a person
+    experiences -- a new version arriving -- and the octagon around it is a seal, because
+    nothing arrives here unsigned. The arrow is a hole rather than a light-coloured shape,
+    so the mark holds on a tab of any colour.
+  -->
+  <path
+    fill="#3a32c4"
+    fill-rule="evenodd"
+    clip-rule="evenodd"
+    d="M8.8 2h6.4L22 8.8v6.4L15.2 22H8.8L2 15.2V8.8z M13.15 6.4h-2.3v5.62H7.9L12 16.9l4.1-4.88h-2.95z"
+  />
+</svg>

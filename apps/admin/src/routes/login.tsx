@@ -1,3 +1,4 @@
+import { Logo } from '../components/Logo.jsx';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -65,9 +66,14 @@ export function LoginPage() {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-4">
       <div className="flex w-full max-w-sm items-baseline justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">{t('app.name')}</h1>
-          <p className="text-xs text-faint">{t('app.tagline')}</p>
+        <div className="flex items-center gap-2.5">
+          <span className="text-accent">
+            <Logo size={30} />
+          </span>
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight">{t('app.name')}</h1>
+            <p className="text-xs text-faint">{t('app.tagline')}</p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <LanguageToggle />

@@ -18,8 +18,11 @@ const load = async (language: Language): Promise<void> => {
 };
 
 // Hyphenation, spell-checking and screen readers all read this, so it has to follow the switcher.
+// The tab's title too: index.html can only carry one, and the product is named differently
+// in Cyrillic.
 const applyDocumentLanguage = (language: string) => {
   document.documentElement.lang = language;
+  document.title = i18n.t('app.name');
 };
 
 export async function initI18n(): Promise<void> {
